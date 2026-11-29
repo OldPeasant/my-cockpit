@@ -198,6 +198,99 @@ describe('MailFolderTree', () => {
     expect(el().querySelector('a.unified')?.classList).not.toContain('current');
   });
 
+  describe('collapsible accounts', () => {
+    const toggles = () => [...el().querySelectorAll<HTMLButtonElement>('button.account-toggle')];
+    const expanded = () => toggles().map((b) => b.getAttribute('aria-expanded'));
+    const lists = () => [...el().querySelectorAll<HTMLUListElement>('section.account ul')];
+    const click = (index: number) => {
+      toggles()[index].click();
+      fixture.detectChanges();
+    };
+
+    it('opens no account on first load with the unified Inbox shown', () => {
+      show(null);
+      expect(expanded()).toEqual(['false', 'false']);
+      expect(lists().map((ul) => ul.hidden)).toEqual([true, true]);
+      expect(el().querySelector('a.unified')).not.toBeNull();
+    });
+
+    it('makes each header a labelled disclosure button controlling its folder list', () => {
+      show(null);
+      const [work] = toggles();
+      expect(work.tagName).toBe('BUTTON');
+      expect(work.type).toBe('button');
+      expect(work.textContent?.trim()).toBe('work@example.test');
+      expect(work.querySelector('svg.chevron')).not.toBeNull();
+      expect(work.getAttribute('aria-controls')).toBe(lists()[0].id);
+    });
+
+    it('opens the account of the shown folder', () => {
+      show('h-in');
+      expect(expanded()).toEqual(['false', 'true']);
+      expect(lists().map((ul) => ul.hidden)).toEqual([true, false]);
+    });
+
+    it('opens a closed account, closes the others and shows its Inbox', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show('gt');
+      click(1);
+      expect(expanded()).toEqual(['false', 'true']);
+      expect(navigate).toHaveBeenCalledWith(['/mail/folders', 'h-in']);
+    });
+
+    it('only toggles the open account, without navigating', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show('gt');
+      click(0);
+      expect(expanded()).toEqual(['false', 'false']);
+      click(0);
+      expect(expanded()).toEqual(['true', 'false']);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('follows the shown folder to another account (URL, back/forward)', () => {
+      show('gt');
+      fixture.componentRef.setInput('current', 'h-in');
+      fixture.detectChanges();
+      expect(expanded()).toEqual(['false', 'true']);
+    });
+
+    it('keeps the last opened account open when the unified Inbox is shown', () => {
+      show('h-in');
+      fixture.componentRef.setInput('current', null);
+      fixture.detectChanges();
+      expect(expanded()).toEqual(['false', 'true']);
+    });
+
+    it('reopens the shown folder account when the folders change', () => {
+      show('gt');
+      click(0);
+      expect(expanded()).toEqual(['false', 'false']);
+      store.trees.update((trees) => [...trees!]);
+      fixture.detectChanges();
+      expect(expanded()).toEqual(['true', 'false']);
+    });
+
+    it('opens the account once the shown folder becomes known', () => {
+      fixture.componentRef.setInput('current', 'h-in');
+      fixture.detectChanges();
+      show('h-in');
+      expect(expanded()).toEqual(['false', 'true']);
+    });
+
+    it('is operable with the keyboard as a native button', () => {
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show(null);
+      const [work] = toggles();
+      work.focus();
+      expect(document.activeElement).toBe(work);
+      // Enter and Space activate a native button by a click event.
+      work.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(expanded()[0]).toBe('true');
+    });
+  });
+
   it('shows the load error as an alert', () => {
     store.error.set('The folders could not be loaded.');
     fixture.detectChanges();

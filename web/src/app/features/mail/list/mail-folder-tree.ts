@@ -188,7 +188,8 @@ export class MailFolderTree {
   }
 
   /**
-   * A closed account opens (closing the others) and shows its Inbox; the open one just closes.
+   * A closed account opens (closing the others) and shows its Inbox, unless it holds the shown
+   * folder; the open one just closes.
    */
   protected toggle(tree: AccountTree): void {
     const id = tree.account.id;
@@ -198,6 +199,8 @@ export class MailFolderTree {
       return;
     }
     this.open.set(id);
+    // Reopening the shown folder's own account keeps that folder in view.
+    if (this.currentAccount() === id) return;
     const inbox = tree.folders.find((node) => node.folder.role === 'INBOX')?.folder;
     if (inbox) void this.router.navigate(['/mail/folders', inbox.id]);
   }
