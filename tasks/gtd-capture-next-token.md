@@ -1,0 +1,23 @@
+---
+title: Capture syntax >next: straight to Next Actions (server)
+status: todo
+owner:
+deps: []
+touches: [server/src/main/kotlin/ch/sonensei/cockpit/gtd,server/src/test/kotlin/ch/sonensei/cockpit/gtd,api/openapi.yaml,web/src/app/api/generated]
+prio: 2
+---
+## Goal
+Quick capture gets a `>next` token that sends the captured task straight to Next Actions instead of the Inbox, for an action
+that is already clear when it is captured (SPEC.md §4.5, already updated, don't edit it). Server part; web preview and the
+Android offline parser follow in `web-capture-next-token` and `and-capture-next-token`.
+
+## Acceptance criteria
+- [ ] `CaptureParser`: a `>next` token (case-insensitive; same token rules as the others: starts the title line or follows
+      whitespace, trailing punctuation stays text, only the title line is parsed) sets the list to NEXT and is removed from the
+      title. `>` followed by anything else stays text (`a > b`, `->`, `>>`, `>nextweek`). With both `^` and `>next` the first list
+      token in the title line wins and the other stays text; a title line of only tokens takes the next line as title, as today
+- [ ] `POST /api/v1/capture` creates the task in NEXT for such text (idempotency by id unchanged) and the preview endpoint
+      returns `list = NEXT`; OpenAPI descriptions name the new token and value, `api/openapi.yaml` and
+      `web/src/app/api/generated/` are regenerated (see `api/README.md`)
+- [ ] Unit tests in `CaptureParserTests` for the cases above plus a controller/service test for create and preview;
+      `cd server && ./gradlew check` and `sh scripts/check.sh` pass
