@@ -21,10 +21,11 @@ Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updat
       and the list's own field (Scheduled: required date; Waiting For: waiting for text/contact). The list can still be changed.
       The FAB doesn't hide the last row or collide with the global capture button
   - verified (2026-11-29 09:40+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug at 0219b67ce -> pass; TaskCreateContentTest (Robolectric: Add button content description per list, clearance 152dp = LocalFabClearance+72dp, create form shows all edit fields, no existing-task actions) and TaskCreateViewModelTest (list preset, scheduled date required, waiting text required, list changeable, New project) pass. Not checked on a physical device.
-- [ ] Save creates exactly one task via `POST /api/v1/tasks` with a client UUIDv7 id (retry-safe); it shows in the list
+- [x] Save creates exactly one task via `POST /api/v1/tasks` with a client UUIDv7 id (retry-safe); it shows in the list
       afterwards. Offline: saving is refused with a clear message (only capture works offline, SPEC.md §2) and the typed input
       is kept. Back / Cancel creates nothing; parts that need an existing task (checklist, reminders, links, delete, convert,
       complete) are hidden until saved
+  - verified (2026-11-29 09:40+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest at 0219b67ce -> pass; TaskCreateViewModelTest: save posts exactly one POST /api/v1/tasks with UUIDv7 id and refreshes, offline keeps input + CreateOffline message and retry reuses the same id, cancel creates nothing; TaskCreateContentTest: offline snackbar text, checklist/reminders/links/delete/convert/complete hidden in create mode -> pass
 - [ ] New strings are in English and German (`res/values/` + `res/values-de/`)
 - [ ] ViewModel + Robolectric/Compose UI tests cover the criteria above; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug`
       and `sh scripts/check.sh` pass
