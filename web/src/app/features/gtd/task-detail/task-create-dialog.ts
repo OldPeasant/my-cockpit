@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { TaskResponse } from '../../../api/generated';
@@ -39,6 +40,19 @@ export interface TaskCreateData {
 export class TaskCreateDialog {
   protected readonly data = inject<TaskCreateData>(MAT_DIALOG_DATA);
   protected readonly ref = inject<MatDialogRef<TaskCreateDialog, TaskResponse>>(MatDialogRef);
+  private readonly detail = viewChild.required(TaskDetail);
+
+  constructor() {
+    // Escape the form didn't handle (focus outside it) takes the same path as Cancel.
+    this.ref
+      .keydownEvents()
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        this.detail().close();
+      });
+  }
 }
 
 /** Opens the task form in create mode on `list`; resolves to the created task, if any. */
@@ -54,6 +68,8 @@ export function openTaskCreate(
     // The form handles Escape itself (it confirms dropping typed input); the opener restores focus.
     disableClose: true,
     restoreFocus: false,
+    // The form focuses its title; Material would otherwise focus the first button (Close).
+    autoFocus: false,
     ariaLabelledBy: 'td-new-heading',
   });
   return firstValueFrom(ref.afterClosed());

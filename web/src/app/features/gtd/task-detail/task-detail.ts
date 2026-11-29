@@ -234,12 +234,25 @@ export class TaskDetail {
   private savedTimer?: ReturnType<typeof setTimeout>;
   /** The task this editor moved to the Trash: its deletion event is ours, not someone else's. */
   private deletedId: string | null = null;
+  /** Create mode has set up its blank form (once per component). */
+  private createStarted = false;
 
   constructor() {
     void this.contexts.ensureLoaded();
     void this.projects.ensureLoaded();
     effect(() => {
-      const id = this.shownId();
+      // Create mode starts one blank form and never loads: the new id doesn't exist on the server.
+      const list = this.createIn();
+      if (list !== null) {
+        untracked(() => {
+          if (!this.createStarted) {
+            this.createStarted = true;
+            this.startCreate(list);
+          }
+        });
+        return;
+      }
+      const id = this.taskId();
       untracked(() => {
         this.editingNotes.set(false);
         this.newProjectTitle.set(null);
@@ -510,7 +523,8 @@ export class TaskDetail {
     this.saveError.set(null);
   }
 
-  protected close(): void {
+  /** Closes the form; unsaved input is confirmed first. Also used by the create dialog's Escape. */
+  close(): void {
     if (this.dirty() && !confirm(DISCARD_CONFIRM)) return;
     this.closed.emit();
   }

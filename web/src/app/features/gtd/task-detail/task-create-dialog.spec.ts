@@ -233,6 +233,7 @@ describe('AddTaskButton', () => {
       // The form handles Escape (it confirms dropping typed input) and the button takes focus back.
       disableClose: true,
       restoreFocus: false,
+      autoFocus: false,
     });
   });
 
@@ -437,11 +438,13 @@ describe('openTaskCreate', () => {
 });
 
 describe('TaskCreateDialog', () => {
-  let ref: { close: ReturnType<typeof vi.fn> };
+  let ref: { close: ReturnType<typeof vi.fn>; keydownEvents: () => Subject<KeyboardEvent> };
+  let keydowns: Subject<KeyboardEvent>;
   let fixture: ComponentFixture<TaskCreateDialog>;
 
   beforeEach(async () => {
-    ref = { close: vi.fn() };
+    keydowns = new Subject<KeyboardEvent>();
+    ref = { close: vi.fn(), keydownEvents: () => keydowns };
     const api = {
       invoke: async (fn: unknown) => {
         if (fn === listContexts || fn === listProjects) return { items: [] };
@@ -483,5 +486,20 @@ describe('TaskCreateDialog', () => {
     form().closed.emit();
     expect(ref.close).toHaveBeenCalledTimes(1);
     expect(ref.close.mock.calls[0]).toEqual([]);
+  });
+
+  it('closes with nothing on an Escape the form did not handle', () => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    keydowns.next(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(ref.close).toHaveBeenCalledTimes(1);
+    expect(ref.close.mock.calls[0]).toEqual([]);
+  });
+
+  it('leaves an Escape the form already handled alone', () => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    event.preventDefault();
+    keydowns.next(event);
+    expect(ref.close).not.toHaveBeenCalled();
   });
 });
