@@ -29,3 +29,4 @@ web-only. Android gets the same in `and-gtd-add-to-list`.
       accessible name); new strings are in `messages.xlf` and `messages.de.xlf`
 - [ ] Unit tests cover the criteria above (create mode per list, required fields, retry idempotency, cancel, filter notice,
       hotkey); `cd web && npm run check` passes
+- ASSUMPTION (2026-11-29 09:15+0100 by dell26/agent-1): Create mode does not offer Tickler in the List selector (POST /tasks has no ticklerDate; Tickler needs a move of a saved task); the Waiting For contact picker is not added because the edit form only has the waiting-for text
