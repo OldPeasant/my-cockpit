@@ -1,11 +1,13 @@
 ---
 title: Mail actions: 500 on moving 2+ messages (Angus VANISHED NPE with QRESYNC)
-status: in_progress
-owner: dell26/agent-1
+status: todo
+owner: 
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,docs/upstream]
 prio: 2
-lease_until: 2026-11-29T14:59:13Z
+lease_until: 
+releases: 1
+extended: 
 ---
 ## Goal
 Bulk Delete/Archive (any move of 2+ messages) in the web often answers HTTP 500 although the server did move
@@ -48,3 +50,4 @@ applied the command. One message works (slot 0 is filled), which is why it shows
       ids. Same for the IDLE path if it was affected. `cd server && ./gradlew check` passes.
 - [ ] A short upstream bug report text for Angus Mail (title, affected versions, the off-by-one line, a minimal
       reproduction) is written to `docs/upstream/angus-mail-vanished-npe.md`, so a human can file it.
+- release by dell26/agent-1: Done: VanishedSafeImapStore/Folder (mail/imap/VanishedSafeImapStore.kt) splits '* VANISHED a:b' into single-UID responses before IMAPFolder.handleResponse; wired into MailSessions.connectImap and ImapIdleConnector. Test VanishedSafeImapStoreTests: plain IMAPStore reproduces the NPE (passes), split unit test passes. Left: (1) the 'safe store moves three' test fails with a 2nd Angus NPE 'cuid is null' at IMAPFolder.copymoveUIDMessages:2247 - Angus returns no COPYUID from the scripted server (tried untagged and tagged OK [COPYUID 7 1:3 11:13]); find out whether the script is wrong (capability/UIDPLUS detection, response format) or Angus needs a guard in MailActionService.move (treat null COPYUID as removed+resync). (2) action-level test via MailActionService, IDLE path check (IDLE opens without QRESYNC on its own store, so no ENABLE; already uses safe store), assume entry, docs/upstream/angus-mail-vanished-npe.md, quality helpers.
