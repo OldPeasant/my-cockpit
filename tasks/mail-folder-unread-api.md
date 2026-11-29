@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
-lease_until: 2026-11-29T09:16:58Z
+lease_until: 2026-11-29T09:22:01Z
 ---
 ## Goal
 The mail folder API returns how many unread messages each folder has, so clients can show unread
