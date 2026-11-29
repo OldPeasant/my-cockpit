@@ -29,7 +29,8 @@ elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folde
       of the same folder.
 - [ ] `MailFolderResponse` exposes `lastSyncedAt` (if not already), so clients can decide whether a folder
       is stale (used for the automatic check when a folder is opened).
-- [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`); web still compiles.
+- [x] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`); web still compiles.
+  - verified (2026-11-29 16:58+0100 by dell26/agent-1): server/gradlew -p server updateOpenApi; npm --prefix web run api:gen -> openapi.yaml + generated client updated (sync-mail-folder.ts, sync-mail-inboxes.ts); npm --prefix web run api:check -> up to date; npm --prefix web run build -> success (only pre-existing budget warnings)
 - [ ] Tests (GreenMail or existing sync test setup) cover: a message deleted on the server disappears after the
       endpoint returns, a new one appears, coalescing of concurrent requests, 404/400, connection failure
       mapping; `cd server && ./gradlew check` passes.
