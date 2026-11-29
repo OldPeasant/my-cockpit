@@ -1,10 +1,11 @@
 ---
 title: Capture syntax >next: straight to Next Actions (server)
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/gtd,server/src/test/kotlin/ch/sonensei/cockpit/gtd,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
+lease_until: 2026-11-29T08:01:39Z
 ---
 ## Goal
 Quick capture gets a `>next` token that sends the captured task straight to Next Actions instead of the Inbox, for an action
