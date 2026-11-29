@@ -19,3 +19,4 @@ parses the text again on upload, so queued captures go to NEXT anyway; this task
       offline capture with `>next` is queued and lands in NEXT after sync (queue test with a fake server/MockWebServer)
 - [ ] Any in-app syntax hint lists `>next`; new strings in `res/values/` + `res/values-de/`
 - [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- ASSUMPTION (2026-11-29 10:59+0100 by dell26/agent-1): Android had no in-app capture syntax hint, so none was added; >next shows as a Next heading (Inbox heading/segment relabelled, Checklist icon like the Next nav item), a Next preview chip, 'Save to Next Actions' button and 'Saved to Next Actions' toast; read-later ignores the token
