@@ -3,8 +3,11 @@ package ch.sonensei.cockpit.gtd.task
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.FloatingActionButton
@@ -104,9 +107,15 @@ private fun TaskCreateDialog(
     key: String,
     close: () -> Unit,
 ) {
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val viewModel: TaskDetailViewModel = hiltViewModel(key = key)
+    // Back is ignored while a save is in flight: the request may already be committed (Cancel is disabled then, too).
+    val dismiss = { if (!viewModel.uiState.value.busy) close() }
+    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize().testTag(TaskCreateTags.DIALOG), color = MaterialTheme.colorScheme.surface) {
-            TaskCreateRoute(list, close, viewModel = hiltViewModel(key = key))
+            // The dialog draws edge to edge: keep the form clear of the status bar, cutout, navigation bar and keyboard.
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                TaskCreateRoute(list, close, viewModel = viewModel)
+            }
         }
     }
 }

@@ -673,7 +673,8 @@ class TaskDetailViewModel internal constructor(
         viewModelScope.launch {
             when (val result = source.create(id, draft)) {
                 is TaskResult.Ok -> {
-                    state.update { it.copy(busy = false, created = result.value, problems = emptyMap(), message = DetailMessage.Saved) }
+                    // No Saved message: the form closes on created, so it would never be seen.
+                    state.update { it.copy(busy = false, created = result.value, problems = emptyMap()) }
                     val projectId = result.value.projectId
                     if (projectId != null && state.value.createdProjects.any { it.id == projectId }) {
                         source.makeNextStepIfStalled(projectId, result.value.id)
