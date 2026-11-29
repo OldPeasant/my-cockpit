@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [mail-action-vanished-npe]
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
-lease_until: 2026-11-29T16:30:10Z
+lease_until: 2026-11-29T16:35:12Z
 ---
 ## Goal
 Let clients force an immediate check of a mail folder against the mail server, so messages deleted or moved
