@@ -1,10 +1,11 @@
 ---
 title: Mail actions: 500 on moving 2+ messages (Angus VANISHED NPE with QRESYNC)
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,docs/upstream]
 prio: 2
+lease_until: 2026-11-29T14:59:13Z
 ---
 ## Goal
 Bulk Delete/Archive (any move of 2+ messages) in the web often answers HTTP 500 although the server did move
