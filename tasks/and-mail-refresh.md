@@ -18,8 +18,9 @@ now (endpoint from mail-folder-sync-now), plus an automatic check when a stale f
       (`FollowMailChanges`) reloads the list when the sync ends. TalkBack: a refresh action is reachable without
       the gesture (e.g. a custom accessibility action or an overflow menu item "Refresh").
   - verified (2026-11-29 18:05+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug at 684217892 -> BUILD SUCCESSFUL, 0 failures; MailListRefreshScreenTest (PullToRefreshBox swipeDown, indicator, TalkBack custom action Refresh) + MailListRefreshViewModelTest (folder sync vs all-inboxes sync, reload after Ok, 202 ends indicator without reload, FollowMailChanges reload) pass
-- [ ] Opening a mailbox whose `lastSyncedAt` is older than 60 s (or unknown) starts the same check in the background
+- [x] Opening a mailbox whose `lastSyncedAt` is older than 60 s (or unknown) starts the same check in the background
       once, while the cached messages are shown; not while search results are shown.
+  - verified (2026-11-29 18:05+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug at 684217892 -> BUILD SUCCESSFUL, 0 failures; MailListRefreshViewModelTest + StaleCheckRaceTest (8 tests): lastSyncedAt older than 60s or null starts one background check with cached list shown, fresh folder none, search results none, same opening not rechecked, mailbox switch races pass
 - [ ] Failures show the existing snackbar/error with the server's reason (for "All inboxes": which accounts failed);
       the cached list stays. Offline: the refresh ends with the existing offline message.
 - [ ] `MailFolderDto` reads `lastSyncedAt` (absent -> treated as stale, so older servers still work).
