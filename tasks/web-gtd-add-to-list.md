@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/gtd/task-detail,web/src/app/features/gtd/next,web/src/app/features/gtd/lists,web/src/locale]
 prio: 1
-lease_until: 2026-11-29T08:46:49Z
+lease_until: 2026-11-29T08:51:51Z
 releases: 1
 extended: 
 ---
