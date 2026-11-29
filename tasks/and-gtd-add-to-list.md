@@ -1,10 +1,11 @@
 ---
 title: Android: add a task directly to Next/Waiting/Scheduled/Someday
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-2
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/lists,android/app/src/test/java/ch/sonensei/cockpit/gtd/task,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/lists,android/app/src/main/res/values,android/app/src/main/res/values-de]
 prio: 1
+lease_until: 2026-11-29T08:27:05Z
 ---
 ## Goal
 Android counterpart of `web-gtd-add-to-list` (read its Goal): add a task directly to Next Actions, Waiting For, Scheduled or
