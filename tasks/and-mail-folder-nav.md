@@ -1,11 +1,11 @@
 ---
 title: Android mail: collapsible accounts in the mailbox picker
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
-lease_until: 2026-11-29T10:47:49Z
+lease_until: 
 ---
 ## Goal
 Less scrolling in the Android mail mailbox picker (`MailboxPicker` in
@@ -33,3 +33,4 @@ account does not navigate, because the dropdown closes on every navigation. Andr
   - verified (2026-11-29 11:28+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug on 6739e95c -> BUILD SUCCESSFUL in 4m 26s
 - ASSUMPTION (2026-11-29 11:15+0100 by dell26/agent-1): Mailbox picker: 'last opened account' = the last account the user opened or that was auto-opened for a shown folder; if the user collapsed it, it still reopens next time All inboxes is shown. Remembered per screen via rememberSaveable (not persisted across app restarts).
 - ASSUMPTION (2026-11-29 11:15+0100 by dell26/agent-1): Account header semantics: Role.Button + heading + stateDescription Expanded/Collapsed (new strings mail_account_expanded/collapsed in strings_mail_folders.xml, en+de, outside touches) + expand/collapse actions; existing mail tests that open folders from All inboxes now tap the account header first.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 100s on 0e47c3d12; criteria verified 4/4
