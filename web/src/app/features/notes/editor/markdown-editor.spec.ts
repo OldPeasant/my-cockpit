@@ -84,6 +84,7 @@ describe('withoutUploadPlaceholders', () => {
   template: `<app-markdown-editor
     [value]="value()"
     label="Text"
+    placeholder="Write something"
     [uploadImage]="upload"
     [searchLinks]="search"
     (valueChange)="changes.push($event)"
@@ -141,6 +142,78 @@ describe('MarkdownEditor', () => {
     const caret = getComputedStyle(view().contentDOM).caretColor;
     expect(caret).not.toMatch(/^(black|#000(000)?|rgb\(0, 0, 0\))$/);
     expect(caret).toBe('var(--app-accent)');
+  });
+
+  describe("overrides of CodeMirror's light base theme (dark-theme contrast)", () => {
+    it('relies on jsdom resolving the cascade by specificity, not source order', () => {
+      // Guards the computed-style assertions below: a later rule of lower specificity must lose.
+      const style = document.createElement('style');
+      style.textContent =
+        '.probe-theme .probe-content { caret-color: black } probe-host .probe-content { caret-color: red }';
+      const hostEl = document.createElement('probe-host');
+      hostEl.innerHTML = '<div class="probe-theme"><div class="probe-content"></div></div>';
+      document.head.append(style);
+      document.body.append(hostEl);
+      try {
+        expect(getComputedStyle(hostEl.querySelector('.probe-content')!).caretColor).toBe(
+          'rgb(0, 0, 0)',
+        );
+      } finally {
+        style.remove();
+        hostEl.remove();
+      }
+    });
+
+    it('shows the placeholder in the muted theme color, not the base theme gray', async () => {
+      await create();
+      host.value.set('');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const placeholderEl = view().contentDOM.querySelector('.cm-placeholder');
+      expect(placeholderEl?.textContent).toBe('Write something');
+      expect(getComputedStyle(placeholderEl!).color).toBe('var(--app-fg-muted)');
+    });
+
+    it('draws no dark dotted focus outline around the focused editor', async () => {
+      await create();
+      view().focus();
+      await vi.waitFor(() => expect(view().dom.classList).toContain('cm-focused'));
+      expect(getComputedStyle(view().dom).outlineStyle).toBe('none');
+    });
+
+    it('draws the link autocomplete popup and its selected option in theme colors', async () => {
+      await create(undefined, async () => [
+        BOOK,
+        { type: 'TASK', id: '0192f0c4-0000-7000-8000-0000000000a2', title: 'Book hotel' },
+      ]);
+      view().dispatch({
+        changes: { from: 5, insert: ' [[book' },
+        selection: { anchor: 12 },
+        userEvent: 'input.type',
+      });
+      startCompletion(view());
+      let popup: HTMLElement | null = null;
+      await vi.waitFor(() => {
+        popup = view().dom.querySelector<HTMLElement>('.cm-tooltip.cm-tooltip-autocomplete');
+        expect(popup?.querySelectorAll('li')).toHaveLength(2);
+      });
+      // jsdom computes longhands like `color` exactly, but cannot expand our `background: var(...)` shorthand (it
+      // reports transparent). So: exact text colors, and the base theme's light backgrounds (#f5f5f5 popup,
+      // #17c selected option) must not win.
+      const popupStyle = getComputedStyle(popup!);
+      expect(popupStyle.color).toBe('var(--app-fg)');
+      expect(popupStyle.backgroundColor).not.toBe('rgb(245, 245, 245)');
+
+      const selected = popup!.querySelector('li[aria-selected]')!;
+      expect(selected.textContent).toContain('Book flights');
+      expect(getComputedStyle(selected).color).toBe('var(--mat-sys-on-secondary-container)');
+      expect(getComputedStyle(selected).backgroundColor).not.toBe('rgb(17, 119, 204)');
+      // The unselected option keeps the popup's text color.
+      const other = [...popup!.querySelectorAll('li')].find(
+        (li) => !li.hasAttribute('aria-selected'),
+      )!;
+      expect(getComputedStyle(other).color).toBe('var(--app-fg)');
+    });
   });
 
   it('uploads a pasted image and replaces its placeholder with the Markdown', async () => {
