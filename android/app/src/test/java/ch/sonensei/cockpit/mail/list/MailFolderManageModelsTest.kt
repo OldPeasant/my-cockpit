@@ -48,6 +48,7 @@ class MailFolderManageModelsTest {
         path = path,
         roleOverridden = false,
         selectable = true,
+        unreadCount = 0,
         version = version,
         delimiter = delimiter,
         role = role,

@@ -36,7 +36,7 @@ class MailFolderManageRepositoryTest {
         version: Int,
         role: String? = null,
     ) = """{"id":"${id(n)}","accountId":"$account","name":"$name","path":"$path","delimiter":"/",""" +
-        """"role":${role?.let { "\"$it\"" } ?: "null"},"roleOverridden":false,"selectable":true,"version":$version}"""
+        """"role":${role?.let { "\"$it\"" } ?: "null"},"roleOverridden":false,"selectable":true,"unreadCount":0,"version":$version}"""
 
     private fun json(
         body: String,
