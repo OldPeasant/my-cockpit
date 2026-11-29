@@ -25,8 +25,9 @@ the folder API (mail-folder-unread-api). Web only.
 - [ ] Counts update without a page reload: after read/unread, archive, delete, move or spam actions in the
       list or read view, and when new mail arrives (change events / resync), the badges show the new counts
       within a few seconds. Bursts of events cause one reload, not one per event.
-- [ ] Badges are accessible (the screen-reader label says e.g. "Inbox, 3 unread") and readable in light
+- [x] Badges are accessible (the screen-reader label says e.g. "Inbox, 3 unread") and readable in light
       and dark theme.
+  - verified (2026-11-29 12:16+0100 by dell26/agent-1): cd web && npm run check -> pass; tree spec checks aria-label 'Inbox, 3 unread' (exact count above 999), badge aria-hidden, header 'All inboxes, 5 unread'. Theme: badge uses --mat-sys-primary/on-primary; compiled web/dist tokens light-dark(#005cbb,#abc7ff) on light-dark(#ffffff,#002f65): WCAG contrast computed 6.46:1 light, 7.74:1 dark (>=4.5). No screenshot taken.
 - [ ] Vitest tests cover badge display rules, account and "All inboxes" sums, and the refresh on change
       events; `cd web && npm run check` passes.
 - ASSUMPTION (2026-11-29 12:09+0100 by dell26/agent-1): The folder store now reloads the whole folder list (debounced 300 ms) on every MAIL_FOLDER event instead of only unknown/created/deleted folders, because the server signals unread-count changes only via MAIL_FOLDER UPDATED; no separate count endpoint.
