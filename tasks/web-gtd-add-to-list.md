@@ -1,11 +1,11 @@
 ---
 title: Web: add a task directly to Next/Waiting/Scheduled/Someday
-status: todo
-owner: 
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/gtd/task-detail,web/src/app/features/gtd/next,web/src/app/features/gtd/lists,web/src/locale]
 prio: 1
-lease_until: 
+lease_until: 2026-11-29T08:37:25Z
 releases: 1
 extended: 
 ---
