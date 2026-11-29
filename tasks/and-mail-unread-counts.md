@@ -16,10 +16,11 @@ same display rules as the web (web-mail-unread-counts). Android only.
 ## Acceptance criteria
 - [x] `MailFolderDto` / `MailFolder` read `unreadCount` (default 0 when absent, so older servers still work).
   - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailUnreadModelsTest (JSON parse of MailFolderDto/MailFolderListDto with and without unreadCount -> 0 default; MailFolderResponse mapping) via ./gradlew testDebugUnitTest -> 10/10 pass
-- [ ] In the picker dropdown, every selectable folder with unread messages shows its count as a compact
+- [x] In the picker dropdown, every selectable folder with unread messages shows its count as a compact
       badge at the row's end (hidden at 0; "999+" above 999) and its name in bold; Sent, Drafts and Trash
       show no badge. Each account label shows that account's Inbox unread count, and "All inboxes" shows the
       sum of all accounts' Inbox counts.
+  - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailboxPickerUnreadTest (Compose: folder badges, hidden at 0 and for Sent/Drafts/Trash, bold names, account Inbox count, All inboxes sum) + MailUnreadModelsTest (999 / 999+) via ./gradlew testDebugUnitTest -> pass
 - [ ] The picker button in the top bar shows the unread count of the shown mailbox (the folder, or the
       "All inboxes" sum) next to its title.
 - [ ] Counts update without leaving the screen: after read/unread, archive, delete, move or spam actions,
