@@ -280,6 +280,10 @@ class FabClearanceTest {
         val REFRESHED: Instant = Instant.parse("2026-11-01T08:00:00Z")
         val OWN_FAB =
             setOf(
+                CockpitDestination.Next,
+                CockpitDestination.Waiting,
+                CockpitDestination.Scheduled,
+                CockpitDestination.Someday,
                 CockpitDestination.Notes,
                 CockpitDestination.Files,
                 CockpitDestination.Mail,

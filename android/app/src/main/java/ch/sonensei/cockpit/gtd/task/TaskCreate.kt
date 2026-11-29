@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -33,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.sonensei.cockpit.R
 import ch.sonensei.cockpit.gtd.data.TaskList
 import ch.sonensei.cockpit.ui.LocalFabClearance
+import ch.sonensei.cockpit.ui.ShellFabClearance
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 
 object TaskCreateTags {
@@ -50,13 +54,21 @@ fun addToListLabel(list: TaskList): Int =
         else -> R.string.task_create_add_next
     }
 
-/** The extra space the "Add" button takes above the shell's capture FAB: its 56 dp height plus 16 dp spacing. */
-private val AddFabClearance = 72.dp
+/** The "Add" button's visible label per list ("Next action", ...); [addToListLabel] stays its content description. */
+@StringRes
+fun addToListFabText(list: TaskList): Int =
+    when (list) {
+        TaskList.WAITING -> R.string.task_create_fab_waiting
+        TaskList.SCHEDULED -> R.string.task_create_fab_scheduled
+        TaskList.SOMEDAY -> R.string.task_create_fab_someday
+        else -> R.string.task_create_fab_next
+    }
 
 /**
- * A list screen with an "Add" FAB (SPEC.md §5.3 "Add directly to a list") stacked above the shell's capture button.
- * The [content] gets the clearance of both buttons ([LocalFabClearance]), so neither hides its last row or snackbar.
- * [onAdd] is the button's action; [form] shows the create form while it is open.
+ * A list screen with a labelled "Add" FAB (SPEC.md §5.3 "Add directly to a list"), the screen's only FAB: the shell
+ * shows its capture button in the app bar on these screens (CockpitDestination.withOwnFab). Placed like the other
+ * screens' own FABs (Notes, Contacts) and, like them, always extended. The [content] gets the button's clearance
+ * ([LocalFabClearance]), so it hides neither the last row nor a snackbar. [onAdd] is the button's action.
  */
 @Composable
 fun AddToListFrame(
@@ -65,15 +77,20 @@ fun AddToListFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val below = LocalFabClearance.current
+    val description = stringResource(addToListLabel(list))
     Box(modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFabClearance provides below + AddFabClearance) { content() }
-        FloatingActionButton(
+        CompositionLocalProvider(LocalFabClearance provides ShellFabClearance) { content() }
+        ExtendedFloatingActionButton(
             onClick = onAdd,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = below + 16.dp).testTag(TaskCreateTags.FAB),
-        ) {
-            Icon(Icons.Outlined.Add, contentDescription = stringResource(addToListLabel(list)))
-        }
+            icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+            text = { Text(stringResource(addToListFabText(list))) },
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    .semantics { contentDescription = description }
+                    .testTag(TaskCreateTags.FAB),
+        )
     }
 }
 

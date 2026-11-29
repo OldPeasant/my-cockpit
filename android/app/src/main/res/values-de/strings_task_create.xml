@@ -5,5 +5,9 @@
     <string name="task_create_add_waiting">Warten auf hinzufügen</string>
     <string name="task_create_add_scheduled">Geplante Aufgabe hinzufügen</string>
     <string name="task_create_add_someday">Irgendwann-Idee hinzufügen</string>
+    <string name="task_create_fab_next">Nächste Aktion</string>
+    <string name="task_create_fab_waiting">Warten auf</string>
+    <string name="task_create_fab_scheduled">Geplant</string>
+    <string name="task_create_fab_someday">Irgendwann</string>
     <string name="task_create_message_offline">Keine Verbindung: Neue Aufgaben lassen sich nur online speichern (Schnellerfassung geht auch offline). Deine Eingaben bleiben erhalten.</string>
 </resources>

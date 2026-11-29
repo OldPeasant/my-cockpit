@@ -253,6 +253,10 @@ class CaptureButtonTest {
     private companion object {
         val OWN_FAB =
             setOf(
+                CockpitDestination.Next,
+                CockpitDestination.Waiting,
+                CockpitDestination.Scheduled,
+                CockpitDestination.Someday,
                 CockpitDestination.Notes,
                 CockpitDestination.Files,
                 CockpitDestination.Mail,

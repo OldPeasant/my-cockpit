@@ -11,5 +11,8 @@ import androidx.compose.ui.unit.dp
  */
 val LocalFabClearance = compositionLocalOf { 0.dp }
 
-/** The clearance the shell provides while its capture FAB is shown: 56 dp FAB plus the Scaffold's 16 dp spacing. */
+/**
+ * The clearance of one bottom-end FAB: 56 dp FAB plus 16 dp spacing. The shell provides it while its capture FAB is
+ * shown; screens with their own FAB (e.g. the GTD lists' Add button) provide it for their content.
+ */
 val ShellFabClearance: Dp = 72.dp

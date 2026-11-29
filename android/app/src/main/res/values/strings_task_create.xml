@@ -5,5 +5,9 @@
     <string name="task_create_add_waiting">Add waiting for</string>
     <string name="task_create_add_scheduled">Add scheduled task</string>
     <string name="task_create_add_someday">Add someday idea</string>
+    <string name="task_create_fab_next">Next action</string>
+    <string name="task_create_fab_waiting">Waiting for</string>
+    <string name="task_create_fab_scheduled">Scheduled</string>
+    <string name="task_create_fab_someday">Someday</string>
     <string name="task_create_message_offline">No connection: new tasks can only be saved online (quick capture works offline). Your input is kept.</string>
 </resources>

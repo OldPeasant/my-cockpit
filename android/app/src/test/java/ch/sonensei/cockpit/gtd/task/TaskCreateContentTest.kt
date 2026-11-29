@@ -101,7 +101,7 @@ class TaskCreateContentTest {
     }
 
     @Test
-    fun `the Add button names its list and gives the content the clearance of both buttons`() {
+    fun `the Add button names its list and gives the content one FAB's clearance`() {
         val labels =
             mapOf(
                 TaskList.NEXT to "Add next action",
@@ -124,7 +124,7 @@ class TaskCreateContentTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithContentDescription(label).assertIsDisplayed()
         }
-        assertEquals(152.dp, clearance)
+        assertEquals(72.dp, clearance)
         composeRule.onNodeWithTag(TaskCreateTags.FAB).performClick()
         assertEquals(1, adds)
     }
