@@ -1,11 +1,11 @@
 ---
 title: Android mail: unread counts in the mailbox picker
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [mail-folder-unread-api]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
-lease_until: 2026-11-29T11:13:05Z
+lease_until: 
 ---
 ## Goal
 Show unread counts in the Android mail mailbox picker (`MailboxPicker` in
@@ -35,3 +35,4 @@ same display rules as the web (web-mail-unread-counts). Android only.
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
   - verified (2026-11-29 11:55+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug on 2e7412e29 -> BUILD SUCCESSFUL, 5883 tests pass, lint clean
 - ASSUMPTION (2026-11-29 11:34+0100 by dell26/agent-1): Web display rules (web-mail-unread-counts) not implemented yet; Android follows the task text: pill badge in primaryContainer colors, bold name, account label shows Inbox count, picker reloads folders after list actions and read-view mark/seen/remove; the 999+ badge's TalkBack text keeps the exact number.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 98s on a6a6ae982; criteria verified 6/6
