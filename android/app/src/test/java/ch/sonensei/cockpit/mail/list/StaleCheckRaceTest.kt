@@ -1,15 +1,19 @@
 package ch.sonensei.cockpit.mail.list
 
+import ch.sonensei.cockpit.gtd.data.ChangeSignal
+import ch.sonensei.cockpit.gtd.data.MailRefreshTriggers
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -64,9 +68,12 @@ class StaleCheckRaceTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.shownInbox(): MailListViewModel {
-        val vm = MailListViewModel(repo)
+    private val signals = MutableSharedFlow<ChangeSignal>(extraBufferCapacity = 64)
+
+    private fun TestScope.shownInbox(followChanges: Boolean = false): MailListViewModel {
+        val vm = MailListViewModel(repo, MailRefreshTriggers(signals, QUIET_MS))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.checkStaleOnOpen(clock) }
+        if (followChanges) backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.followMailChanges() }
         vm.select(inbox)
         advanceUntilIdle()
         return vm
@@ -153,4 +160,116 @@ class StaleCheckRaceTest {
                     .map { it.id },
             )
         }
+
+    @Test
+    fun `leaving the mailbox during a pull-to-refresh ends its indicator at once`() =
+        runTest(dispatcher) {
+            val vm = shownInbox()
+            vm.pullRefresh()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.refreshing)
+
+            vm.select(projects)
+            assertFalse("the indicator ends with the mailbox, not with its request", vm.uiState.value.refreshing)
+            advanceUntilIdle()
+
+            // The left Inbox's check answers late: the cancelled request neither reloads nor shows anything.
+            inboxCheck.complete(MailResult.Ok(MailSync(true)))
+            advanceUntilIdle()
+            assertEquals(projects, vm.uiState.value.mailbox)
+            assertEquals(
+                listOf(id(20)),
+                vm.uiState.value.messages
+                    .map { it.id },
+            )
+            assertFalse(vm.uiState.value.refreshing)
+            coVerify(exactly = 1) { repo.messages(inbox, null) }
+        }
+
+    @Test
+    fun `the end of a cancelled refresh does not end the newer refresh of the next mailbox`() =
+        runTest(dispatcher) {
+            val projectsCheck = CompletableDeferred<MailResult<MailSync>>()
+            coEvery { repo.sync(projects) } coAnswers { projectsCheck.await() }
+            val vm = shownInbox()
+            vm.pullRefresh()
+            advanceUntilIdle()
+
+            // Projects is opened and refreshed before the cancelled Inbox check has run its end.
+            vm.select(projects)
+            vm.pullRefresh()
+            advanceUntilIdle()
+
+            assertTrue("the Projects refresh still runs", vm.uiState.value.refreshing)
+            coVerify(exactly = 1) { repo.sync(projects) }
+
+            projectsCheck.complete(MailResult.Ok(MailSync(true)))
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.refreshing)
+            coVerify(exactly = 2) { repo.messages(projects, null) }
+        }
+
+    @Test
+    fun `a retry during a pull-to-refresh of the same stale mailbox starts no second check`() =
+        runTest(dispatcher) {
+            val vm = shownInbox()
+            vm.pullRefresh()
+            advanceUntilIdle()
+            coVerify(exactly = 2) { repo.sync(inbox) } // the background check, taken over by "Refresh"
+
+            vm.refresh()
+            advanceUntilIdle()
+
+            coVerify(exactly = 2) { repo.sync(inbox) }
+            assertTrue("the running refresh keeps its indicator", vm.uiState.value.refreshing)
+            inboxCheck.complete(MailResult.Ok(MailSync(true)))
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.refreshing)
+        }
+
+    @Test
+    fun `a change-event reload running when a refresh finishes is kept and loads once more`() =
+        runTest(dispatcher) {
+            val changeReload = CompletableDeferred<MailResult<MailPage>>()
+            var calls = 0
+            coEvery { repo.messages(inbox, null) } coAnswers {
+                when (++calls) {
+                    1 -> MailResult.Ok(MailPage(listOf(mail(1)), null))
+                    2 -> changeReload.await()
+                    else -> MailResult.Ok(MailPage(listOf(mail(3), mail(1)), null))
+                }
+            }
+            val vm = shownInbox(followChanges = true)
+            vm.pullRefresh()
+            advanceUntilIdle()
+
+            // A mail change reloads the list quietly while the check still waits for the mail server.
+            signals.tryEmit(ChangeSignal.Changed("EMAIL"))
+            advanceTimeBy(QUIET_MS + 1)
+            advanceUntilIdle()
+            assertEquals(2, calls)
+
+            // The check finishes while that reload still runs: it is neither cancelled nor doubled.
+            inboxCheck.complete(MailResult.Ok(MailSync(true)))
+            advanceUntilIdle()
+            assertEquals("the running reload is joined, not replaced", 2, calls)
+            assertTrue("the indicator stays until the list is reloaded", vm.uiState.value.refreshing)
+
+            changeReload.complete(MailResult.Ok(MailPage(listOf(mail(2), mail(1)), null)))
+            advanceUntilIdle()
+
+            assertEquals("it loads once more for the finished check", 3, calls)
+            assertEquals(
+                listOf(id(3), id(1)),
+                vm.uiState.value.messages
+                    .map { it.id },
+            )
+            assertFalse(vm.uiState.value.refreshing)
+            assertFalse(vm.uiState.value.loading)
+            coVerify(exactly = 2) { repo.sync(inbox) }
+        }
+
+    private companion object {
+        const val QUIET_MS = 1_000L
+    }
 }
