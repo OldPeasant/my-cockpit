@@ -1,10 +1,11 @@
 ---
 title: Web mail: Refresh button and automatic check of stale folders
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [mail-folder-sync-now]
 touches: [web/src/app/features/mail/list]
 prio: 2
+lease_until: 2026-11-29T17:27:25Z
 ---
 ## Goal
 A refresh in the web mail list that makes the server check the shown folder against the mail server now
