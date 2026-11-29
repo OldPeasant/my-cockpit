@@ -122,7 +122,12 @@ class MailFolderSyncNowGreenMailTests(
 
 	private fun folder(path: String): MailFolder = checkNotNull(folders.findByAccountIdAndPath(account.id, path))
 
-	private fun cachedSubjects(path: String): List<String> = messages.findByFolderIdAndUidIsNotNull(folder(path).id).map { it.subject.orEmpty() }.sorted()
+	private fun cachedSubjects(path: String): List<String> =
+		messages
+			.findByFolderIdAndUidIsNotNull(folder(path).id)
+			.map {
+				it.subject.orEmpty()
+			}.sorted()
 
 	/** Moves the folder's last sync out of the debounce, as if it was synced a minute ago. */
 	private fun syncedAMinuteAgo(folder: MailFolder) {

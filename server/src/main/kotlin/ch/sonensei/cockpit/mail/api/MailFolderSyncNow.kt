@@ -125,6 +125,7 @@ class MailFolderSyncNow internal constructor(
 		try {
 			executor.execute { run(folder.id, since, mine) }
 		} catch (e: RejectedExecutionException) {
+			log.debug("Check of mail folder {} dropped: shutting down", folder.id)
 			running.remove(folder.id, mine)
 			mine.completeExceptionally(e)
 		}
@@ -136,14 +137,37 @@ class MailFolderSyncNow internal constructor(
 		since: Instant,
 		future: CompletableFuture<Unit>,
 	) {
+		var error: Throwable? = null
 		try {
 			val result = sync.verifyFolderUnlessSyncedSince(folderId, since)
 			log.debug("Checked mail folder {}: {}", folderId, result ?: "synced recently, skipped")
+		} catch (e: Throwable) {
+			error = e
+			logFailure(folderId, e)
+		} finally {
+			// Removed before completing, so a request woken by the result starts a new check instead of joining this one.
 			running.remove(folderId, future)
-			future.complete(Unit)
-		} catch (e: Exception) {
-			running.remove(folderId, future)
-			future.completeExceptionally(e)
+			if (error == null) future.complete(Unit) else future.completeExceptionally(error)
+		}
+		if (error is Error) throw error
+	}
+
+	/** Logged here, not when a request maps the failure: after a 202 nobody waits for the result any more. */
+	private fun logFailure(
+		folderId: UUID,
+		e: Throwable,
+	) {
+		when (e) {
+			is MailConnectionException -> {
+				log.info("Check of mail folder {} failed: {}", folderId, e.error)
+				log.debug("Check failure", e.cause)
+			}
+			is RemoteFolderNotFoundException -> log.debug("Mail folder {} is gone from the server", folderId, e)
+			is NotFoundException -> log.debug("Mail folder {} is gone", folderId)
+			else -> {
+				log.warn("Check of mail folder {} failed ({})", folderId, e.javaClass.simpleName)
+				log.debug("Check failure", e)
+			}
 		}
 	}
 
@@ -158,32 +182,20 @@ class MailFolderSyncNow internal constructor(
 		} catch (_: TimeoutException) {
 			FolderCheck.Running(current(folder))
 		} catch (e: ExecutionException) {
-			FolderCheck.Failed(current(folder), failure(folder.id, e.cause))
+			FolderCheck.Failed(current(folder), failure(e.cause))
 		} catch (e: InterruptedException) {
 			Thread.currentThread().interrupt()
 			FolderCheck.Running(current(folder))
 		}
 	}
 
-	private fun failure(
-		folderId: UUID,
-		cause: Throwable?,
-	): Exception =
+	/** Maps the failure of a check to the error of the request; [run] already logged it. */
+	private fun failure(cause: Throwable?): Exception =
 		when (cause) {
-			is MailConnectionException -> {
-				log.info("Check of mail folder {} failed: {}", folderId, cause.error)
-				cause
-			}
-			is RemoteFolderNotFoundException -> {
-				log.debug("Mail folder {} is gone from the server", folderId, cause)
-				NotFoundException("Mail folder not found on the server")
-			}
+			is MailConnectionException -> cause
+			is RemoteFolderNotFoundException -> NotFoundException("Mail folder not found on the server")
 			is NotFoundException -> cause
-			else -> {
-				log.warn("Check of mail folder {} failed ({})", folderId, cause?.javaClass?.simpleName)
-				log.debug("Check failure", cause)
-				IllegalStateException("Check of mail folder failed", cause)
-			}
+			else -> IllegalStateException("Check of mail folder failed", cause)
 		}
 
 	/** The folder as stored now; the row as requested when it was removed meanwhile. */

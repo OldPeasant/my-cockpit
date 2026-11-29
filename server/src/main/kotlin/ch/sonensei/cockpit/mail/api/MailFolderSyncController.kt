@@ -35,8 +35,10 @@ class MailFolderSyncController(
 		description =
 			"Syncs the folder's cached headers with the server: new messages, flag changes and messages deleted or " +
 				"moved elsewhere. Answers 200 with the folder once the check finished, or 202 with the folder as it " +
-				"is if the check did not finish within 15 s; it then continues in the background and the usual " +
-				"`MAIL_FOLDER` change event announces the result. Requests for a folder whose check is running join " +
+				"is if the check did not finish within 15 s; it then continues in the background. The usual " +
+				"`MAIL_FOLDER` change event follows only when the check changed the folder's content (no event when " +
+				"nothing changed or the check failed), so clients should re-read the folder after a timeout instead " +
+				"of waiting for the event. Requests for a folder whose check is running join " +
 				"it; a folder synced within the last 5 s is not checked again.",
 	)
 	@ApiResponse(responseCode = "200", description = "The check finished; the folder with its new `lastSyncedAt`")
