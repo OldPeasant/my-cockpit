@@ -21,8 +21,9 @@ same display rules as the web (web-mail-unread-counts). Android only.
       show no badge. Each account label shows that account's Inbox unread count, and "All inboxes" shows the
       sum of all accounts' Inbox counts.
   - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailboxPickerUnreadTest (Compose: folder badges, hidden at 0 and for Sent/Drafts/Trash, bold names, account Inbox count, All inboxes sum) + MailUnreadModelsTest (999 / 999+) via ./gradlew testDebugUnitTest -> pass
-- [ ] The picker button in the top bar shows the unread count of the shown mailbox (the folder, or the
+- [x] The picker button in the top bar shows the unread count of the shown mailbox (the folder, or the
       "All inboxes" sum) next to its title.
+  - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailboxPickerUnreadTest top-bar button tests (UNREAD_SHOWN badge, folder count and All inboxes sum, description read once) -> pass
 - [ ] Counts update without leaving the screen: after read/unread, archive, delete, move or spam actions,
       and when mail change events arrive (`FollowMailChanges`), the folders are reloaded and the badges
       show the new counts; bursts of events cause one reload.
