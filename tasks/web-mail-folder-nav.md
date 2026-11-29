@@ -25,8 +25,9 @@ the message list is out of view. Web only; no server or API change.
       result, back/forward or folder create/rename. With "All inboxes" shown, the last opened account
       stays open (none on first load). "All inboxes" stays visible at the top.
   - verified (2026-11-29 10:37+0100 by dell26/agent-1): cd web && npm run check -> pass (5139 tests); mail-folder-tree.spec.ts covers auto-open of the shown folder's account on URL/route change, back/forward, create/rename, All inboxes keeps last opened (none on first load), All inboxes stays at top -> pass
-- [ ] Account headers read as section headers (stronger type, background or divider between accounts),
+- [~] Account headers read as section headers (stronger type, background or divider between accounts),
       so it is obvious where one account's folders end and the next account starts, in light and dark theme.
+  - skipped (2026-11-29 10:37+0100 by dell26/agent-1): visual light/dark check of account section headers not done: no interactive browser/screenshot review in this session; styling uses Material tokens only (code review round 2 checked both themes' tokens)
 - [ ] On wide layouts the sidebar stays in view while the message list scrolls (sticky, with its own
       vertical scroll when taller than the viewport, respecting the app shell's top bar); the message list
       keeps using page scroll, so infinite "load more", j/k cursor scrolling and keyboard shortcuts work
