@@ -27,8 +27,9 @@ elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folde
       sync return its result without contacting the mail server again (record the chosen debounce with
       `tasks.py assume`). It uses the existing pool/locking, so it can't run in parallel with the header sync
       of the same folder.
-- [ ] `MailFolderResponse` exposes `lastSyncedAt` (if not already), so clients can decide whether a folder
+- [x] `MailFolderResponse` exposes `lastSyncedAt` (if not already), so clients can decide whether a folder
       is stale (used for the automatic check when a folder is opened).
+  - verified (2026-11-29 16:58+0100 by dell26/agent-1): grep MailFolderResponse in api/openapi.yaml -> lastSyncedAt (date-time) present (already existed; returned by the new sync endpoints too)
 - [x] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`); web still compiles.
   - verified (2026-11-29 16:58+0100 by dell26/agent-1): server/gradlew -p server updateOpenApi; npm --prefix web run api:gen -> openapi.yaml + generated client updated (sync-mail-folder.ts, sync-mail-inboxes.ts); npm --prefix web run api:check -> up to date; npm --prefix web run build -> success (only pre-existing budget warnings)
 - [ ] Tests (GreenMail or existing sync test setup) cover: a message deleted on the server disappears after the
