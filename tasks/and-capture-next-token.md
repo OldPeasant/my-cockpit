@@ -13,8 +13,9 @@ its Kotlin port (`capture/share/CaptureSyntax.kt`, mirrors the server's `Capture
 parses the text again on upload, so queued captures go to NEXT anyway; this task keeps the preview truthful.
 
 ## Acceptance criteria
-- [ ] `CaptureSyntax` handles `>next` exactly like the server (same cases as the server's `CaptureParserTests`: case-insensitive,
+- [x] `CaptureSyntax` handles `>next` exactly like the server (same cases as the server's `CaptureParserTests`: case-insensitive,
       `a > b`/`->`/`>nextweek` stay text, first list token wins against `^`); `CaptureSyntaxTest` mirrors those cases
+  - verified (2026-11-29 10:59+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest --tests '*CaptureSyntaxTest' -> 30 tests, 0 failures; 4 new cases mirror server CaptureParserTests >next cases (case-insensitive, >Next. punctuation, a > b/->/>>/>nextweek/x>next/>next-thing stay text, ^ vs >next first wins, later lines)
 - [ ] The capture sheet shows a "Next" / "Nächste" chip instead of the Inbox chip; the "Saved" toast names Next Actions;
       offline capture with `>next` is queued and lands in NEXT after sync (queue test with a fake server/MockWebServer)
 - [ ] Any in-app syntax hint lists `>next`; new strings in `res/values/` + `res/values-de/`
