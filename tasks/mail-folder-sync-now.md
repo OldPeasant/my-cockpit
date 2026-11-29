@@ -33,3 +33,4 @@ elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folde
 - [ ] Tests (GreenMail or existing sync test setup) cover: a message deleted on the server disappears after the
       endpoint returns, a new one appears, coalescing of concurrent requests, 404/400, connection failure
       mapping; `cd server && ./gradlew check` passes.
+- ASSUMPTION (2026-11-29 16:57+0100 by dell26/agent-1): Debounce 5 s: a folder whose last sync (any: poll, IDLE, check) finished within 5 s before a sync-now request, or while the request waited for the folder lock, is answered without contacting the server; wait 15 s, then 202 with the folder as it is. /inboxes/sync returns {items, pending (accountIds), failures [{accountId, folderId, errorCode, detail}]}, 202 when any pending.
