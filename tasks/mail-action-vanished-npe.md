@@ -33,7 +33,7 @@ any `UID MOVE` (or `UID EXPUNGE`) that vanishes 2+ UIDs crashes in `handleRespon
 applied the command. One message works (slot 0 is filled), which is why it shows with "many" messages.
 
 ## Acceptance criteria
-- [ ] Moves (Delete, Archive, Spam, Move) and permanent deletes in Trash of 2+ messages on a connection with
+- [x] Moves (Delete, Archive, Spam, Move) and permanent deletes in Trash of 2+ messages on a connection with
       QRESYNC enabled succeed: the request returns 200 with every id ok, the cache rows follow (COPYUID where
       available, else removed + resynced, as the class KDoc defines), and no 500. Choose the most robust fix
       and record it with `tasks.py assume` (+ ADR if architectural), e.g.: keep QRESYNC off on connections used
@@ -41,6 +41,7 @@ applied the command. One message works (slot 0 is filled), which is why it shows
       Angus does not dispatch `VANISHED` to the folder's broken handler and handle VANISHED/COPYUID ourselves.
       A blanket catch of NullPointerException is not acceptable as the only fix; if a defensive guard is added
       on top, it must treat the command as applied only when it really was.
+  - verified (2026-11-29 16:40+0100 by dell26/agent-1): cd server && ./gradlew test --tests '*MailActionQresyncTests' (MailActionService over ScriptedQresyncImapServer with QRESYNC enabled on the connection; Delete, Archive, Spam, Move of 3 msgs answered with VANISHED 1:3 + COPYUID, permanent delete in Trash, no-MOVE and no-UIDPLUS fallbacks) -> all pass: every id ok, rows follow COPYUID 11..13 or are removed; plain Angus store reproduces the NPE; ./server/gradlew -p server check -> pass
 - [x] Every other place that can receive an unsolicited `VANISHED` with 2+ UIDs on a QRESYNC connection is
       checked and fixed the same way, in particular the Inbox IDLE watcher (`mail/sync/InboxWatcher.kt`,
       `ImapIdleConnector.kt`) and the header sync while a folder is open; none may crash or drop into a
