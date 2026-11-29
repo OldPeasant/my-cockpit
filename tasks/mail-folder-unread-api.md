@@ -1,0 +1,32 @@
+---
+title: Mail API: unread count per folder
+status: todo
+owner:
+deps: []
+touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
+prio: 2
+---
+## Goal
+The mail folder API returns how many unread messages each folder has, so clients can show unread
+counts in the folder sidebar (web task web-mail-unread-counts). Server only, plus the regenerated
+`api/openapi.yaml`.
+
+## Acceptance criteria
+- [ ] `MailFolderResponse` (GET `/api/mail/accounts/{id}/folders` and every other endpoint returning it)
+      gets a required `unreadCount: Int`: the number of cached messages in that folder with `seen = false`.
+      It is computed with one aggregate query per account's folder list (no N+1, no IMAP round trip);
+      folders without messages and non-selectable folders report 0.
+- [ ] The count follows changes: after marking read/unread, moving, deleting, archiving or spam-marking
+      messages, and after a sync brings new or changed messages, the next folder list returns the new
+      count, and a `MAIL_FOLDER` change event is published for each affected folder (reuse existing events
+      where they already fire; add them only where missing) so clients know to reload.
+- [ ] `api/openapi.yaml` is regenerated (see `api/README.md`) and the generated web client
+      (`web/src/app/api/generated/`) is regenerated with `npm run api:gen`; web still compiles and
+      `cd web && npm run check` passes.
+- [ ] Tests cover the count (unread/read mix, empty folder, several folders and accounts) and its change
+      after a read/unread action; `cd server && ./gradlew check` passes.
+
+## Notes
+- The count reflects the local cache, not the whole server mailbox: messages older than the synced window
+  are not counted. Record this as an assumption; an IMAP `STATUS (UNSEEN)` count is a possible later step.
+- Android does not need to change; the new field is additive.
