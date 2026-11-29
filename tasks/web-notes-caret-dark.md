@@ -16,11 +16,12 @@ specificity and wins, so the caret is black on the dark background. Light theme 
 Same kind of fix as the placeholder rule in that file (`.cm-editor .cm-placeholder`).
 
 ## Acceptance criteria
-- [ ] The note editor's caret uses `var(--app-accent)` in both light and dark theme, i.e. our rule
+- [x] The note editor's caret uses `var(--app-accent)` in both light and dark theme, i.e. our rule
       outweighs CodeMirror's base theme (e.g. `.cm-editor .cm-content { caret-color: ... }`), without
       `!important`. Check the other CodeMirror base-theme colors the editor relies on in dark mode
       (selection background, active-line/selection-match, autocomplete popup, focused outline) and fix
       any that are likewise unreadable on the dark background; leave readable ones unchanged.
+  - verified (2026-11-29 12:29+0100 by dell26/agent-1): markdown-editor.scss: caret rule now 'app-markdown-editor .cm-editor .cm-content' (0,2,1) > CodeMirror '.ͼ2 .cm-content' (0,2,0), no !important; checked base theme in node_modules/@codemirror/view+autocomplete against markdown-editor.ts extensions: no drawSelection/activeLine/selectionMatches (native selection), autocomplete popup + selected option + focus outline already overridden (vitest asserts each) -> only the caret needed fixing; browser: dark caret rgb(171,199,255)=accent
 - [x] Verified in a real browser against `npm start` in dark theme (OS dark preference or the app's
       theme setting): the caret is visible in the note body and selection is readable; light theme unchanged.
   - verified (2026-11-29 12:27+0100 by dell26/agent-1): npm start (ng serve :4200, proxied to the e2e stack kept on :8080, E2E_KEEP=1 npm run e2e) + a temporary Playwright spec (chromium, colorScheme dark/light, real API login session): note body caret-color dark = rgb(171,199,255) = --app-accent (body bg rgb(18,19,22)), light = rgb(0,92,187) = --app-accent; Shift+Home native selection screenshot in dark shows light text on blue highlight (readable); focused outline none -> 2 passed
