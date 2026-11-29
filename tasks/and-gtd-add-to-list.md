@@ -1,11 +1,13 @@
 ---
 title: Android: add a task directly to Next/Waiting/Scheduled/Someday
-status: in_progress
-owner: dell26/agent-2
+status: todo
+owner: 
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/lists,android/app/src/test/java/ch/sonensei/cockpit/gtd/task,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/lists,android/app/src/main/res/values,android/app/src/main/res/values-de]
 prio: 1
-lease_until: 2026-11-29T08:47:12Z
+lease_until: 
+releases: 1
+extended: 
 ---
 ## Goal
 Android counterpart of `web-gtd-add-to-list` (read its Goal): add a task directly to Next Actions, Waiting For, Scheduled or
@@ -28,3 +30,4 @@ Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updat
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The create form opens as a full-screen dialog above the list (gtd/task/TaskCreate.kt) rather than a new nav route, because CockpitShell is outside the task's touches; it reuses TaskDetailContent's EditForm and TaskDetailViewModel.
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): Waiting For on create takes only the waiting-for text (no contact picker; the edit form has none either). The Tickler chip is hidden in create mode because POST /api/v1/tasks has no ticklerDate; the Inbox chip stays (list can be changed).
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The list FAB sits stacked above the shell capture FAB (bottom end, +72dp) and the list content gets LocalFabClearance + 72dp so neither hides the last row or snackbar.
+- release by dell26/agent-2: Implementation, review (review.md), fixes (a048031ed, fixes.md) and tests (23 new, tests.md, pass at a048031ed) are committed. Left: code-reviewer must re-run on final code (fixes changed TaskCreate.kt/VM after review); then verify criteria 1-4 (run ./gradlew ktlintCheck testDebugUnitTest lintDebug and sh scripts/check.sh — lintDebug/check.sh not yet run), write quality.json, done. Session time ran out.
