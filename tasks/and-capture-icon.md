@@ -1,0 +1,23 @@
+---
+title: Android: tray-with-arrow icon for the Capture button
+status: todo
+owner:
+deps: []
+touches: [android/app/src/main/java/ch/sonensei/cockpit/capture]
+prio: 2
+---
+## Goal
+Make the Android Capture button recognisable on every screen. Today it shows a plain "+" (both as the
+shell FAB and as the app-bar action on screens with their own FAB), which looks like every screen's
+"Add" button. Decision by the owner (2026-11-29): use Material "Move to inbox" (tray with arrow,
+`Icons.Outlined.MoveToInbox`) as the capture icon; placement stays as it is (FAB where the screen has
+none of its own, app-bar action otherwise). The web gets the same icon in web-capture-icon.
+
+## Acceptance criteria
+- [ ] `CaptureButton` (`capture/entry/CaptureButton.kt`) shows `Icons.Outlined.MoveToInbox` instead of
+      `Icons.Outlined.Add` in both placements (FAB and app-bar action); the pending-count badge, content
+      description ("Capture to Inbox" / pending plural) and test tags stay unchanged.
+- [ ] No other capture entry point in the app still uses a "+" for capture (check e.g. the share/quick
+      capture entries, dashboard, widgets or tiles if any); screens' own Add buttons keep their "+".
+- [ ] Compose tests assert the capture icon in both placements (e.g. via a test tag or semantics on the
+      icon); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
