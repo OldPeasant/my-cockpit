@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [mail-folder-unread-api,web-mail-folder-nav]
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 2026-11-29T11:27:21Z
+lease_until: 2026-11-29T11:28:17Z
 ---
 ## Goal
 Show unread counts in the web mail sidebar, so the user sees where new mail is without opening every
