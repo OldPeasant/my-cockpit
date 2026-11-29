@@ -28,7 +28,8 @@ same display rules as the web (web-mail-unread-counts). Android only.
       and when mail change events arrive (`FollowMailChanges`), the folders are reloaded and the badges
       show the new counts; bursts of events cause one reload.
   - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailUnreadReloadTest (folders reloaded after swipe archive/delete, selection read/move/spam, undo, markSeen/marked/removed from read view, and on change events; burst of 10 events -> one reload; refused action -> no reload) via ./gradlew testDebugUnitTest -> 10/10 pass
-- [ ] Badges have content descriptions (e.g. "Inbox, 3 unread") and are readable in light and dark theme.
+- [x] Badges have content descriptions (e.g. "Inbox, 3 unread") and are readable in light and dark theme.
+  - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailboxPickerUnreadTest asserts content descriptions 'Inbox, 3 unread' (en, de plurals added) -> pass; light/dark readability checked by code only: badge uses theme primaryContainer/onPrimaryContainer pair (no screenshot run)
 - [ ] Unit/Compose tests cover DTO parsing (with and without `unreadCount`), badge rules, the account and
       "All inboxes" sums, and the reload on change events;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
