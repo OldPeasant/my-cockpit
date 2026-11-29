@@ -1,0 +1,24 @@
+---
+title: Web mail: Refresh button and automatic check of stale folders
+status: todo
+owner:
+deps: [mail-folder-sync-now]
+touches: [web/src/app/features/mail/list]
+prio: 2
+---
+## Goal
+A refresh in the web mail list that makes the server check the shown folder against the mail server now
+(endpoint from mail-folder-sync-now), and an automatic check when a stale folder is opened. Web only.
+
+## Acceptance criteria
+- [ ] The mail list toolbar has a Refresh button (icon + accessible name/tooltip "Refresh"; spinning/disabled
+      while the check runs). It calls the folder sync endpoint for the shown folder, or the all-Inboxes sync for
+      "All inboxes", then reloads the list keeping selection where the messages still exist and the scroll position.
+      A 202 (still running) shows the list as is and the change event reloads it when the sync ends.
+- [ ] Opening a folder (or "All inboxes") whose `lastSyncedAt` is older than 60 s (or unknown) starts the same check
+      in the background once, without blocking the list from showing the cached messages; the Inbox (live via IDLE)
+      is included only if older than that threshold too. No check while a search is shown.
+- [ ] Failures show the existing error notification with the server's reason (for "All inboxes": which accounts
+      failed); the cached list stays.
+- [ ] Vitest tests cover button states, the sync call per mailbox type, reload after success, 202 handling, the
+      automatic stale check (fires once, not for fresh folders) and error display; `cd web && npm run check` passes.
