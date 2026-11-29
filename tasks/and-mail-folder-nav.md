@@ -1,0 +1,28 @@
+---
+title: Android mail: collapsible accounts in the mailbox picker
+status: todo
+owner:
+deps: []
+touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
+prio: 2
+---
+## Goal
+Less scrolling in the Android mail mailbox picker (`MailboxPicker` in
+`android/app/src/main/java/ch/sonensei/cockpit/mail/list/MailScreen.kt`): today the dropdown lists every
+folder of every account, so reaching a folder of a later account takes a lot of scrolling. Accounts become
+collapsible, one open at a time, matching the web sidebar (web-mail-folder-nav), except that tapping an
+account does not navigate, because the dropdown closes on every navigation. Android only.
+
+## Acceptance criteria
+- [ ] Each account in the dropdown is a header row (account label, expand/collapse chevron, the existing
+      "new folder" button) that reads as a section header. Its folders are shown only while it is open;
+      at most one account is open.
+- [ ] Tapping a closed account opens it in place and closes the others; the dropdown stays open and
+      nothing is navigated. Tapping the open account closes it. The header row has role/state semantics
+      (expanded/collapsed) for TalkBack and a touch target of at least 48dp.
+- [ ] Each time the dropdown opens, the account of the shown folder is open; with "All inboxes" shown, the
+      last opened account is open (none the first time). "All inboxes" stays at the top. Choosing a folder,
+      the folder overflow actions (new subfolder, rename, delete) and the move dialog work as before.
+- [ ] Unit/Compose tests cover expand/collapse, one-open-at-a-time, the auto-open on dropdown open, and
+      that tapping an account header does not navigate;
+      `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
