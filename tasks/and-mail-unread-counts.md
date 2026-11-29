@@ -1,0 +1,29 @@
+---
+title: Android mail: unread counts in the mailbox picker
+status: todo
+owner:
+deps: [mail-folder-unread-api]
+touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
+prio: 2
+---
+## Goal
+Show unread counts in the Android mail mailbox picker (`MailboxPicker` in
+`android/app/src/main/java/ch/sonensei/cockpit/mail/list/MailScreen.kt`), so the user sees where new mail
+is without opening every folder. Uses the `unreadCount` field of the folder API (mail-folder-unread-api);
+same display rules as the web (web-mail-unread-counts). Android only.
+
+## Acceptance criteria
+- [ ] `MailFolderDto` / `MailFolder` read `unreadCount` (default 0 when absent, so older servers still work).
+- [ ] In the picker dropdown, every selectable folder with unread messages shows its count as a compact
+      badge at the row's end (hidden at 0; "999+" above 999) and its name in bold; Sent, Drafts and Trash
+      show no badge. Each account label shows that account's Inbox unread count, and "All inboxes" shows the
+      sum of all accounts' Inbox counts.
+- [ ] The picker button in the top bar shows the unread count of the shown mailbox (the folder, or the
+      "All inboxes" sum) next to its title.
+- [ ] Counts update without leaving the screen: after read/unread, archive, delete, move or spam actions,
+      and when mail change events arrive (`FollowMailChanges`), the folders are reloaded and the badges
+      show the new counts; bursts of events cause one reload.
+- [ ] Badges have content descriptions (e.g. "Inbox, 3 unread") and are readable in light and dark theme.
+- [ ] Unit/Compose tests cover DTO parsing (with and without `unreadCount`), badge rules, the account and
+      "All inboxes" sums, and the reload on change events;
+      `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
