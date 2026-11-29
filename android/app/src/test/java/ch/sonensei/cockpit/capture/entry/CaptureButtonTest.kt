@@ -2,9 +2,16 @@ package ch.sonensei.cockpit.capture.entry
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -86,6 +93,23 @@ class CaptureButtonTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(CaptureButtonTags.BADGE, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(CaptureButtonTags.FAB).assertContentDescriptionEquals("Capture to Inbox, 3 to sync")
+    }
+
+    @Test
+    fun `both placements show the move-to-inbox icon, not a plus`() {
+        composeRule.setContent {
+            CockpitTheme {
+                CaptureButtonContent(CaptureButtonPlacement.Fab, 0, onClick = {})
+                CaptureButtonContent(CaptureButtonPlacement.AppBarAction, 2, onClick = {})
+            }
+        }
+        val inbox = SemanticsMatcher.expectValue(CaptureIconKey, Icons.Outlined.MoveToInbox)
+        val plus = SemanticsMatcher.expectValue(CaptureIconKey, Icons.Outlined.Add)
+        listOf(CaptureButtonTags.FAB, CaptureButtonTags.ACTION).forEach { button ->
+            val icons = composeRule.onAllNodes(hasTestTag(CaptureButtonTags.ICON) and hasAnyAncestor(hasTestTag(button)), true)
+            icons.assertCountEquals(1)
+            icons[0].assert(inbox).assert(!plus)
+        }
     }
 
     @Test

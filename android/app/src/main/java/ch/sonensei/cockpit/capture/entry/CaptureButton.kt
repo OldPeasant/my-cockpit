@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FloatingActionButton
@@ -14,10 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +47,15 @@ object CaptureButtonTags {
     const val FAB = "capture-button:fab"
     const val ACTION = "capture-button:action"
     const val BADGE = "capture-button:badge"
+    const val ICON = "capture-button:icon"
 }
+
+/** The capture icon: Material "Move to inbox" (a tray with an arrow), so it never reads as a screen's own "Add". */
+val CaptureIconVector: ImageVector get() = Icons.Outlined.MoveToInbox
+
+/** Which vector the capture icon draws, so tests can tell it from a "+" (the icon itself has no description). */
+val CaptureIconKey = SemanticsPropertyKey<ImageVector>("CaptureIcon")
+private var SemanticsPropertyReceiver.captureIcon by CaptureIconKey
 
 /** The in-app capture button's state: how many captures still wait in the offline queue (SPEC.md §9.3). */
 @HiltViewModel
@@ -144,7 +155,12 @@ private fun CaptureIcon(pendingCount: Int) {
             }
         },
     ) {
-        Icon(Icons.Outlined.Add, contentDescription = null)
+        val icon = CaptureIconVector
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.testTag(CaptureButtonTags.ICON).semantics { captureIcon = icon },
+        )
     }
 }
 
