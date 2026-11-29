@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task": "and-gtd-add-fab-label",
+  "reviewed_revision": "30fa98ea0a4d7afa2739c5e788805282810a1a96",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-gtd-add-fab-label/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-gtd-add-fab-label/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-gtd-add-fab-label/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "no test of the four real lists with exactly one labelled Add FAB; covered by AddToListFabInAppTest and TaskCreateContentTest, verified by the fixer and round-2 review"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "FabClearanceTest Next/Someday cases used a layout production no longer uses; now render AddToList on the real routes and measure against the Add FAB"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug createDebugUnitTestCoverageReport", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
