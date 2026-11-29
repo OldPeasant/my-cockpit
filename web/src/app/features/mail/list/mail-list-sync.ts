@@ -32,7 +32,9 @@ export class MailListSync {
     if (this.running()) return;
     this.running.set(true);
     try {
-      const result = folderId ? await this.mail.syncFolder(folderId) : await this.mail.syncInboxes();
+      const result = folderId
+        ? await this.mail.syncFolder(folderId)
+        : await this.mail.syncInboxes();
       if (result.failures.length) this.notifications.error(this.failureMessage(result));
       if (result.done && this.store.scope().folderId === folderId) await this.store.refresh();
     } catch (error) {
