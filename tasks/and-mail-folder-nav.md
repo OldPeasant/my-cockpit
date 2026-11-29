@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
-lease_until: 2026-11-29T10:42:46Z
+lease_until: 2026-11-29T10:47:49Z
 ---
 ## Goal
 Less scrolling in the Android mail mailbox picker (`MailboxPicker` in
