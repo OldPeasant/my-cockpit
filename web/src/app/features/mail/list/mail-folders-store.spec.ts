@@ -2,7 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { ChangeEvent, MailAccountResponse, MailFolderResponse } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { ApiError } from '../../../core/http';
-import { folderTree, MailFoldersStore, moveTargetsOf } from './mail-folders-store';
+import {
+  folderTree,
+  folderUnread,
+  inboxUnreadOf,
+  MailFoldersStore,
+  moveTargetsOf,
+  unreadBadge,
+} from './mail-folders-store';
 import { MAIL_ACCOUNT_EVENT, MAIL_FOLDER_EVENT, REFRESH_DEBOUNCE_MS } from './mail-list-store';
 import { FakeEvents } from './mail-testing';
 import { MailService } from './mail.service';
@@ -124,6 +131,68 @@ describe('moveTargetsOf', () => {
   });
 });
 
+describe('unreadBadge', () => {
+  it.each([
+    [0, ''],
+    [-3, ''],
+    [1, '1'],
+    [998, '998'],
+    [999, '999'],
+    [1000, '999+'],
+    [123456, '999+'],
+  ])('shows %s unread as "%s"', (count, text) => {
+    expect(unreadBadge(count)).toBe(text);
+  });
+});
+
+describe('folderUnread', () => {
+  it('returns the unread count of an ordinary, Inbox, Archive or Spam folder', () => {
+    expect(folderUnread(folder('p', 'Projects', { unreadCount: 4 }))).toBe(4);
+    expect(folderUnread(folder('i', 'INBOX', { role: 'INBOX', unreadCount: 3 }))).toBe(3);
+    expect(folderUnread(folder('a', 'Archive', { role: 'ARCHIVE', unreadCount: 2 }))).toBe(2);
+    expect(folderUnread(folder('s', 'Junk', { role: 'SPAM', unreadCount: 7 }))).toBe(7);
+  });
+
+  it.each(['SENT', 'DRAFTS', 'TRASH'] as const)('returns 0 for the %s folder', (role) => {
+    expect(folderUnread(folder('x', 'X', { role, unreadCount: 5 }))).toBe(0);
+  });
+
+  it('returns 0 for a non-selectable group, a missing or a negative count', () => {
+    expect(folderUnread(folder('g', '[Gmail]', { selectable: false, unreadCount: 9 }))).toBe(0);
+    expect(folderUnread(folder('m', 'Missing', { unreadCount: undefined }))).toBe(0);
+    expect(folderUnread(folder('n', 'Negative', { unreadCount: -1 }))).toBe(0);
+  });
+});
+
+describe('inboxUnreadOf', () => {
+  const acc = account('acc-1', 'Work');
+
+  it('takes the Inbox by role, else the folder named INBOX, else 0', () => {
+    expect(
+      inboxUnreadOf({
+        account: acc,
+        folders: folderTree([
+          folder('o', 'Other', { unreadCount: 8 }),
+          folder('i', 'Mailbox', { role: 'INBOX', unreadCount: 3 }),
+        ]),
+      }),
+    ).toBe(3);
+    expect(
+      inboxUnreadOf({
+        account: acc,
+        folders: folderTree([folder('i', 'inbox', { unreadCount: 6 })]),
+      }),
+    ).toBe(6);
+    expect(
+      inboxUnreadOf({
+        account: acc,
+        folders: folderTree([folder('o', 'Other', { unreadCount: 2 })]),
+      }),
+    ).toBe(0);
+    expect(inboxUnreadOf({ account: acc, folders: [] })).toBe(0);
+  });
+});
+
 describe('MailFoldersStore', () => {
   let events: FakeEvents;
   let mail: {
@@ -183,6 +252,40 @@ describe('MailFoldersStore', () => {
       'w-proj',
     ]);
     expect(store.moveTargets('no-such-account')).toEqual([]);
+  });
+
+  it('sums the Inbox unread counts by account and in total', async () => {
+    expect(store.inboxUnread().total).toBe(0);
+    expect(store.inboxUnread().byAccount.size).toBe(0);
+    mail.folders.mockImplementation((id: string) =>
+      Promise.resolve(
+        id === 'acc-1'
+          ? [
+              folder('w-in', 'INBOX', { role: 'INBOX', unreadCount: 3 }),
+              folder('w-proj', 'Projects', { unreadCount: 50 }),
+            ]
+          : [folder('h-in', 'INBOX', { role: 'INBOX', accountId: 'acc-2', unreadCount: 1200 })],
+      ),
+    );
+    await store.load();
+    const { byAccount, total } = store.inboxUnread();
+    expect(byAccount.get('acc-1')).toBe(3);
+    expect(byAccount.get('acc-2')).toBe(1200);
+    // Only Inboxes count: the 50 unread in Projects stay out of the sum.
+    expect(total).toBe(1203);
+  });
+
+  it('counts an account without an Inbox or without an id as 0 in the sum', () => {
+    store.trees.set([
+      { account: account('acc-1', 'Work'), folders: folderTree([folder('a', 'Archive')]) },
+      {
+        account: { emailAddress: 'new@example.test' } as MailAccountResponse,
+        folders: folderTree([folder('n-in', 'INBOX', { role: 'INBOX', unreadCount: 2 })]),
+      },
+    ]);
+    expect(store.inboxUnread().byAccount.get('acc-1')).toBe(0);
+    expect(store.inboxUnread().byAccount.size).toBe(1);
+    expect(store.inboxUnread().total).toBe(2);
   });
 
   it('has no move targets before loading', () => {
@@ -415,6 +518,23 @@ describe('MailFoldersStore', () => {
       expect(mail.accounts).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
       expect(mail.accounts).toHaveBeenCalledTimes(1);
+    });
+
+    it('reloads once for a burst of message events and then holds the new counts', async () => {
+      mail.folders.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === 'acc-1'
+            ? [folder('w-in', 'INBOX', { role: 'INBOX', unreadCount: 5 })]
+            : [folder('h-in', 'INBOX', { role: 'INBOX', accountId: 'acc-2', unreadCount: 2 })],
+        ),
+      );
+      for (let i = 0; i < 10; i++) {
+        events.changes.next({ at: '', op: 'UPDATED', id: 'w-in', type: MAIL_FOLDER_EVENT });
+      }
+      await vi.advanceTimersByTimeAsync(REFRESH_DEBOUNCE_MS);
+      expect(mail.accounts).toHaveBeenCalledTimes(1);
+      expect(store.folderById().get('w-in')?.unreadCount).toBe(5);
+      expect(store.inboxUnread().total).toBe(7);
     });
 
     it('ignores other event types', async () => {

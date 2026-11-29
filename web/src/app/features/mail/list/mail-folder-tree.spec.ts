@@ -7,6 +7,7 @@ import { ApiError } from '../../../core/http';
 import { MailFolderDeleteDialogData, MailFolderNameDialogData } from './mail-folder-dialogs';
 import { folderLabel, MailFolderTree } from './mail-folder-tree';
 import { AccountTree, folderTree, MailFoldersStore } from './mail-folders-store';
+import { MAIL_FOLDER_EVENT, REFRESH_DEBOUNCE_MS } from './mail-list-store';
 import { FakeEvents } from './mail-testing';
 import { MailService } from './mail.service';
 
@@ -366,6 +367,136 @@ describe('MailFolderTree', () => {
       expect(
         unified.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+  });
+
+  describe('unread counts', () => {
+    const unread = () => [
+      folder('in', 'INBOX', { role: 'INBOX', unreadCount: 3 }),
+      folder('dr', 'Drafts', { role: 'DRAFTS', unreadCount: 4 }),
+      folder('se', 'Sent', { role: 'SENT', unreadCount: 5 }),
+      folder('g', '[Gmail]', { selectable: false, unreadCount: 6 }),
+      folder('gt', '[Gmail]/Bin', { role: 'TRASH', unreadCount: 7 }),
+      folder('ar', 'Archive', { role: 'ARCHIVE', unreadCount: 1000 }),
+      folder('sp', 'Junk', { role: 'SPAM', unreadCount: 999 }),
+      folder('p', 'Projects', { unreadCount: 0 }),
+    ];
+    function showCounts(current: string | null, homeInbox = 2) {
+      store.trees.set([
+        { account: WORK, folders: folderTree(unread()) },
+        {
+          account: HOME,
+          folders: folderTree([
+            folder('h-in', 'INBOX', { role: 'INBOX', accountId: 'acc-2', unreadCount: homeInbox }),
+          ]),
+        },
+      ] as AccountTree[]);
+      fixture.componentRef.setInput('current', current);
+      fixture.detectChanges();
+    }
+    const row = (name: string) =>
+      [...el().querySelectorAll<HTMLElement>('section.account .row')].find(
+        (r) =>
+          r.querySelector('.name')?.textContent?.trim() === name || r.textContent?.trim() === name,
+      )!;
+    const badgeOf = (r: Element) => r.querySelector('.badge')?.textContent?.trim() ?? null;
+    const toggles = () => [...el().querySelectorAll<HTMLButtonElement>('button.account-toggle')];
+    const unified = () => el().querySelector<HTMLAnchorElement>('a.unified')!;
+
+    it('shows a badge with the count on selectable folders with unread mail, "999+" above 999', () => {
+      showCounts('in');
+      expect(badgeOf(row('Inbox'))).toBe('3');
+      expect(badgeOf(row('Spam'))).toBe('999');
+      expect(badgeOf(row('Archive'))).toBe('999+');
+    });
+
+    it('hides the badge and the bold name at 0', () => {
+      showCounts('in');
+      expect(badgeOf(row('Projects'))).toBeNull();
+      expect(row('Projects').classList).not.toContain('unread');
+      expect(row('Projects').getAttribute('aria-label')).toBeNull();
+    });
+
+    it('shows no badge on Sent, Drafts, Trash and non-selectable groups', () => {
+      showCounts('in');
+      for (const name of ['Sent', 'Drafts', 'Trash', '[Gmail]']) {
+        expect(badgeOf(row(name)), name).toBeNull();
+        expect(row(name).classList, name).not.toContain('unread');
+      }
+    });
+
+    it('makes the name bold (class unread) on rows with unread mail', () => {
+      showCounts('in');
+      expect(row('Inbox').classList).toContain('unread');
+      expect(row('Archive').classList).toContain('unread');
+    });
+
+    it('labels rows for screen readers with the exact count, and hides the badge itself', () => {
+      showCounts('in');
+      expect(row('Inbox').getAttribute('aria-label')).toBe('Inbox, 3 unread');
+      expect(row('Archive').getAttribute('aria-label')).toBe('Archive, 1000 unread');
+      expect(row('Inbox').querySelector('.badge')!.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('shows each account Inbox count in its header, also while collapsed', () => {
+      showCounts(null);
+      expect(toggles().map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+      expect(toggles().map((b) => badgeOf(b))).toEqual(['3', '2']);
+      expect(toggles().map((b) => b.getAttribute('aria-label'))).toEqual([
+        'work@example.test, 3 unread',
+        'home@example.test, 2 unread',
+      ]);
+    });
+
+    it('shows no header badge and keeps the visible name for an account without unread Inbox mail', () => {
+      showCounts(null, 0);
+      expect(badgeOf(toggles()[1])).toBeNull();
+      expect(toggles()[1].getAttribute('aria-label')).toBeNull();
+    });
+
+    it('shows the sum of all Inbox counts on "All inboxes"', () => {
+      showCounts(null);
+      expect(badgeOf(unified())).toBe('5');
+      expect(unified().classList).toContain('unread');
+      expect(unified().getAttribute('aria-label')).toBe('All inboxes, 5 unread');
+      expect(unified().querySelector('.name')?.textContent?.trim()).toBe('All inboxes');
+    });
+
+    it('shows "999+" on "All inboxes" when the sum exceeds 999', () => {
+      showCounts(null, 997);
+      expect(badgeOf(unified())).toBe('999+');
+      expect(unified().getAttribute('aria-label')).toBe('All inboxes, 1000 unread');
+    });
+
+    it('shows no badge on "All inboxes" without unread Inbox mail', () => {
+      show(null);
+      expect(badgeOf(unified())).toBeNull();
+      expect(unified().classList).not.toContain('unread');
+      expect(unified().getAttribute('aria-label')).toBeNull();
+    });
+
+    it('renders the new counts after a burst of change events causes one reload', async () => {
+      vi.useFakeTimers();
+      try {
+        showCounts(null);
+        const events = TestBed.inject(ChangeEventsService) as unknown as FakeEvents;
+        mail.accounts.mockResolvedValue([WORK, HOME]);
+        mail.folders.mockImplementation(async (accountId: string) =>
+          accountId === 'acc-1'
+            ? [folder('in', 'INBOX', { role: 'INBOX', unreadCount: 0 })]
+            : [folder('h-in', 'INBOX', { role: 'INBOX', accountId: 'acc-2', unreadCount: 9 })],
+        );
+        for (let i = 0; i < 5; i++) {
+          events.changes.next({ at: '', op: 'UPDATED', id: 'in', type: MAIL_FOLDER_EVENT });
+        }
+        await vi.advanceTimersByTimeAsync(REFRESH_DEBOUNCE_MS);
+        fixture.detectChanges();
+        expect(mail.accounts).toHaveBeenCalledTimes(1);
+        expect(toggles().map((b) => badgeOf(b))).toEqual([null, '9']);
+        expect(badgeOf(unified())).toBe('9');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
