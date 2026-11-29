@@ -24,11 +24,12 @@ elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folde
 - [x] A way to check all Inboxes at once for "All inboxes" (e.g. `POST /api/v1/mail/inboxes/sync`, same wait
       semantics, one account failing does not fail the others; the response says which accounts failed).
   - verified (2026-11-29 17:23+0100 by dell26/agent-1): MailFolderSyncControllerTests + GreenMail tests for POST /mail/inboxes/sync (unreachable account listed in failures, others succeed, 202 when pending) via gradlew test/integrationTest -> passed
-- [ ] Concurrent requests for the same folder (double click, web + phone, a poll or IDLE sync already running)
+- [x] Concurrent requests for the same folder (double click, web + phone, a poll or IDLE sync already running)
       coalesce into one sync instead of queueing several; repeated requests within a few seconds of a finished
       sync return its result without contacting the mail server again (record the chosen debounce with
       `tasks.py assume`). It uses the existing pool/locking, so it can't run in parallel with the header sync
       of the same folder.
+  - verified (2026-11-29 17:23+0100 by dell26/agent-1): MailFolderSyncNowTests (3 requests -> one queued sync; 4 threads -> verify called once; error path restarts), MailHeaderSyncServiceTests (waits for running sync under folder lock), GreenMail 5 s debounce test (no server contact) via gradlew test/integrationTest -> passed; debounce 5 s recorded as assumption
 - [x] `MailFolderResponse` exposes `lastSyncedAt` (if not already), so clients can decide whether a folder
       is stale (used for the automatic check when a folder is opened).
   - verified (2026-11-29 16:58+0100 by dell26/agent-1): grep MailFolderResponse in api/openapi.yaml -> lastSyncedAt (date-time) present (already existed; returned by the new sync endpoints too)
