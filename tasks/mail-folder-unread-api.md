@@ -21,9 +21,10 @@ counts in the folder sidebar (web task web-mail-unread-counts). Server only, plu
       messages, and after a sync brings new or changed messages, the next folder list returns the new
       count, and a `MAIL_FOLDER` change event is published for each affected folder (reuse existing events
       where they already fire; add them only where missing) so clients know to reload.
-- [ ] `api/openapi.yaml` is regenerated (see `api/README.md`) and the generated web client
+- [x] `api/openapi.yaml` is regenerated (see `api/README.md`) and the generated web client
       (`web/src/app/api/generated/`) is regenerated with `npm run api:gen`; web still compiles and
       `cd web && npm run check` passes.
+  - verified (2026-11-29 10:01+0100 by dell26/agent-1): cd server && ./gradlew updateOpenApi -> api/openapi.yaml +unreadCount (required); cd web && npm run api:gen -> mail-folder-response.ts regenerated; web fixtures updated; cd web && npm run check -> exit 0, 202 files / 5115 tests passed
 - [ ] Tests cover the count (unread/read mix, empty folder, several folders and accounts) and its change
       after a read/unread action; `cd server && ./gradlew check` passes.
 
