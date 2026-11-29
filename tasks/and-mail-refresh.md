@@ -1,0 +1,25 @@
+---
+title: Android mail: pull-to-refresh and automatic check of stale folders
+status: todo
+owner:
+deps: [mail-folder-sync-now]
+touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
+prio: 2
+---
+## Goal
+Pull-to-refresh on the Android mail list that makes the server check the shown mailbox against the mail server
+now (endpoint from mail-folder-sync-now), plus an automatic check when a stale folder is opened. Android only.
+
+## Acceptance criteria
+- [ ] The mail list supports pull-to-refresh (Material 3 `PullToRefreshBox` or equivalent): it calls the folder
+      sync endpoint for the shown folder, or the all-Inboxes sync for "All inboxes", shows the refresh indicator
+      while it runs, then reloads the first page. A 202 (still running) ends the indicator and the change event
+      (`FollowMailChanges`) reloads the list when the sync ends. TalkBack: a refresh action is reachable without
+      the gesture (e.g. a custom accessibility action or an overflow menu item "Refresh").
+- [ ] Opening a mailbox whose `lastSyncedAt` is older than 60 s (or unknown) starts the same check in the background
+      once, while the cached messages are shown; not while search results are shown.
+- [ ] Failures show the existing snackbar/error with the server's reason (for "All inboxes": which accounts failed);
+      the cached list stays. Offline: the refresh ends with the existing offline message.
+- [ ] `MailFolderDto` reads `lastSyncedAt` (absent -> treated as stale, so older servers still work).
+- [ ] Unit/Compose tests cover the refresh call per mailbox type, indicator state, reload after success, 202, the
+      automatic stale check and errors; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
