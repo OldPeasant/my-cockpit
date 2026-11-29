@@ -1,0 +1,30 @@
+---
+title: Android lists: one labelled Add FAB, capture moves to the app bar
+status: todo
+owner:
+deps: []
+touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/main/res]
+prio: 2
+---
+## Goal
+On Android, Next, Waiting For, Scheduled and Someday now show two identical "+" FABs stacked at the
+bottom right: the list's "Add" button (and-gtd-add-to-list, `gtd/task/TaskCreate.kt`, stacked +72dp above
+the shell's capture FAB) and the shell's capture button. The user cannot tell which is which. Follow the
+shell's existing rule instead ("never a second FAB next to a screen's own", `CockpitShell.kt`), as Notes,
+Mail, Calendar, Files and Contacts already do: the capture button moves to the top app bar, and the list's
+Add button becomes the only FAB, with a visible label.
+
+## Acceptance criteria
+- [ ] `CockpitDestination.withOwnFab` includes Next, Waiting, Scheduled and Someday: on these screens the
+      shell shows the capture button as the app-bar action (with its pending badge) and no capture FAB.
+- [ ] The list's Add button is an `ExtendedFloatingActionButton` with the Add icon and a visible text
+      label per list (e.g. "Next action", "Waiting for", "Scheduled", "Someday", German translations in
+      `values-de`; keep the existing full "Add next action" etc. as content description), placed like the
+      other screens' own FABs (no stacking offset). It collapses to icon-only while the list is scrolled
+      down, if that matches the other extended FABs in the app (Notes/Contacts); otherwise stays extended.
+- [ ] The extra stacking clearance (`AddFabClearance`) is removed: list content and snackbars use the
+      normal FAB clearance, so the last row and snackbars are not hidden behind the FAB.
+- [ ] Other screens are unchanged (Inbox, Dashboard etc. still show the capture FAB).
+- [ ] Compose/unit tests cover: on each of the four lists exactly one FAB (the labelled Add button) and
+      the capture action in the app bar; on another screen the capture FAB as before;
+      `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
