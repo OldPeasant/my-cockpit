@@ -1,11 +1,11 @@
 ---
 title: Mail actions: 500 on moving 2+ messages (Angus VANISHED NPE with QRESYNC)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,docs/upstream]
 prio: 2
-lease_until: 2026-11-29T16:00:51Z
+lease_until: 
 releases: 0
 extended: 
 hold: 
@@ -62,3 +62,4 @@ applied the command. One message works (slot 0 is filled), which is why it shows
 - unhold by Peter Gürtler: Cause of 'The server could not be reached' in MailActionQresyncTests (found by a human-guided debug run): MailActionService.move calls store.hasCapability("MOVE") while the source folder is open, so Angus opens a second store connection (IMAPStore.getStoreProtocol -> 'failed to create new store connection'); ScriptedQresyncImapServer accepts only one connection. A direct moveUIDMessages on the safe store passes. Fix: read the MOVE/UIDPLUS capabilities before folder.open in MailActionService.remote (also saves a real extra IMAP connection per action), and/or let the scripted server accept several connections. Then: IDLE verify note, test-writer + code-reviewer, quality.json, verify 1-4, done.
 - ASSUMPTION (2026-11-29 16:19+0100 by dell26/agent-1): MailActionService reads the MOVE/UIDPLUS capabilities before opening the source folder: with the folder open, Angus opens an extra store connection just to answer hasCapability; reading them first saves one IMAP connection per action.
 - ASSUMPTION (2026-11-29 16:35+0100 by dell26/agent-1): Correction of the earlier workaround assumption: drop VanishedSafeImapStore only once Angus fixes both the createMessagesForUIDs off-by-one and the removal of vanished messages by stale message number in handleResponse (see docs/upstream/angus-mail-vanished-npe.md), checked with VanishedSafeImapStoreTests against a plain store.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 81s on 33c7f1d6a; criteria verified 4/4
