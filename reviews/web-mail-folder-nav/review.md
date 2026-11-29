@@ -4,20 +4,21 @@ Date: 2026-11-29
 
 Task: web-mail-folder-nav - Mail sidebar: collapsible accounts and sticky folder pane
 
-Scope: `git diff f8097d6ab..HEAD -- web/` (mail-folder-tree.ts/.scss/.spec.ts, mail-list-page.ts/.scss), committed changes only
+Scope: round 2 on the final code, `git diff 5cffa7401..HEAD -- web` (all task commits after the base), committed changes only
 
 Requirements:
-- tasks/web-mail-folder-nav.md acceptance criteria and recorded assumptions (re-expanding the shown folder's collapsed account does not navigate; sticky offset `var(--app-topbar-height, 3.75rem)`)
+- tasks/web-mail-folder-nav.md acceptance criteria 1-5 and the recorded assumptions (reopening the collapsed account of the shown folder does not navigate; sticky offset `var(--app-topbar-height, 3.75rem)`)
 - SPEC.md, docs/ARCHITECTURE.md, AGENTS.md project notes
-- Existing conventions in web/src/app/features/mail/list and web/src/app/shell
+- Round 1 review (CR-1..CR-3) and reviews/web-mail-folder-nav/fixes.md (rounds 1 and 2)
+- Existing conventions in web/src/app/features/mail/list, web/src/app/shell and web/e2e
 
 Git range:
 - Branch: main
-- HEAD: fcf6dbda54aa0ed849344ed8caa1ec156afb1849
-- Base/start: f8097d6ab50befa7d575e6bdda4aa41522c2db29
-- Commits reviewed: 2 (f9ca6a0ae, fcf6dbda5)
+- HEAD: 9fef21d5e2380428bc80dcd7c58ad7b28032c7a0
+- Base/start: 5cffa7401e641b897c1a26c817b2b475c76303ee
+- Commits reviewed: 6 (b383574c8, 7305f3ce2, c650bb233, 8f580338a, 34ae6f2ef, 9fef21d5e; c650bb233 touches only reviews/)
 
-Summary: 0 P0, 1 P1, 1 P2, 1 P3
+Summary: 0 P0, 0 P1, 0 P2, 0 P3
 
 ## P0 Critical
 
@@ -25,33 +26,31 @@ None.
 
 ## P1 High
 
-- [ ] **CR-1 | Browser tests still expect every account's folders to be visible on /mail**
-    - File: `web/e2e/mail-list/list.spec.ts:69`, `web/e2e/phase5/demo.spec.ts:106`, `web/e2e/phase5/demo.spec.ts:140`, `web/e2e/phase5/demo.spec.ts:321`
-    - Category: Integration
-    - Problem: With this change no account is open on first load of `/mail` (criterion 2), and closed accounts put their folder list in `<ul hidden>` (`mail-folder-tree.ts:79`). The Playwright tests above open `/mail` and then click or assert folder links inside the account region (`accountTree.getByRole('link', { name: 'Inbox' })`, `tree.getByRole('link', { name: folder })...toBeVisible()`, `accountTree(page).getByRole('link', { name: 'Sent' })`). Playwright role locators skip hidden elements, so these steps now time out. The diff does not touch these specs, and `.taskcheck` does not run e2e, so the check will not catch it.
-    - Why it matters: The mail list e2e suite and the phase 5 demo flow fail after this task. That breaks the existing browser coverage of the mail list and blocks later phase demo runs.
-    - Suggested fix: Update the specs to the new interaction. Before using folder links, expand the account by clicking its disclosure button (`getByRole('button', { name: ADDRESS })` inside the region, which also opens its Inbox). Or, where the step just wants the Inbox, assert the navigation that the account click does. Then run the affected Playwright specs against the stack they name.
+None.
 
 ## P2 Medium
 
-- [ ] **CR-2 | Scrolling back to the top on a folder switch has no test**
-    - File: `web/src/app/features/mail/list/mail-list-page.ts:207`
-    - Category: Tests
-    - Problem: Criterion 4 requires "Switching folders scrolls the message list back to its top". The new `restoreScroll(0)` call in `applyRoute` is not covered by any test at HEAD. `mail-list-page.spec.ts` only tests restoring a saved scroll position and starting at 0 on first load, not a route change from one folder to another while scrolled. The search-only case (same folder, scroll kept) is not covered either.
-    - Why it matters: A later change to `applyRoute` (for example the early return or the `first` handling) could silently drop the scroll reset.
-    - Suggested fix: Add a page test that scrolls the container (existing `document.body.scrollTop` pattern), changes the `folderId` route param, and asserts the scroll is 0. Add a second test where only the search changes and assert the scroll is kept.
+None.
 
 ## P3 Low
 
-- [ ] **CR-3 | The folder-switch scroll reset also scrolls to the previous list's cursor row**
-    - File: `web/src/app/features/mail/list/mail-list-page.ts:207` (via `restoreScroll`, lines 250-258)
-    - Category: Quality
-    - Problem: `restoreScroll(0)` sets `scrollTop = 0` and then calls `scrollIntoView({ block: 'nearest' })` on the row of `store.cursorId()`. At that point the cursor and the rendered rows still belong to the old folder (`store.load` runs afterwards). So the page first jumps to the old cursor row. The list only ends up near the top because `load` then replaces the list with the short "Loading messages…" state and the browser clamps the scroll position. The tracked `this.scrollTop` is also set from the old cursor position.
-    - Why it matters: The scroll reset works only because of that clamping, not because of the code's intent. It would stop working if the loading state ever kept the old rows (for example a stale-while-loading change).
-    - Suggested fix: For a folder switch, reset only the container's scroll position (set `scrollTop = 0` and update `this.scrollTop`) without the cursor `scrollIntoView`. Or call it after `store.load` has cleared the cursor.
+None.
+
+## Round 1 findings
+
+- CR-1 (P1, e2e specs expected all folders visible on /mail): resolved. `web/e2e/mail-list/list.spec.ts` now checks the account header starts with `aria-expanded="false"`, clicks it, and asserts the expanded state, the Inbox URL and `aria-current="page"` on the Inbox link. `web/e2e/phase5/demo.spec.ts` adds `accountToggle`/`openAccount` helpers (exact name match, so the "New folder in ..." button does not match) and opens the account before every folder link use in steps 1, 3 and 6. Step 1 goes back via "All inboxes" and asserts the account stays open, so later steps start from the same page as before. A grep of `web/e2e` for the folder navigation, the account region and folder link names finds no other spec that depends on the tree's folder links. The fixer recorded a run of the changed specs: all Phase 5 steps passed. The only failure was Phase 1 demo step 5 (tickler), which this task does not touch, and the mail-list spec passed when run with `--no-deps`. The parent still has to run the full e2e for the final evidence.
+- CR-2 (P2, no test for the scroll reset): resolved. `mail-list-page.spec.ts` "when the shown folder or search changes" covers a folder switch, unified Inbox to folder and back, a search result opening another folder, a search-only change (scroll kept) and a repeated route (scroll kept, no reload).
+- CR-3 (P3, the reset also scrolled to the old cursor row): resolved. `applyRoute` (`mail-list-page.ts:206-212`) now sets only the container's `scrollTop` and `this.scrollTop` to 0 when the folder changes, and it skips the first application, so a restored list still gets its saved position through `restoreScroll`. A test asserts that `scrollIntoView` is not called and that the position saved on leaving is 0.
+- TW-1 (style budget, fixer round 2): the sticky `.side` rules moved unchanged into `mail-list-side.scss`, and the media override comes after the base rule in the same file. `styleUrls` order is page, side, search. No other stylesheet targets `.side`, so the cascade is unchanged. I did not re-run the production build. The fixer's report says `npm run build` no longer warns for this component.
 
 ## Review conclusion
 
-Material issues found; fix before completing the task.
+No material issues found.
 
-Notes on what was verified with no finding: the linkedSignal open-account logic meets criteria 1 and 2 (auto-open on URL, back/forward, folder create/rename and late folder load; last account kept for "All inboxes"; none on first load; toggle-only for the open account; Inbox navigation for other closed accounts, following the recorded assumption). The headers are native buttons with `aria-expanded`/`aria-controls`, and the "new folder" button stays. The header styling uses theme-aware Material tokens. The sticky pane sits inside `mat-sidenav-content`, the same scroll container as the shell's sticky top bar, and narrow layouts reset it to static. `npx ng test --watch=false --include src/app/features/mail/list/mail-folder-tree.spec.ts` -> 64 passed. Whether the pane looks right in a real browser (light and dark theme, sticky offset) was not checked in this review.
+What I checked without finding a problem:
+- Criterion 1: each header is a native `button` inside the `h2`, with a chevron, `aria-expanded`, `aria-controls` pointing to the account's `ul`, and the email address as its text. The "new folder" button stays. `toggle` (`mail-folder-tree.ts:194-206`) closes the open account without navigating. A closed account becomes the only open one and goes to its INBOX-role folder, except when it holds the shown folder, which follows the recorded assumption. An account without an id or without an INBOX folder does not navigate.
+- Criterion 2: the `linkedSignal` (`mail-folder-tree.ts:178-184`) uses the shown folder's account and the trees as its source. It reopens that account on a URL change, back/forward, a search result, folder create/rename (the trees reload) and folders that load late. With "All inboxes" it keeps the previous value, and nothing is open on first load. "All inboxes" stays above the account sections.
+- Criterion 3: every account section has a `--app-border` divider. The open account's header gets a `--mat-sys-surface-container` background, and the header text uses title-small at weight 600. These are theme tokens, so they also work in dark theme. Focus-visible and reduced motion are handled.
+- Criterion 4: `.side` is sticky below the shell's sticky top bar, with `max-height` from `100dvh` and its own `overflow-y: auto`. `scrollContainer` starts at the page host's parent, so the list still scrolls the shell's content, and infinite scroll, cursor scrolling and keyboard shortcuts keep the same container. At 720px and below the pane goes back to static, in second position, without a max-height, so the narrow layout gets no horizontal scroll.
+- Criterion 5: `mail-folder-tree.spec.ts` "collapsible accounts" covers expand/collapse, account click to Inbox navigation, auto-open from the current folder (URL, late folder load, reload, create), toggle-only for the open account, and one account open at a time. The "keyboard" test dispatches a click on a focused native button, which matches how browsers activate buttons with Enter and Space.
+- I did not run tests or builds in this review, because a test-writer was running vitest at the same time. Whether `npm run check` passes and how the pane looks in a real browser (light and dark, sticky offset) has to come from the parent's evidence.
