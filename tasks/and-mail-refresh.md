@@ -25,3 +25,4 @@ now (endpoint from mail-folder-sync-now), plus an automatic check when a stale f
 - [ ] Unit/Compose tests cover the refresh call per mailbox type, indicator state, reload after success, 202, the
       automatic stale check and errors; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
 - ASSUMPTION (2026-11-29 17:33+0100 by dell26/agent-1): The automatic stale check (cache older than 60 s or unknown) runs silently: its failures show nothing, only pull-to-refresh shows the server's reason; it runs after each non-change-event load of a mailbox (opening, resume, Retry), once per load.
+- ASSUMPTION (2026-11-29 17:33+0100 by dell26/agent-1): Sync failures show the raw server errorCode (e.g. AUTH_FAILED), for All inboxes prefixed by the account address; a 502/503 on a single folder is a failure of its account, other 4xx show the generic load error. 202 ends the indicator without a reload (the change event reloads).
