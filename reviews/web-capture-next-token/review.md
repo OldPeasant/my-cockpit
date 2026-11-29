@@ -4,31 +4,39 @@ Date: 2026-11-29
 
 Task: web-capture-next-token - Web capture: preview the >next token
 
-Scope: implementation commit 001647d38 on top of the task base c7c9d635c (`git diff c7c9d635c 001647d38`): the web capture dialog (template, styles, component, spec) and the en/de XLF files.
+Scope: round 2, the full final web diff of the task, `git diff c7c9d635c 27329fcba -- web` (implementation 24687ee37, test-writer tests a7ddc005a, fixes for round-1 CR-1..3 in 27329fcba). Reviewed revision: 27329fcba.
 
 Requirements:
 - tasks/web-capture-next-token.md acceptance criteria
 - SPEC.md section 4.5 (Quick capture, `>next` straight to Next Actions)
-- docs/ARCHITECTURE.md and AGENTS.md project conventions (i18n in messages.xlf / messages.de.xlf, generated API models)
+- docs/ARCHITECTURE.md and AGENTS.md conventions (i18n in messages.xlf / messages.de.xlf, generated API models, e2e locators)
+- reviews/web-capture-next-token/review.md (round 1) and reviews/web-capture-next-token/fixes.md
 - parent agent instructions (focused test run only, no full `npm run check`)
 
 Git range:
 - Branch: main
-- HEAD: 001647d386b1ee61d60cb9111fc439181f6e4abb
-- Base/start: c7c9d635cdd30bf4b19dd947e44a16f3b42dde35
-- Commits reviewed: 1
+- HEAD: 27329fcba
+- Base/start: c7c9d635c
+- Commits reviewed: 3 code commits (24687ee37, a7ddc005a, 27329fcba); the other commits in the range touch only `tasks/` and `reviews/`
 
-Summary: 0 P0, 0 P1, 1 P2, 2 P3
+Summary: 0 P0, 0 P1, 0 P2, 0 P3
 
 Verification performed by the reviewer:
-- `npx ng test --watch=false --include src/app/features/capture/capture-dialog.spec.ts` (from web/) -> 1 file, 82 tests passed.
-- Grepped web/e2e for changed strings (syntax hint, "Captured to", "Save to Inbox"): no e2e locator depends on the changed text.
-- Grepped web/src and docs for other places that explain the capture syntax: the dialog hint is the only user-facing one in web (the generated API model comment already lists `>next`).
+- `npx ng test --watch=false --include src/app/features/capture/capture-dialog.spec.ts` (from web/) -> 1 file, 83 tests passed.
+- Grepped web/e2e and web/src for the changed strings ("Save to Inbox", "Captured to", the old syntax hint wording, the German saved text): no e2e locator or other code depends on them; the e2e capture flows press Enter and assert counts and the due chip, not the button label.
+- Compared the en and de XLF diffs: new units `capture.next`, `capture.saveNext`, `capture.saveWaiting`, `capture.savedNext`, `capture.savedWaiting` and the changed `capture.syntaxHint` / `capture.saved` sources match in both files, German targets present and marked translated; the only other change in messages.xlf is line numbers of capture units.
+
+Round-1 findings re-checked:
+- CR-1 (button said "Save to Inbox" while the preview showed Next): fixed. `capture-dialog.html:203-210` derives the label from `preview()?.list` (NEXT -> "Save to Next actions", WAITING -> "Save to Waiting for", otherwise "Save to Inbox"; Read later still wins). `preview()` is null for a pending, stale or failed reading (`capture-dialog.ts` `preview` computed compares the trimmed text), so the label never shows the list of an older text; it falls back to the Inbox label until the reading of the current text arrives, which is the documented and tested choice. Both doc comments now describe the list choice correctly. Spec covers NEXT, WAITING, removal of `>next`, and pending/failed preview.
+- CR-2 (capitalisation): fixed. New English strings use "Next actions", matching the GTD navigation.
+- CR-3 (German Waiting text): fixed. `capture.savedWaiting` target now quotes „Warten auf“, consistent with the hint and the new button label.
 
 Acceptance criteria check:
-1. Preview chip: `capture-dialog.html:88-89` renders a text chip "Next" (de "Nächste") for `p.list === 'NEXT'` instead of "Inbox"; the saved feedback now comes from `savedMessage(task.list, ...)` (`capture-dialog.ts:240-249`) and names Next Actions (and, as a side fix, Waiting for). The list the task lands in is decided by the server, which the dialog does not alter. Met.
-2. Syntax hint lists `>next` next to `^name` (`capture-dialog.html:104-108`). The placeholder does not explain syntax, and there is no separate web help page. Met.
-3. `capture.next`, `capture.savedNext`, `capture.savedWaiting` and the changed `capture.syntaxHint` are in both XLF files with German targets; spec covers the chip, the hint and the NEXT/WAITING saved text. `npm run check` is left to the parent worker as instructed.
+1. Preview chip: `capture-dialog.html:88-89` renders a text chip "Next" (de "Nächste") for `p.list === 'NEXT'` in place of "Inbox"; the saved feedback comes from `savedMessage(task.list, task.title)` (`capture-dialog.ts:241-251`) using the list the server returned, so it names Next actions. The list itself is set by the server (dependency gtd-capture-next-token); the dialog does not alter the request. Met.
+2. Syntax hint lists `>next` next to `^name` (`capture-dialog.html:104-108`); the placeholder carries no syntax and web has no separate help page. Met.
+3. New and changed strings are in both XLF files; unit tests cover the chip, the hint, the button label and the saved-to text (including the `savedMessage` table test). `npm run check` was not run by this reviewer as instructed; the parent's recorded evidence covers it.
+
+Other checks: no async ordering issue introduced (the preview pipeline with `switchMap` and the text comparison is unchanged); no new state owner; the title is interpolated through `$localize` into a notification text, not rendered as HTML; the `.token.next` colour is an addition to a text label, not colour only; no dependency or configuration changes.
 
 ## P0 Critical
 
@@ -40,29 +48,12 @@ None.
 
 ## P2 Medium
 
-- [ ] **CR-1 | Primary button still says "Save to Inbox" while the preview shows the Next chip**
-    - File: `web/src/app/features/capture/capture-dialog.html:205`
-    - Category: Correctness
-    - Problem: With `>next` in the title line the preview now shows "Next", but the primary action keeps the static label "Save to Inbox" (`@@capture.save`). The component doc comment (`capture-dialog.ts:47`, `:164`) also still says Enter saves to the Inbox. The same mismatch already existed for `^waiting`, but this task's goal is that the user "sees before saving that the task goes to Next Actions, not the Inbox", and the dialog now shows two contradicting destinations.
-    - Why it matters: The button is the most prominent statement of where the capture goes; a user who reads it rather than the chip is told the wrong list, which undermines the purpose of the task.
-    - Suggested fix: Derive the button label from the current preview list (for example "Save to Next actions" / "Save to Waiting for" when the preview says NEXT / WAITING, "Save to Inbox" otherwise, with new XLF units), or use a neutral "Save" label. Update the doc comments to match and add a spec assertion for the label with a `>next` preview.
+None.
 
 ## P3 Low
 
-- [ ] **CR-2 | List name capitalisation differs from the rest of the app**
-    - File: `web/src/app/features/capture/capture-dialog.ts:243`, `web/src/app/features/capture/capture-dialog.html:107`
-    - Category: Quality
-    - Problem: The new strings say "Next Actions", while the GTD navigation and list headings use "Next actions" (several `Next actions` source units in messages.xlf; only one other unit uses "Next Actions").
-    - Why it matters: Small UI wording inconsistency for the same list in English.
-    - Suggested fix: Use "Next actions" in `capture.savedNext` and `capture.syntaxHint` (and regenerate the XLF units), or confirm that "Next Actions" is the intended product name.
-
-- [ ] **CR-3 | German saved text for Waiting for reads awkwardly**
-    - File: `web/src/locale/messages.de.xlf` (unit `capture.savedWaiting`)
-    - Category: Quality
-    - Problem: "In Warten auf erfasst: ..." uses the list name unquoted inside the sentence, whereas the German syntax hint in the same dialog quotes it („Warten auf“).
-    - Why it matters: Minor readability of the German toast.
-    - Suggested fix: For example „In „Warten auf“ erfasst: ...“, consistent with the hint.
+None.
 
 ## Review conclusion
 
-No material issues found. CR-1 is a non-blocking but worthwhile consistency fix within the task's goal; CR-2 and CR-3 are wording cleanups.
+No material issues found. The round-1 findings CR-1, CR-2 and CR-3 are fixed in 27329fcba and covered by tests.
