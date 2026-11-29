@@ -16,8 +16,9 @@ Mail, Calendar, Files and Contacts already do: the capture button moves to the t
 Add button becomes the only FAB, with a visible label.
 
 ## Acceptance criteria
-- [ ] `CockpitDestination.withOwnFab` includes Next, Waiting, Scheduled and Someday: on these screens the
+- [x] `CockpitDestination.withOwnFab` includes Next, Waiting, Scheduled and Someday: on these screens the
       shell shows the capture button as the app-bar action (with its pending badge) and no capture FAB.
+  - verified (2026-11-29 14:15+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests '*AddToListFabInAppTest' --tests '*CaptureButtonTest' (Hilt MainActivity, real shell): on Next/Waiting/Scheduled/Someday CaptureButtonTags.FAB count 0, ACTION count 1 (badge-bearing app-bar action) -> passed
 - [ ] The list's Add button is an `ExtendedFloatingActionButton` with the Add icon and a visible text
       label per list (e.g. "Next action", "Waiting for", "Scheduled", "Someday", German translations in
       `values-de`; keep the existing full "Add next action" etc. as content description), placed like the
