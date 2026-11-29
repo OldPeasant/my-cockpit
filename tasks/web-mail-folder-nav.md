@@ -36,3 +36,4 @@ the message list is out of view. Web only; no server or API change.
 - Unread counts per account are out of scope: the folder/account API has no unread count.
 - Use the frontend-design skill for the header styling; keep the existing Material tokens.
 - ASSUMPTION (2026-11-29 10:18+0100 by dell26/agent-1): Re-expanding the collapsed account that holds the shown folder only reopens it (no Inbox navigation), so the shown folder is not lost; other closed accounts navigate to their Inbox as specified.
+- ASSUMPTION (2026-11-29 10:18+0100 by dell26/agent-1): Sticky sidebar offset uses var(--app-topbar-height, 3.75rem): the shell defines no top-bar height token and the shell is outside this task's touches; about 60px matches the current top bar.
