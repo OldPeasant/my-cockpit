@@ -26,3 +26,4 @@ the folder API (mail-folder-unread-api). Web only.
 - [ ] Vitest tests cover badge display rules, account and "All inboxes" sums, and the refresh on change
       events; `cd web && npm run check` passes.
 - ASSUMPTION (2026-11-29 12:09+0100 by dell26/agent-1): The folder store now reloads the whole folder list (debounced 300 ms) on every MAIL_FOLDER event instead of only unknown/created/deleted folders, because the server signals unread-count changes only via MAIL_FOLDER UPDATED; no separate count endpoint.
+- ASSUMPTION (2026-11-29 12:09+0100 by dell26/agent-1): Badges are hidden from screen readers; the row's aria-label carries 'Inbox, 3 unread' with the exact count (also above 999). Archive and Spam show badges (only Sent, Drafts, Trash excluded); badge uses Material primary/on-primary tokens for both themes.
