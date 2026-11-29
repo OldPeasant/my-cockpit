@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [gtd-capture-next-token,web-gtd-add-to-list]
 touches: [web/src/app/features/capture,web/src/locale]
 prio: 2
-lease_until: 2026-11-29T11:18:11Z
+lease_until: 2026-11-29T11:23:15Z
 ---
 ## Goal
 The web capture dialog shows the new `>next` token of `gtd-capture-next-token` (SPEC.md §4.5, already updated) in its live
