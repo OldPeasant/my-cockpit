@@ -17,7 +17,7 @@ import {
   MailFolderNameDialog,
   MailFolderNameDialogData,
 } from './mail-folder-dialogs';
-import { AccountTree, MailFoldersStore } from './mail-folders-store';
+import { AccountTree, folderUnread, MailFoldersStore, unreadBadge } from './mail-folders-store';
 import { MailService } from './mail.service';
 
 /**
@@ -36,10 +36,14 @@ import { MailService } from './mail.service';
         class="row unified"
         routerLink="/mail"
         [class.current]="current() === null"
+        [class.unread]="store.inboxUnread().total > 0"
         [attr.aria-current]="current() === null ? 'page' : null"
-        i18n="@@mail.unified"
-        >All inboxes</a
-      >
+        [attr.aria-label]="unreadLabel(unifiedLabel, store.inboxUnread().total)"
+        ><span class="name">{{ unifiedLabel }}</span>
+        @if (badge(store.inboxUnread().total); as text) {
+          <span class="badge" aria-hidden="true">{{ text }}</span>
+        }
+      </a>
       @if (store.error(); as error) {
         <p class="error" role="alert">{{ error }}</p>
       }
@@ -56,12 +60,16 @@ import { MailService } from './mail.service';
                 class="account-toggle"
                 [attr.aria-expanded]="isOpen(tree.account)"
                 [attr.aria-controls]="'mail-account-' + tree.account.id"
+                [attr.aria-label]="unreadLabel(tree.account.emailAddress, accountUnread(tree))"
                 (click)="toggle(tree)"
               >
                 <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M9.3 6.3 7.9 7.7l4.3 4.3-4.3 4.3 1.4 1.4 5.7-5.7z" />
                 </svg>
                 <span class="account-address">{{ tree.account.emailAddress }}</span>
+                @if (badge(accountUnread(tree)); as text) {
+                  <span class="badge" aria-hidden="true">{{ text }}</span>
+                }
               </button>
             </h2>
             <button
@@ -88,9 +96,14 @@ import { MailService } from './mail.service';
                     class="row"
                     [routerLink]="['/mail/folders', node.folder.id]"
                     [class.current]="current() === node.folder.id"
+                    [class.unread]="unread(node.folder) > 0"
                     [attr.aria-current]="current() === node.folder.id ? 'page' : null"
-                    >{{ label(node.folder) }}</a
-                  >
+                    [attr.aria-label]="unreadLabel(label(node.folder), unread(node.folder))"
+                    ><span class="name">{{ label(node.folder) }}</span>
+                    @if (badge(unread(node.folder)); as text) {
+                      <span class="badge" aria-hidden="true">{{ text }}</span>
+                    }
+                  </a>
                 } @else {
                   <span class="row group">{{ label(node.folder) }}</span>
                 }
@@ -154,7 +167,7 @@ import { MailService } from './mail.service';
       </ng-template>
     </mat-menu>
   `,
-  styleUrl: './mail-folder-tree.scss',
+  styleUrls: ['./mail-folder-tree.scss', './mail-unread-badge.scss'],
 })
 export class MailFolderTree {
   protected readonly store = inject(MailFoldersStore);
@@ -207,6 +220,32 @@ export class MailFolderTree {
 
   protected label(folder: MailFolderResponse): string {
     return folderLabel(folder);
+  }
+
+  protected readonly unifiedLabel = $localize`:@@mail.unified:All inboxes`;
+
+  /** A folder row's unread count: 0 for groups, Sent, Drafts and Trash. */
+  protected unread(folder: MailFolderResponse): number {
+    return folderUnread(folder);
+  }
+
+  /** An account header's count: its Inbox's unread messages. */
+  protected accountUnread(tree: AccountTree): number {
+    return this.store.inboxUnread().byAccount.get(tree.account.id ?? '') ?? 0;
+  }
+
+  protected badge(count: number): string {
+    return unreadBadge(count);
+  }
+
+  /**
+   * The screen-reader name of a row with unread mail ("Inbox, 3 unread"), with the exact count also
+   * where the badge says "999+"; null (the visible text) without unread mail.
+   */
+  protected unreadLabel(name: string, count: number): string | null {
+    return count > 0
+      ? $localize`:@@mail.folder.unread:${name}:name:, ${count}:count: unread`
+      : null;
   }
 
   protected newFolderLabel(account: MailAccountResponse): string {

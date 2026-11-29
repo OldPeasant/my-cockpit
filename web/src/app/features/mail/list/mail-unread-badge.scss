@@ -1,0 +1,35 @@
+// Unread counts in the folder tree: a compact pill at the end of a folder row, an account header
+// and "All inboxes"; names with unread mail are bold. The pill uses the theme's primary pair, so it
+// stays readable in light and dark theme and on the highlighted current row.
+a.row {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-1);
+
+  &.unread .name {
+    font-weight: 700;
+  }
+}
+
+.name,
+.account-address {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-small);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

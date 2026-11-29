@@ -385,9 +385,9 @@ describe('MailFoldersStore', () => {
       await vi.advanceTimersByTimeAsync(REFRESH_DEBOUNCE_MS);
     }
 
-    it('does not reload for message changes in a known folder', async () => {
+    it('reloads for message changes in a known folder (its unread count changed)', async () => {
       await emit({ id: 'w-in' });
-      expect(mail.accounts).not.toHaveBeenCalled();
+      expect(mail.accounts).toHaveBeenCalledTimes(1);
     });
 
     it('reloads for an unknown folder, a created or deleted folder and an account change', async () => {

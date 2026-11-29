@@ -1,6 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime, filter, merge } from 'rxjs';
+import { debounceTime, merge } from 'rxjs';
 import { MailAccountResponse, MailFolderResponse } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { ApiError } from '../../../core/http';
@@ -23,8 +23,10 @@ export interface AccountTree {
 const ROLE_ORDER = ['INBOX', 'DRAFTS', 'SENT', 'ARCHIVE', 'SPAM', 'TRASH'];
 
 /**
- * The accounts and their cached folders, for the folder tree, titles and the move dialog. Reloads
- * when accounts change, and when a folder event names a folder it does not know (a folder sync).
+ * The accounts and their cached folders (with their unread counts), for the folder tree, titles and
+ * the move dialog. Reloads when accounts change, on every folder event (a folder sync, or messages
+ * read, moved, deleted or arrived: the unread counts change) and after an SSE reconnect; a burst of
+ * events causes one reload.
  */
 @Injectable()
 export class MailFoldersStore {
@@ -49,13 +51,7 @@ export class MailFoldersStore {
 
   constructor() {
     const events = inject(ChangeEventsService);
-    merge(
-      events.events$(MAIL_ACCOUNT_EVENT),
-      events
-        .events$(MAIL_FOLDER_EVENT)
-        .pipe(filter((event) => event.op !== 'UPDATED' || !this.folderById().has(event.id))),
-      events.resync$,
-    )
+    merge(events.events$(MAIL_ACCOUNT_EVENT), events.events$(MAIL_FOLDER_EVENT), events.resync$)
       .pipe(debounceTime(REFRESH_DEBOUNCE_MS), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => void this.load());
   }
@@ -139,11 +135,49 @@ export class MailFoldersStore {
     );
   }
 
+  /**
+   * The unread count of each account's Inbox, by account id, and their sum for the unified Inbox.
+   * Accounts without an Inbox count 0.
+   */
+  readonly inboxUnread = computed(() => {
+    const byAccount = new Map<string, number>();
+    let total = 0;
+    for (const tree of this.trees() ?? []) {
+      const count = inboxUnreadOf(tree);
+      if (tree.account.id) byAccount.set(tree.account.id, count);
+      total += count;
+    }
+    return { byAccount, total };
+  });
+
   /** The selectable folders of an account other than `exceptId`, in tree order. */
   moveTargets(accountId: string, exceptId?: string | null): FolderNode[] {
     const tree = (this.trees() ?? []).find((candidate) => candidate.account.id === accountId);
     return moveTargetsOf(tree?.folders ?? [], exceptId);
   }
+}
+
+/** Roles whose unread mail is not news: no badge, no bold name. */
+const NO_BADGE_ROLES: ReadonlySet<string> = new Set(['SENT', 'DRAFTS', 'TRASH']);
+
+/** The unread count a folder row shows: 0 (no badge) for groups, Sent, Drafts and Trash. */
+export function folderUnread(folder: MailFolderResponse): number {
+  if (!folder.selectable || (folder.role && NO_BADGE_ROLES.has(folder.role))) return 0;
+  return Math.max(0, folder.unreadCount ?? 0);
+}
+
+/** The unread count of an account's Inbox (by role, else by the reserved name INBOX); 0 without one. */
+export function inboxUnreadOf(tree: AccountTree): number {
+  const inbox =
+    tree.folders.find((node) => node.folder.role === 'INBOX') ??
+    tree.folders.find((node) => node.folder.path.toUpperCase() === 'INBOX');
+  return inbox ? folderUnread(inbox.folder) : 0;
+}
+
+/** A badge's text: empty at 0 (hidden), "999+" above 999. */
+export function unreadBadge(count: number): string {
+  if (count <= 0) return '';
+  return count > 999 ? '999+' : String(count);
 }
 
 /** The selectable folders of `nodes` other than `exceptId`, in their order: where mail can move to. */

@@ -15588,6 +15588,14 @@
           <context context-type="linenumber">150</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="mail.folder.unread" datatype="html">
+        <source><x id="name" equiv-text="name"/>, <x id="count" equiv-text="count"/> unread</source>
+        <target state="translated"><x id="name" equiv-text="name"/>, <x id="count" equiv-text="count"/> ungelesen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/mail/list/mail-folder-tree.ts</context>
+          <context context-type="linenumber">243</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="mail.folder.actions" datatype="html">
         <source>Actions for <x id="folder" equiv-text="folderLabel(folder)"/></source>
         <target state="translated">Aktionen für <x id="folder" equiv-text="folderLabel(folder)"/></target>

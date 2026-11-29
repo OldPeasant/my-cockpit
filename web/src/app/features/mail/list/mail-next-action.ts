@@ -35,7 +35,9 @@ export function nextActionsIncomplete(
   notCreated: number,
   reason: string,
 ): string {
-  const parts = [$localize`:@@mail.nextAction.createdCount:${created}:count: next actions created.`];
+  const parts = [
+    $localize`:@@mail.nextAction.createdCount:${created}:count: next actions created.`,
+  ];
   if (notArchived.length) {
     const subjects = notArchived.map((subject) => `“${subject}”`).join(', ');
     parts.push($localize`:@@mail.nextAction.notArchived:Not archived: ${subjects}:subjects:.`);
