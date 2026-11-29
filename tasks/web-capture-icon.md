@@ -1,10 +1,11 @@
 ---
 title: Web: tray-with-arrow icon for the Capture button
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [web/src/app/shell,web/src/app/features/new]
 prio: 2
+lease_until: 2026-11-29T14:03:22Z
 ---
 ## Goal
 Use the same, recognisable Capture icon on the web as on Android (and-capture-icon). The top-bar
