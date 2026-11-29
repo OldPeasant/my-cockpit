@@ -21,8 +21,9 @@ A refresh in the web mail list that makes the server check the shown folder agai
       in the background once, without blocking the list from showing the cached messages; the Inbox (live via IDLE)
       is included only if older than that threshold too. No check while a search is shown.
   - verified (2026-11-29 18:29+0100 by dell26/agent-1): MailListSync.checkIfStale via page effect: >60 s or missing lastSyncedAt, once per opened list, queued if another check runs, skipped while searching, All inboxes only if some Inbox is stale; ng test mail list specs -> 601 passed (tests: fires once, not for fresh folders incl. Inbox, 60 s boundary, search, queued switch TW-1)
-- [ ] Failures show the existing error notification with the server's reason (for "All inboxes": which accounts
+- [x] Failures show the existing error notification with the server's reason (for "All inboxes": which accounts
       failed); the cached list stays.
+  - verified (2026-11-29 18:29+0100 by dell26/agent-1): ApiError.userMessage via NotificationService.error, All inboxes failures named by account email + detail, cached list kept; ng test mail list specs -> error display tests pass (601 passed)
 - [ ] Vitest tests cover button states, the sync call per mailbox type, reload after success, 202 handling, the
       automatic stale check (fires once, not for fresh folders) and error display; `cd web && npm run check` passes.
 - ASSUMPTION (2026-11-29 18:10+0100 by dell26/agent-1): Automatic stale check also reports failures via the error notification (same as Refresh) and spins the Refresh button while it runs; once per opened list (folder id or All inboxes), re-armed when the user switches lists.
