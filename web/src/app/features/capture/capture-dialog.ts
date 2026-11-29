@@ -44,7 +44,9 @@ interface PreviewResult {
  * optional notes and a drop/paste area for attachments. Dropped and pasted files upload to the drive
  * root right away; the capture links the uploaded ones (`fileIds`), so saving waits until none is
  * still uploading or failed (the user retries or removes a failed one).
- * Enter saves to the Inbox and closes, Shift+Enter saves and keeps the dialog open for the next one.
+ * Enter saves and closes, Shift+Enter saves and keeps the dialog open for the next one. The task goes
+ * to the Inbox unless the capture syntax picks Next actions or Waiting for; the primary button names
+ * the list the preview shows.
  * A single URL without attachments can go to Read later instead (a bookmark, its notes as the
  * description); the choice is kept for the next capture of the open dialog.
  *
@@ -161,8 +163,8 @@ export class CaptureDialog {
   }
 
   /**
-   * Saves the draft to the Inbox (or Read later, see `toReadLater`); with `keepOpen` the dialog is
-   * cleared for the next capture.
+   * Saves the draft as a task (in the Inbox, or the list the capture syntax picks) or to Read later
+   * (see `toReadLater`); with `keepOpen` the dialog is cleared for the next capture.
    * Returns whether a capture was saved.
    */
   async submit(keepOpen = false): Promise<boolean> {
@@ -240,7 +242,7 @@ export class CaptureDialog {
 export function savedMessage(list: TaskResponse['list'], title: string): string {
   switch (list) {
     case 'NEXT':
-      return $localize`:@@capture.savedNext:Captured to Next Actions: ${title}:title:`;
+      return $localize`:@@capture.savedNext:Captured to Next actions: ${title}:title:`;
     case 'WAITING':
       return $localize`:@@capture.savedWaiting:Captured to Waiting for: ${title}:title:`;
     default:

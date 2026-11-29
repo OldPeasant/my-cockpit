@@ -104,7 +104,7 @@
       <p class="hint" i18n="@@capture.syntaxHint">
         Add <code>#project</code>, <code>&#64;context</code>, <code>!today</code>,
         <code>!tomorrow</code> or <code>!2026-11-03</code>, <code>^name</code> for waiting and
-        <code>&gt;next</code> for Next Actions.
+        <code>&gt;next</code> for Next actions.
       </p>
     }
   </div>
@@ -201,6 +201,10 @@
       >
         @if (toReadLater()) {
           <ng-container i18n="@@capture.saveReadLater">Save to Read later</ng-container>
+        } @else if (preview()?.list === 'NEXT') {
+          <ng-container i18n="@@capture.saveNext">Save to Next actions</ng-container>
+        } @else if (preview()?.list === 'WAITING') {
+          <ng-container i18n="@@capture.saveWaiting">Save to Waiting for</ng-container>
         } @else {
           <ng-container i18n="@@capture.save">Save to Inbox</ng-container>
         }

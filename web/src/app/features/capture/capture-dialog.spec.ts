@@ -140,6 +140,7 @@ describe('CaptureDialog', () => {
       await settle();
       expect(el().querySelector('.preview-title')?.textContent?.trim()).toBe('No title yet');
       expect(el().querySelector('.token.waiting')?.textContent?.trim()).toBe('Waiting for Anna');
+      expect(saveButton().textContent?.trim()).toBe('Save to Waiting for');
     });
 
     it('shows a Next chip instead of Inbox for a >next token', async () => {
@@ -152,6 +153,7 @@ describe('CaptureDialog', () => {
       const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
       expect(tokens).toEqual(['Next']);
       expect(el().querySelector('.token.list.next')).not.toBeNull();
+      expect(saveButton().textContent?.trim()).toBe('Save to Next actions');
     });
 
     it('shows the Next chip as text in place of Inbox, followed by the other tokens', async () => {
@@ -187,12 +189,26 @@ describe('CaptureDialog', () => {
       const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
       expect(tokens).toEqual(['Inbox']);
       expect(el().querySelector('.token.next')).toBeNull();
+      expect(saveButton().textContent?.trim()).toBe('Save to Inbox');
+    });
+
+    it('labels the save button with the Inbox while the preview is pending or failed', async () => {
+      expect(saveButton().textContent?.trim()).toBe('Save to Inbox');
+      type('Call plumber >next');
+      expect(saveButton().textContent?.trim()).toBe('Save to Inbox');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http
+        .expectOne('/api/v1/capture/preview')
+        .flush({ title: 'x' }, { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(saveButton().textContent?.trim()).toBe('Save to Inbox');
     });
 
     it('lists >next next to ^name in the syntax hint', () => {
       const hint = el().querySelector('.hint')?.textContent ?? '';
       expect(hint).toContain('^name');
       expect(hint).toContain('>next');
+      expect(hint).toContain('for Next actions.');
     });
 
     it('shows the syntax hint for an empty text and when the preview fails', async () => {
@@ -350,12 +366,12 @@ describe('CaptureDialog', () => {
   });
 
   describe('save', () => {
-    it('names Next Actions in the saved feedback when the task landed there', async () => {
+    it('names Next actions in the saved feedback when the task landed there', async () => {
       type('Call plumber >next');
       press('Enter');
       expectCapture().flush(task('Call plumber', 'NEXT'));
       await settle();
-      expect(notifications.info).toHaveBeenCalledWith('Captured to Next Actions: Call plumber');
+      expect(notifications.info).toHaveBeenCalledWith('Captured to Next actions: Call plumber');
     });
 
     it('Shift+Enter names the list of each saved capture in its feedback', async () => {
@@ -363,7 +379,7 @@ describe('CaptureDialog', () => {
       press('Enter', { shiftKey: true });
       expectCapture().flush(task('Call plumber', 'NEXT'));
       await settle();
-      expect(notifications.info).toHaveBeenLastCalledWith('Captured to Next Actions: Call plumber');
+      expect(notifications.info).toHaveBeenLastCalledWith('Captured to Next actions: Call plumber');
       expect(close).not.toHaveBeenCalled();
 
       type('Water the plants');
@@ -1255,7 +1271,7 @@ describe('CaptureDialog outside a MatDialog', () => {
 
 describe('savedMessage', () => {
   it.each<[TaskResponse['list'], string]>([
-    ['NEXT', 'Captured to Next Actions: Call plumber'],
+    ['NEXT', 'Captured to Next actions: Call plumber'],
     ['WAITING', 'Captured to Waiting for: Call plumber'],
     ['INBOX', 'Captured to Inbox: Call plumber'],
   ])('%s -> %j', (list, expected) => {
@@ -1264,7 +1280,7 @@ describe('savedMessage', () => {
 
   it('keeps the title verbatim, also with token-like characters', () => {
     expect(savedMessage('NEXT', 'Fix #42 <b>now</b> >next')).toBe(
-      'Captured to Next Actions: Fix #42 <b>now</b> >next',
+      'Captured to Next actions: Fix #42 <b>now</b> >next',
     );
   });
 });

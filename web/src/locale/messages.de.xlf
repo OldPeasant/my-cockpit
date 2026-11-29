@@ -2291,7 +2291,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="capture.syntaxHint" datatype="html">
-        <source> Add <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>#project<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>@context<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!today<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!tomorrow<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> or <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!2026-11-03<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>^name<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for waiting and <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>&gt;next<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for Next Actions. </source>
+        <source> Add <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>#project<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>@context<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!today<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!tomorrow<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> or <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!2026-11-03<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>^name<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for waiting and <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>&gt;next<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for Next actions. </source>
         <target state="translated">Ergänze <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>#Projekt<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>@Kontext<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!today<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!tomorrow<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> oder <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!2026-11-03<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>^Name<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> für „Warten auf“ und <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>&gt;next<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> für Nächste Aktionen.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
@@ -2410,8 +2410,24 @@
           <context context-type="linenumber">166,168</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="capture.saveNext" datatype="html">
+        <source>Save to Next actions</source>
+        <target state="translated">In Nächste Aktionen speichern</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
+          <context context-type="linenumber">205,207</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="capture.saveWaiting" datatype="html">
+        <source>Save to Waiting for</source>
+        <target state="translated">In „Warten auf“ speichern</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
+          <context context-type="linenumber">207,209</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="capture.savedNext" datatype="html">
-        <source>Captured to Next Actions: <x id="title" equiv-text="title"/></source>
+        <source>Captured to Next actions: <x id="title" equiv-text="title"/></source>
         <target state="translated">In Nächste Aktionen erfasst: <x id="title" equiv-text="title"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
@@ -2420,7 +2436,7 @@
       </trans-unit>
       <trans-unit id="capture.savedWaiting" datatype="html">
         <source>Captured to Waiting for: <x id="title" equiv-text="title"/></source>
-        <target state="translated">In Warten auf erfasst: <x id="title" equiv-text="title"/></target>
+        <target state="translated">In „Warten auf“ erfasst: <x id="title" equiv-text="title"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
           <context context-type="linenumber">245</context>

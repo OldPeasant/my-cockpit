@@ -2162,7 +2162,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="capture.syntaxHint" datatype="html">
-        <source> Add <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>#project<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>@context<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!today<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!tomorrow<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> or <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!2026-11-03<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>^name<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for waiting and <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>&gt;next<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for Next Actions. </source>
+        <source> Add <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>#project<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>@context<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!today<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!tomorrow<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> or <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!2026-11-03<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>^name<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for waiting and <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>&gt;next<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for Next actions. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
           <context context-type="linenumber">105,110</context>
@@ -2263,56 +2263,70 @@
         <source>Save to Read later</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">203,205</context>
+          <context context-type="linenumber">203,204</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="capture.saveNext" datatype="html">
+        <source>Save to Next actions</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
+          <context context-type="linenumber">205,206</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="capture.saveWaiting" datatype="html">
+        <source>Save to Waiting for</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
+          <context context-type="linenumber">207,209</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.save" datatype="html">
         <source>Save to Inbox</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">205,207</context>
+          <context context-type="linenumber">209,211</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.savedReadLater" datatype="html">
         <source>Saved to Read later</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
-          <context context-type="linenumber">182</context>
+          <context context-type="linenumber">184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.retryFile" datatype="html">
         <source>Retry <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
-          <context context-type="linenumber">215</context>
+          <context context-type="linenumber">217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.removeFile" datatype="html">
         <source>Remove <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
-          <context context-type="linenumber">220</context>
+          <context context-type="linenumber">222</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.savedNext" datatype="html">
-        <source>Captured to Next Actions: <x id="title" equiv-text="title"/></source>
+        <source>Captured to Next actions: <x id="title" equiv-text="title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
-          <context context-type="linenumber">243</context>
+          <context context-type="linenumber">245</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.savedWaiting" datatype="html">
         <source>Captured to Waiting for: <x id="title" equiv-text="title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
-          <context context-type="linenumber">245</context>
+          <context context-type="linenumber">247</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.saved" datatype="html">
         <source>Captured to Inbox: <x id="title" equiv-text="title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.ts</context>
-          <context context-type="linenumber">247</context>
+          <context context-type="linenumber">249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="contacts.carddav.title" datatype="html">
