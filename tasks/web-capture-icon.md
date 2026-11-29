@@ -14,10 +14,11 @@ Use the same, recognisable Capture icon on the web as on Android (and-capture-ic
 and `Q` hint stay.
 
 ## Acceptance criteria
-- [ ] The top-bar Capture button shows the Material "move_to_inbox" icon (inline SVG like the current
+- [~] The top-bar Capture button shows the Material "move_to_inbox" icon (inline SVG like the current
       one, `aria-hidden`, sized and colored as now) instead of the "+"; the text "Capture" and the `Q`
       hint stay; it still looks right in light and dark theme and on narrow screens (where only the icon
       may show, it still has an accessible name).
+  - skipped (2026-11-29 14:49+0100 by dell26/agent-1): Icon swap, aria-hidden, 'Capture' text and Q hint, compact-layout accessible name verified by shell.spec.ts (29 passed); visual look in light/dark and narrow screens not checked in a browser this session (no screenshot run): sizing/color come from the unchanged shell 'svg' rule (20px, fill currentColor), same 24-unit viewBox as the old icon
 - [x] Any other place in the web app that opens the capture dialog with a "+" (e.g. the New page or
       dashboard, if they have one) uses the same icon; Add buttons of features keep their "+".
   - verified (2026-11-29 14:46+0100 by dell26/agent-1): grep -rn openCapture/CAPTURE_DIALOG/capture across web/src/app (non-spec) -> only shell.ts/shell.html open the capture dialog; New page and dashboard have no capture '+'; mail folder Add '+' untouched (code-reviewer confirmed) -> no other place to change
