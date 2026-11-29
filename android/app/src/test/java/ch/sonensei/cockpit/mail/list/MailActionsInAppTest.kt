@@ -108,6 +108,8 @@ class MailActionsInAppTest {
         coEvery { mail.messages(Mailbox.Unified, null) } returns
             MailResult.Ok(MailPage(listOf(summary(1, seen = true), summary(2)), null))
         coEvery { mail.markRead(any()) } returns MailResult.Ok(true)
+        // The folders carry no lastSyncedAt, so opening the list checks it against the mail server (and-mail-refresh).
+        coEvery { mail.sync(any()) } returns MailResult.Ok(MailSync(true))
         coEvery { reader.message(id(1)) } returns MailResult.Ok(message(1, seen = true))
         coEvery { reader.message(id(2)) } returns MailResult.Ok(message(2))
     }

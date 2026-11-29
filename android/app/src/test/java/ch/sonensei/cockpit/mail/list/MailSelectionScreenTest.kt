@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -275,9 +276,10 @@ class MailSelectionScreenTest {
         composeRule.waitForIdle()
 
         assertEquals(emptyList<String>(), calls.filter { it.startsWith("ARCHIVE") || it.startsWith("DELETE") })
+        // The rows' actions rest; the list's own "Refresh" action (and-mail-refresh) is not a row action.
         val actions =
             composeRule
-                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and !hasTestTag(MailListTags.REFRESH))
                 .fetchSemanticsNodes()
                 .flatMap { it.config[SemanticsActions.CustomActions] }
         assertEquals(emptyList<String>(), actions.map { it.label })

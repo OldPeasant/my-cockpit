@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -108,9 +109,10 @@ class MailListScreenTest {
     fun `the swipe actions are also accessibility actions`() {
         show(MailListUiState(accounts = accounts, messages = listOf(mail(1)), loaded = true))
 
+        // The row's actions; the list's own "Refresh" action (and-mail-refresh) is tested in MailListRefreshScreenTest.
         val actions =
             composeRule
-                .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+                .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and !hasTestTag(MailListTags.REFRESH))
                 .fetchSemanticsNode()
                 .config[SemanticsActions.CustomActions]
         assertEquals(listOf("Archive", "Delete"), actions.map { it.label })
