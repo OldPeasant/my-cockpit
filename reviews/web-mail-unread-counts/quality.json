@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "task": "web-mail-unread-counts",
+  "reviewed_revision": "8a5547b4d0a0847b35a3ec39a35ca97f3958afe8",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/web-mail-unread-counts/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-mail-unread-counts/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/web-mail-unread-counts/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "badge rules, sums and burst refresh tests added by test-writer in f95c63716 (tests.md); confirmed resolved in the delta review"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "phase 5 demo folder loop uses unreadName(folder) (fixes.md, 20510fdd9); confirmed resolved in the delta review"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "rewrapped line in mail-next-action.ts is required by Prettier (invalid part); the escape regex duplicated in two e2e specs is a small optional cleanup, deliberately left"}
+  ],
+  "validation": [
+    {"command": "cd web && npm run check", "result": "pass"},
+    {"command": "cd web && npm run e2e -- --project=chromium --no-deps e2e/mail-list", "result": "pass"},
+    {"command": "cd web && npm run e2e -- e2e/mail-list e2e/phase5 (all 6 Phase 5 demo steps; unrelated phase1 step 5 failed)", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
