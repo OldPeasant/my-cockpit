@@ -17,10 +17,11 @@ counts in the folder sidebar (web task web-mail-unread-counts). Server only, plu
       gets a required `unreadCount: Int`: the number of cached messages in that folder with `seen = false`.
       It is computed with one aggregate query per account's folder list (no N+1, no IMAP round trip);
       folders without messages and non-selectable folders report 0.
-- [ ] The count follows changes: after marking read/unread, moving, deleting, archiving or spam-marking
+- [x] The count follows changes: after marking read/unread, moving, deleting, archiving or spam-marking
       messages, and after a sync brings new or changed messages, the next folder list returns the new
       count, and a `MAIL_FOLDER` change event is published for each affected folder (reuse existing events
       where they already fire; add them only where missing) so clients know to reload.
+  - verified (2026-11-29 10:02+0100 by dell26/agent-1): MailFolderUnreadCountGreenMailTests (./gradlew integrationTest --tests '*MailFolderUnreadCountGreenMailTests', GreenMail) -> 5 passed: READ/UNREAD 3->1->2->0, ARCHIVE/SPAM/DELETE move counts, sync of new mail and external seen flag; each publishes MAIL_FOLDER UPDATED for affected folders (existing events reused, none added)
 - [x] `api/openapi.yaml` is regenerated (see `api/README.md`) and the generated web client
       (`web/src/app/api/generated/`) is regenerated with `npm run api:gen`; web still compiles and
       `cd web && npm run check` passes.
