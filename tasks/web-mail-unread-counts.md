@@ -22,9 +22,10 @@ the folder API (mail-folder-unread-api). Web only.
 - [x] Each account header shows that account's Inbox unread count, also while the account is collapsed,
       and "All inboxes" shows the sum of all accounts' Inbox counts.
   - verified (2026-11-29 12:16+0100 by dell26/agent-1): cd web && npm run check -> pass; mail-folder-tree.spec.ts 'shows each account Inbox count in its header, also while collapsed', 'sum of all Inbox counts on All inboxes' (+999+), store 'sums the Inbox unread counts by account and in total'
-- [ ] Counts update without a page reload: after read/unread, archive, delete, move or spam actions in the
+- [x] Counts update without a page reload: after read/unread, archive, delete, move or spam actions in the
       list or read view, and when new mail arrives (change events / resync), the badges show the new counts
       within a few seconds. Bursts of events cause one reload, not one per event.
+  - verified (2026-11-29 12:21+0100 by dell26/agent-1): cd web && npm run e2e -- e2e/mail-list e2e/phase5 (docker compose e2e stack, GreenMail) -> phase5 demo 6/6 pass (SMTP arrival without reload; read/unread, move, archive, delete, spam); phase1 demo step 5 (GTD tickler, unrelated) failed twice so the mail-list project was skipped; then npm run e2e -- --project=chromium --no-deps e2e/mail-list -> 1 passed (mark read, archive, move, live updates). npm run check -> store spec 'reloads once for a burst of message events and then holds the new counts' (10 events -> 1 reload) passes
 - [x] Badges are accessible (the screen-reader label says e.g. "Inbox, 3 unread") and readable in light
       and dark theme.
   - verified (2026-11-29 12:16+0100 by dell26/agent-1): cd web && npm run check -> pass; tree spec checks aria-label 'Inbox, 3 unread' (exact count above 999), badge aria-hidden, header 'All inboxes, 5 unread'. Theme: badge uses --mat-sys-primary/on-primary; compiled web/dist tokens light-dark(#005cbb,#abc7ff) on light-dark(#ffffff,#002f65): WCAG contrast computed 6.46:1 light, 7.74:1 dark (>=4.5). No screenshot taken.
