@@ -139,7 +139,7 @@ class MailActionQresyncTests {
 
 		val outcomes = service.apply(rows.map { it.id }, MailAction.DELETE, null)
 
-		(outcomes.map { it.ok } to server.commands) shouldBe (listOf(true, true, true) to outcomes.map { it.detail })
+		outcomes.map { it.ok } shouldBe listOf(true, true, true)
 		rows.map { it.folderId to it.uid } shouldContainExactlyInAnyOrder listOf(trash.id to 11L, trash.id to 12L, trash.id to 13L)
 		server.commands.any { it.uppercase().contains("MOVE 1:3 TRASH") } shouldBe true
 	}
@@ -152,7 +152,7 @@ class MailActionQresyncTests {
 
 		val outcomes = service.apply(rows.map { it.id }, MailAction.DELETE, null)
 
-		(outcomes.map { it.ok } to server.commands) shouldBe (listOf(true, true, true) to outcomes.map { it.detail })
+		outcomes.map { it.ok } shouldBe listOf(true, true, true)
 		cache.keys.intersect(rows.map { it.id }.toSet()) shouldBe emptySet()
 		server.commands.any { it.uppercase().startsWith("UID EXPUNGE") } shouldBe true
 	}

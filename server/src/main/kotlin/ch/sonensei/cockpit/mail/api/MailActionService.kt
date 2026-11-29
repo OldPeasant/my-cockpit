@@ -279,7 +279,10 @@ class MailActionService(
 		operation: Operation,
 	): Remote {
 		val folder = store.getFolder(source.path) as IMAPFolder
+		val capabilities: Capabilities
 		try {
+			// Read before the folder is open: afterwards Angus would open a second connection just to ask.
+			capabilities = Capabilities(move = store.hasCapability("MOVE"), uidPlus = store.hasCapability("UIDPLUS"))
 			folder.open(Folder.READ_WRITE)
 		} catch (e: FolderNotFoundException) {
 			return Remote.Gone
@@ -301,10 +304,10 @@ class MailActionService(
 						folder.setFlags(selected, Flags(operation.flag), operation.value)
 						emptyMap()
 					}
-					is Operation.Move -> move(store, folder, selected, operation.destination, present)
+					is Operation.Move -> move(store, capabilities, folder, selected, operation.destination, present)
 					Operation.Expunge -> {
 						folder.setFlags(selected, Flags(Flags.Flag.DELETED), true)
-						expunge(store, folder, selected)
+						expunge(capabilities, folder, selected)
 						emptyMap()
 					}
 				}
@@ -330,6 +333,7 @@ class MailActionService(
 	 */
 	private fun move(
 		store: IMAPStore,
+		capabilities: Capabilities,
 		folder: IMAPFolder,
 		selected: Array<Message>,
 		destination: MailFolder,
@@ -337,13 +341,13 @@ class MailActionService(
 	): Map<Long, AppendUID> {
 		val target = store.getFolder(destination.path)
 		val copied: Array<AppendUID?>? =
-			if (store.hasCapability("MOVE")) {
+			if (capabilities.move) {
 				folder.moveUIDMessages(selected, target)
 			} else {
 				folder.copyUIDMessages(selected, target).also {
 					try {
 						folder.setFlags(selected, Flags(Flags.Flag.DELETED), true)
-						expunge(store, folder, selected)
+						expunge(capabilities, folder, selected)
 					} catch (e: MessagingException) {
 						// The cause may hold server responses; keep it at DEBUG.
 						log.info("Copied messages for a move, but could not remove them from the source folder")
@@ -356,12 +360,18 @@ class MailActionService(
 	}
 
 	private fun expunge(
-		store: IMAPStore,
+		capabilities: Capabilities,
 		folder: IMAPFolder,
 		selected: Array<Message>,
 	) {
-		if (store.hasCapability("UIDPLUS")) folder.expunge(selected) else folder.expunge()
+		if (capabilities.uidPlus) folder.expunge(selected) else folder.expunge()
 	}
+
+	/** The server extensions an action depends on, read before the source folder is opened. */
+	private data class Capabilities(
+		val move: Boolean,
+		val uidPlus: Boolean,
+	)
 
 	/**
 	 * Applies what the server did to the cached rows [moved] (re-read in one transaction), then announces it. A
