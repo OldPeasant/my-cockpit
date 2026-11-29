@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/gtd/task-detail,web/src/app/features/gtd/next,web/src/app/features/gtd/lists,web/src/locale]
 prio: 1
-lease_until: 2026-11-29T08:32:13Z
+lease_until: 2026-11-29T08:36:45Z
 ---
 ## Goal
 The owner wants to add an action that is already clear straight to Next Actions (or Waiting For, Scheduled, Someday),
