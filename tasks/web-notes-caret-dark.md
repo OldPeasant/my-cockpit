@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/notes/editor]
 prio: 2
-lease_until: 2026-11-29T11:44:21Z
+lease_until: 2026-11-29T11:48:22Z
 ---
 ## Goal
 In the dark theme the text cursor is invisible in the web note editor (the CodeMirror body; the title
