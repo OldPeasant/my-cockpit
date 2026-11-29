@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "task": "and-mail-refresh",
+  "reviewed_revision": "684217892046784a8b2c566787eace116fe30d6a",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-mail-refresh/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-mail-refresh/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-mail-refresh/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "same as TW-1; select() cancels the running sync of another mailbox, stale check skips only same-mailbox syncs, generation guard; confirmed in round-2 review and StaleCheckRaceTest"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "same as TW-2; reloadAfterSync joins a quiet load (reloadPending) and replaces a manual load with a manual one; round-2 review accepted the deviation"},
+    {"id": "TW-1", "source": "test-writer", "severity": "P2", "disposition": "fixed", "note": "duplicate of CR-1"},
+    {"id": "TW-2", "source": "test-writer", "severity": "P3", "disposition": "fixed", "note": "duplicate of CR-2"}
+  ],
+  "validation": [
+    {"command": "android/gradlew -p android ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.mail.list.*' createDebugUnitTestCoverageReport lintDebug", "result": "pass"},
+    {"command": "android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
