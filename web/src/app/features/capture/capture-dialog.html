@@ -85,6 +85,8 @@
               <ng-container i18n="@@capture.waiting">Waiting</ng-container>
             }
           </li>
+        } @else if (p.list === 'NEXT') {
+          <li class="token list next" i18n="@@capture.next">Next</li>
         } @else {
           <li class="token list" i18n="@@capture.inbox">Inbox</li>
         }
@@ -101,7 +103,8 @@
     } @else {
       <p class="hint" i18n="@@capture.syntaxHint">
         Add <code>#project</code>, <code>&#64;context</code>, <code>!today</code>,
-        <code>!tomorrow</code> or <code>!2026-11-03</code>, and <code>^name</code> for waiting.
+        <code>!tomorrow</code> or <code>!2026-11-03</code>, <code>^name</code> for waiting and
+        <code>&gt;next</code> for Next Actions.
       </p>
     }
   </div>

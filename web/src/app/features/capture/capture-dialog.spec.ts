@@ -25,11 +25,11 @@ function stored(name: string, id: string): FileResponse {
   };
 }
 
-function task(title: string): TaskResponse {
+function task(title: string, list: TaskResponse['list'] = 'INBOX'): TaskResponse {
   return {
     id: '0192f0c4-0000-7000-8000-0000000000aa',
     title,
-    list: 'INBOX',
+    list,
     contextIds: [],
     position: 1,
     version: 0,
@@ -140,6 +140,24 @@ describe('CaptureDialog', () => {
       await settle();
       expect(el().querySelector('.preview-title')?.textContent?.trim()).toBe('No title yet');
       expect(el().querySelector('.token.waiting')?.textContent?.trim()).toBe('Waiting for Anna');
+    });
+
+    it('shows a Next chip instead of Inbox for a >next token', async () => {
+      type('Call plumber >next');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http
+        .expectOne('/api/v1/capture/preview')
+        .flush({ title: 'Call plumber', list: 'NEXT', contexts: [] });
+      await settle();
+      const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
+      expect(tokens).toEqual(['Next']);
+      expect(el().querySelector('.token.list.next')).not.toBeNull();
+    });
+
+    it('lists >next next to ^name in the syntax hint', () => {
+      const hint = el().querySelector('.hint')?.textContent ?? '';
+      expect(hint).toContain('^name');
+      expect(hint).toContain('>next');
     });
 
     it('shows the syntax hint for an empty text and when the preview fails', async () => {
@@ -297,6 +315,22 @@ describe('CaptureDialog', () => {
   });
 
   describe('save', () => {
+    it('names Next Actions in the saved feedback when the task landed there', async () => {
+      type('Call plumber >next');
+      press('Enter');
+      expectCapture().flush(task('Call plumber', 'NEXT'));
+      await settle();
+      expect(notifications.info).toHaveBeenCalledWith('Captured to Next Actions: Call plumber');
+    });
+
+    it('names Waiting for in the saved feedback when the task landed there', async () => {
+      type('Parcel ^Anna');
+      press('Enter');
+      expectCapture().flush(task('Parcel', 'WAITING'));
+      await settle();
+      expect(notifications.info).toHaveBeenCalledWith('Captured to Waiting for: Parcel');
+    });
+
     it('Enter saves text and notes with a UUIDv7 id, then closes with the task', async () => {
       type('  Call plumber  ');
       type('Leaking tap in the kitchen', notesField());

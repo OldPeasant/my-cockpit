@@ -109,6 +109,10 @@
     color: var(--app-fg-muted);
   }
 
+  &.next {
+    color: var(--app-accent);
+  }
+
   &.project {
     color: var(--mat-sys-tertiary);
   }

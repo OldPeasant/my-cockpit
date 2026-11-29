@@ -12,7 +12,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { catchError, debounceTime, distinctUntilChanged, from, map, of, switchMap } from 'rxjs';
-import { CapturePreviewResponse } from '../../api/generated';
+import { CapturePreviewResponse, TaskResponse } from '../../api/generated';
 import { NotificationService } from '../../core/http';
 import { UploadJob, UploadService } from '../files/upload/upload.service';
 import { CaptureService } from './capture.service';
@@ -189,9 +189,7 @@ export class CaptureDialog {
         });
         saved = task;
         this.draftId = uuidv7();
-        this.notifications.info(
-          $localize`:@@capture.saved:Captured to Inbox: ${task.title}:title:`,
-        );
+        this.notifications.info(savedMessage(task.list, task.title));
       }
       if (keepOpen) {
         // Clear only what was saved: input added while the save ran is the next capture.
@@ -235,6 +233,18 @@ export class CaptureDialog {
   private addFiles(files: FileList): void {
     const jobs = this.uploads.upload(Array.from(files), null);
     this.files.update((current) => [...current, ...jobs]);
+  }
+}
+
+/** The "Saved" feedback, naming the list the task landed in (the capture syntax may pick it). */
+export function savedMessage(list: TaskResponse['list'], title: string): string {
+  switch (list) {
+    case 'NEXT':
+      return $localize`:@@capture.savedNext:Captured to Next Actions: ${title}:title:`;
+    case 'WAITING':
+      return $localize`:@@capture.savedWaiting:Captured to Waiting for: ${title}:title:`;
+    default:
+      return $localize`:@@capture.saved:Captured to Inbox: ${title}:title:`;
   }
 }
 
