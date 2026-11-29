@@ -2,6 +2,7 @@
 <section class="next" aria-labelledby="next-title">
   <header class="head">
     <h1 id="next-title" i18n="@@gtd.next.title">Next actions</h1>
+    <app-add-task-button list="NEXT" [shown]="isShown" (added)="store.added($event)" />
     @if (store.loaded()) {
       <p class="count" role="status" i18n="@@gtd.next.count">
         {tasks().length, plural, =1 {1 action} other {{{ tasks().length }} actions}}

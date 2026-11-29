@@ -8,6 +8,8 @@ import {
   convertTaskToEvent,
   convertTaskToNote,
   ConvertToEventRequest,
+  createTask,
+  CreateTaskRequest,
   createChecklistItem,
   createReminder,
   deleteChecklistItem,
@@ -38,6 +40,11 @@ import { etag } from '../data';
 @Injectable()
 export class TaskDetailService {
   private readonly api = inject(Api);
+
+  /** Creates a task; `body.id` (client UUIDv7) makes a retry return the same task. */
+  create(body: CreateTaskRequest): Promise<TaskResponse> {
+    return this.api.invoke(createTask, { body }, silent());
+  }
 
   get(id: string): Promise<TaskResponse> {
     return this.api.invoke(getTask, { id }, silent());

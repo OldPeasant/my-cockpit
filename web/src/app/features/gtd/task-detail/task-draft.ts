@@ -1,4 +1,9 @@
-import { MoveTaskRequest, TaskPatchRequest, TaskResponse } from '../../../api/generated';
+import {
+  CreateTaskRequest,
+  MoveTaskRequest,
+  TaskPatchRequest,
+  TaskResponse,
+} from '../../../api/generated';
 import { Creativity, Energy } from '../ui';
 import {
   normalizeRule,
@@ -223,4 +228,55 @@ export function hasChanges(task: TaskResponse, draft: TaskDraft): boolean {
 
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+/** The lists a task can be added to directly (SPEC.md §5.3 "Add directly to a list"). */
+export type AddableList = 'INBOX' | 'NEXT' | 'WAITING' | 'SCHEDULED' | 'SOMEDAY';
+
+/**
+ * The not yet saved task the form starts from in create mode: no title, on `list`, waiting since
+ * `today` when that is Waiting For. Its version is 0; it only exists on the client.
+ */
+export function blankTask(id: string, list: AddableList, today: string): TaskResponse {
+  return {
+    id,
+    title: '',
+    list,
+    contextIds: [],
+    position: 0,
+    version: 0,
+    createdAt: '',
+    updatedAt: '',
+    waitingSince: list === 'WAITING' ? today : undefined,
+  } as TaskResponse;
+}
+
+/**
+ * The `POST /api/v1/tasks` creating `draft` with the client id `id` (a retry with the same id
+ * doesn't create a second task). List-bound fields are only sent for their list.
+ */
+export function createRequest(id: string, draft: TaskDraft): CreateTaskRequest {
+  const list = effectiveList(draft) as AddableList;
+  const body: CreateTaskRequest = { id, title: draft.title.trim(), list };
+  if (draft.notesMd) body.notesMd = draft.notesMd;
+  if (draft.projectId) body.projectId = draft.projectId;
+  if (draft.contextIds.length) body.contextIds = [...draft.contextIds];
+  if (draft.energy) body.energy = draft.energy;
+  if (draft.creativity) body.creativity = draft.creativity;
+  const estimate = draft.estimate.trim();
+  if (estimate) body.timeEstimateMin = Number(estimate);
+  if (draft.dueDate) body.dueDate = draft.dueDate;
+  if (draft.dueDate && draft.dueTime) body.dueTime = draft.dueTime;
+  if (list === 'SCHEDULED') body.scheduledDate = draft.scheduledDate;
+  if (list === 'WAITING') {
+    const waitingFor = draft.waitingForText.trim();
+    if (waitingFor) body.waitingForText = waitingFor;
+    if (draft.waitingSince) body.waitingSince = draft.waitingSince;
+  }
+  const rule = draftRule(draft);
+  if (rule) {
+    body.recurrenceRule = rule;
+    body.recurrenceMode = draft.repeatMode;
+  }
+  return body;
 }

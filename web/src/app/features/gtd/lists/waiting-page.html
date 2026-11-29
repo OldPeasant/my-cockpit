@@ -1,6 +1,7 @@
 <section class="list" aria-labelledby="waiting-title">
   <header class="head">
     <h1 id="waiting-title" i18n="@@gtd.waiting.title">Waiting for</h1>
+    <app-add-task-button list="WAITING" [shown]="isShown" (added)="tasks.added($event)" />
   </header>
   <p class="status" role="status">
     @if (created(); as title) {

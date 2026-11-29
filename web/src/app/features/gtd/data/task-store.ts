@@ -50,6 +50,11 @@ export class TaskStore extends ListStore<TaskResponse, TaskQuery> {
     return task;
   }
 
+  /** Shows a task created elsewhere (the task form), if it matches the query. */
+  added(task: TaskResponse): void {
+    this.accept(task);
+  }
+
   /** Changes fields of `task` (`null` clears a field). */
   update(task: TaskResponse, patch: TaskPatchRequest): Promise<TaskResponse> {
     return this.mutate(

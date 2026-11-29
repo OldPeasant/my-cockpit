@@ -27,6 +27,7 @@ import {
   TaskRow,
   TaskUndo,
 } from '../ui';
+import { AddTaskButton } from '../task-detail/task-create-dialog';
 import {
   FilterPreset,
   FilterPresets,
@@ -74,6 +75,7 @@ export function newTodayFirst(tasks: readonly TaskResponse[], today: string): Ta
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    AddTaskButton,
     Segmented,
     TaskRow,
   ],
@@ -126,6 +128,10 @@ export default class NextView {
   });
 
   protected readonly isNewToday = isNewToday;
+
+  /** Whether a task (just added) shows with the current filter. */
+  protected readonly isShown = (task: TaskResponse): boolean =>
+    this.tasks().some((shown) => shown.id === task.id);
 
   protected readonly contextOptions = computed((): SegmentedOption<string>[] =>
     this.contexts.items().map((context) => ({ value: context.id, label: context.name })),

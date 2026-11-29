@@ -1,6 +1,7 @@
 <section class="list" aria-labelledby="scheduled-title">
   <header class="head">
     <h1 id="scheduled-title" i18n="@@gtd.scheduled.title">Scheduled</h1>
+    <app-add-task-button list="SCHEDULED" [shown]="isShown" (added)="tasks.added($event)" />
   </header>
 
   @if (tasks.loaded()) {

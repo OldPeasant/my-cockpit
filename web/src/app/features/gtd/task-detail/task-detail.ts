@@ -39,8 +39,12 @@ import {
   RecurrenceMode,
   RecurrencePreset,
 } from './recurrence';
+import { uuidv7 } from '../../capture/uuidv7';
 import {
+  AddableList,
+  blankTask,
   chooseList,
+  createRequest,
   DraftField,
   draftOf,
   hasChanges,
@@ -117,7 +121,15 @@ export class TaskDetail {
   private readonly dialog = inject(MatDialog);
   private readonly undo = inject(TaskUndo);
 
-  readonly taskId = input.required<string>();
+  /** The task to edit (ignored in create mode). */
+  readonly taskId = input<string>('');
+  /**
+   * Create mode: the form starts empty on this list and Save creates the task (`POST`, with a
+   * client UUIDv7 id so a retry doesn't duplicate it). Parts that need a saved task are hidden.
+   */
+  readonly createIn = input<AddableList | null>(null);
+  /** Create mode: the task was created. */
+  readonly created = output<TaskResponse>();
   /** Where closing leads ("Today", the project's title), shown on the close button; none: "Close". */
   readonly backLabel = input<string | null>(null);
   /** The user closed the editor (after confirming to drop unsaved changes). */
@@ -130,7 +142,15 @@ export class TaskDetail {
       : $localize`:@@taskDetail.close:Close`;
   });
 
-  protected readonly lists = LIST_OPTIONS;
+  protected readonly creating = computed(() => this.createIn() !== null);
+  /** The id of the task being created (create mode). */
+  private readonly newId = signal('');
+  /** The id of the task shown: the edited one, or the one being created. */
+  protected readonly shownId = computed(() => (this.creating() ? this.newId() : this.taskId()));
+  /** Tickler needs a saved task (it is a move), so create mode doesn't offer it. */
+  protected readonly lists = computed(() =>
+    this.creating() ? LIST_OPTIONS.filter((option) => option.value !== 'TICKLER') : LIST_OPTIONS,
+  );
   protected readonly presets = RECURRENCE_PRESETS;
   protected readonly modes = RECURRENCE_MODES;
   protected readonly maxTitle = MAX_TITLE_LENGTH;
@@ -149,14 +169,14 @@ export class TaskDetail {
    */
   protected readonly converting = computed<ConversionTarget | null>(() => {
     const conversion = this.conversion();
-    return conversion?.id === this.taskId() ? conversion.to : null;
+    return conversion?.id === this.shownId() ? conversion.to : null;
   });
   /** The task whose Complete, Reopen or Delete is running, if any, and which one. */
   private readonly action = signal<{ id: string; kind: TaskAction } | null>(null);
   /** Which of Complete, Reopen or Delete runs for the task shown. */
   protected readonly acting = computed<TaskAction | null>(() => {
     const action = this.action();
-    return action?.id === this.taskId() ? action.kind : null;
+    return action?.id === this.shownId() ? action.kind : null;
   });
   /** The title asked for by the project picker's "New project…" (`null`: not asking). */
   protected readonly newProjectTitle = signal<string | null>(null);
@@ -201,7 +221,7 @@ export class TaskDetail {
     const draft = this.draft();
     return Boolean(task && draft && hasChanges(task, draft));
   });
-  protected readonly ref = computed<ItemRefDto>(() => ({ type: 'TASK', id: this.taskId() }));
+  protected readonly ref = computed<ItemRefDto>(() => ({ type: 'TASK', id: this.shownId() }));
   /** Active projects, plus the task's own project whatever its status. */
   protected readonly projectOptions = computed(() => {
     const own = this.draft()?.projectId;
@@ -219,7 +239,7 @@ export class TaskDetail {
     void this.contexts.ensureLoaded();
     void this.projects.ensureLoaded();
     effect(() => {
-      const id = this.taskId();
+      const id = this.shownId();
       untracked(() => {
         this.editingNotes.set(false);
         this.newProjectTitle.set(null);
@@ -231,7 +251,7 @@ export class TaskDetail {
     events
       .events$('TASK')
       .pipe(
-        filter((event) => event.id === this.taskId()),
+        filter((event) => !this.creating() && event.id === this.shownId()),
         takeUntilDestroyed(),
       )
       .subscribe((event) => {
@@ -242,7 +262,7 @@ export class TaskDetail {
         // Someone else changed it: show the new version unless the user is editing or the task
         // is turning into a note or an event.
         else if (!this.dirty() && !this.busy()) {
-          void this.load(this.taskId(), 'background');
+          void this.load(this.shownId(), 'background');
         }
       });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.savedTimer));
@@ -313,16 +333,18 @@ export class TaskDetail {
         this.createdProject = { taskId: task.id, title, projectId };
       } catch (error) {
         // The title stays: Create again retries.
-        if (task.id === this.taskId()) this.saveError.set(messageOf(error));
+        if (task.id === this.shownId()) this.saveError.set(messageOf(error));
         return;
       } finally {
         this.creatingProject.set(false);
       }
     }
     // The editor switched to another task meanwhile: the project stays for a retry there.
-    if (task.id !== this.taskId()) return;
+    if (task.id !== this.shownId()) return;
     this.newProjectTitle.set(null);
     this.edit({ projectId });
+    // A new task is created with the project by its own Save.
+    if (this.creating()) return;
     if (await this.save()) this.createdProject = null;
   }
 
@@ -401,9 +423,9 @@ export class TaskDetail {
   async toggleDone(): Promise<void> {
     if (this.busy() || !this.task()) return;
     if (this.dirty()) {
-      const id = this.taskId();
+      const id = this.shownId();
       // Stop when the save failed (a conflict reloads the task) or the editor switched tasks.
-      if (!(await this.save()) || id !== this.taskId() || this.dirty()) return;
+      if (!(await this.save()) || id !== this.shownId() || this.dirty()) return;
     }
     const task = this.task();
     if (!task) return;
@@ -418,7 +440,7 @@ export class TaskDetail {
       if (kind === 'complete') {
         void this.undo.completed(task, () => this.reopenFromUndo(result));
       }
-      if (task.id !== this.taskId()) return;
+      if (task.id !== this.shownId()) return;
       this.task.set(result);
       // Edits made while the action ran stay: they are compared with the new version now.
       if (this.draft() === draft) this.draft.set(draftOf(result));
@@ -444,7 +466,7 @@ export class TaskDetail {
         throw error;
       }
       void this.undo.deleted(task);
-      if (task.id === this.taskId()) this.closed.emit();
+      if (task.id === this.shownId()) this.closed.emit();
     });
   }
 
@@ -456,7 +478,7 @@ export class TaskDetail {
     const draft = this.dirty() ? null : this.draft();
     const reopened = await this.service.uncomplete(latest, true);
     // Show it, unless the editor moved on or a save or another action runs.
-    if (reopened.id !== this.taskId() || this.busy()) return;
+    if (reopened.id !== this.shownId() || this.busy()) return;
     this.task.set(reopened);
     if (this.draft() === draft) this.draft.set(draftOf(reopened));
   }
@@ -471,7 +493,7 @@ export class TaskDetail {
     try {
       await run();
     } catch (error) {
-      if (task.id === this.taskId()) await this.failed(error);
+      if (task.id === this.shownId()) await this.failed(error);
     } finally {
       if (this.action()?.id === task.id) this.action.set(null);
     }
@@ -517,7 +539,7 @@ export class TaskDetail {
     if (!task || this.busy()) return;
     const request = await askForCalendar(this.dialog, { title: task.title, unsaved: this.dirty() });
     // Cancelled, or the editor moved on (another task, a save) while the dialog was open.
-    if (!request || task.id !== this.taskId() || this.busy()) return;
+    if (!request || task.id !== this.shownId() || this.busy()) return;
     await this.convert(task, 'event', async () => {
       const event = await this.service.convertToEvent(this.task() ?? task, request);
       return { commands: ['/calendar'], queryParams: { date: eventStartDay(event) } };
@@ -538,19 +560,63 @@ export class TaskDetail {
     try {
       const target = await run();
       // The editor switched to another task meanwhile: the conversion stays done, the screen is not ours.
-      if (task.id !== this.taskId()) return;
+      if (task.id !== this.shownId()) return;
       const { commands, queryParams } = target;
       void (queryParams
         ? this.router.navigate(commands, { queryParams })
         : this.router.navigate(commands));
     } catch (error) {
-      if (task.id === this.taskId()) await this.failed(error);
+      if (task.id === this.shownId()) await this.failed(error);
     } finally {
       if (this.conversion()?.id === task.id) this.conversion.set(null);
     }
   }
 
+  /** Starts create mode: an empty form on `list` with a new client id, focus on the title. */
+  private startCreate(list: AddableList): void {
+    this.editingNotes.set(false);
+    this.newProjectTitle.set(null);
+    this.loadSeq++;
+    const id = uuidv7();
+    this.newId.set(id);
+    const blank = blankTask(id, list, this.today());
+    this.task.set(blank);
+    this.draft.set(draftOf(blank));
+    this.state.set('ready');
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('#td-title')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Create mode: creates the task with the id chosen when the form opened, so a retry after a
+   * network error returns the same task instead of a second one. Resolves to whether it saved.
+   */
+  private async create(task: TaskResponse, draft: TaskDraft): Promise<boolean> {
+    this.saving.set(true);
+    this.saveError.set(null);
+    this.serverErrors.set({});
+    try {
+      const result = await this.service.create(createRequest(task.id, draft));
+      if (task.id !== this.shownId()) return false;
+      this.created.emit(result);
+      return true;
+    } catch (error) {
+      if (task.id === this.shownId()) await this.failed(error);
+      return false;
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.creating() && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+      return;
+    }
     const save = (event.ctrlKey || event.metaKey) && (event.key === 'Enter' || event.key === 's');
     if (!save) return;
     event.preventDefault();
@@ -567,6 +633,7 @@ export class TaskDetail {
     if (!task || !draft || this.busy() || !this.valid() || !this.dirty()) {
       return false;
     }
+    if (this.creating()) return this.create(task, draft);
     this.saving.set(true);
     this.saveError.set(null);
     this.serverErrors.set({});
@@ -580,7 +647,7 @@ export class TaskDetail {
       const patch = patchFor(current, draft);
       if (Object.keys(patch).length) current = await this.service.update(current, patch);
       // The editor switched to another task meanwhile: the save stays done, the form is not ours.
-      if (task.id !== this.taskId()) return false;
+      if (task.id !== this.shownId()) return false;
       this.task.set(current);
       // Edits made while the save ran stay: they are compared with the saved version now.
       if (this.draft() === draft) {
@@ -591,7 +658,7 @@ export class TaskDetail {
       return true;
     } catch (error) {
       // Neither the result nor a conflict reload of the previous task belongs to the new one.
-      if (task.id !== this.taskId()) return false;
+      if (task.id !== this.shownId()) return false;
       // A move that went through stays: the next save starts from it.
       this.task.set(current);
       await this.failed(error);
@@ -602,13 +669,13 @@ export class TaskDetail {
   }
 
   protected retryLoad(): void {
-    void this.load(this.taskId(), 'initial');
+    void this.load(this.shownId(), 'initial');
   }
 
   private async failed(error: unknown): Promise<void> {
-    if (error instanceof ApiError && error.status === 412) {
+    if (error instanceof ApiError && error.status === 412 && !this.creating()) {
       this.conflict.set(true);
-      await this.load(this.taskId(), 'conflict');
+      await this.load(this.shownId(), 'conflict');
       return;
     }
     if (error instanceof ApiError && error.status === 400 && error.errors.length) {

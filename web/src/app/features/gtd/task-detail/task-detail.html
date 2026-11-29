@@ -45,53 +45,62 @@
               <span class="back-label">{{ label }}</span>
             }
           </button>
-          @if (task()?.completedAt) {
-            <span class="done" i18n="@@taskDetail.completed">Done</span>
-          }
-          <span class="actions">
+          @if (creating()) {
+            <h2 id="td-new-heading" class="new-heading" i18n="@@taskDetail.newTask">New task</h2>
+          } @else {
+            @if (task()?.completedAt) {
+              <span class="done" i18n="@@taskDetail.completed">Done</span>
+            }
+            <span class="actions">
+              <button
+                type="button"
+                class="quiet complete"
+                [disabled]="busy() || (dirty() && !valid())"
+                (click)="toggleDone()"
+              >
+                @if (acting() === 'complete') {
+                  <ng-container i18n="@@taskDetail.completing">Completing…</ng-container>
+                } @else if (acting() === 'reopen') {
+                  <ng-container i18n="@@taskDetail.reopening">Reopening…</ng-container>
+                } @else if (task()?.completedAt) {
+                  <ng-container i18n="@@taskDetail.reopen">Reopen</ng-container>
+                } @else {
+                  <ng-container i18n="@@taskDetail.complete">Complete</ng-container>
+                }
+              </button>
+              <button type="button" class="quiet delete" [disabled]="busy()" (click)="remove()">
+                @if (acting() === 'delete') {
+                  <ng-container i18n="@@taskDetail.deleting">Deleting…</ng-container>
+                } @else {
+                  <ng-container i18n="@@taskDetail.delete">Delete</ng-container>
+                }
+              </button>
+            </span>
             <button
               type="button"
-              class="quiet complete"
-              [disabled]="busy() || (dirty() && !valid())"
-              (click)="toggleDone()"
+              class="quiet to-calendar"
+              [disabled]="busy()"
+              (click)="toCalendar()"
             >
-              @if (acting() === 'complete') {
-                <ng-container i18n="@@taskDetail.completing">Completing…</ng-container>
-              } @else if (acting() === 'reopen') {
-                <ng-container i18n="@@taskDetail.reopening">Reopening…</ng-container>
-              } @else if (task()?.completedAt) {
-                <ng-container i18n="@@taskDetail.reopen">Reopen</ng-container>
+              @if (converting() === 'event') {
+                <ng-container i18n="@@taskDetail.calendaring">Moving to the calendar…</ng-container>
               } @else {
-                <ng-container i18n="@@taskDetail.complete">Complete</ng-container>
+                <ng-container i18n="@@taskDetail.calendar">To calendar (event)</ng-container>
               }
             </button>
-            <button type="button" class="quiet delete" [disabled]="busy()" (click)="remove()">
-              @if (acting() === 'delete') {
-                <ng-container i18n="@@taskDetail.deleting">Deleting…</ng-container>
+            <button
+              type="button"
+              class="quiet reference"
+              [disabled]="busy()"
+              (click)="toReference()"
+            >
+              @if (converting() === 'note') {
+                <ng-container i18n="@@taskDetail.referencing">Moving to reference…</ng-container>
               } @else {
-                <ng-container i18n="@@taskDetail.delete">Delete</ng-container>
+                <ng-container i18n="@@taskDetail.reference">To reference (note)</ng-container>
               }
             </button>
-          </span>
-          <button
-            type="button"
-            class="quiet to-calendar"
-            [disabled]="busy()"
-            (click)="toCalendar()"
-          >
-            @if (converting() === 'event') {
-              <ng-container i18n="@@taskDetail.calendaring">Moving to the calendar…</ng-container>
-            } @else {
-              <ng-container i18n="@@taskDetail.calendar">To calendar (event)</ng-container>
-            }
-          </button>
-          <button type="button" class="quiet reference" [disabled]="busy()" (click)="toReference()">
-            @if (converting() === 'note') {
-              <ng-container i18n="@@taskDetail.referencing">Moving to reference…</ng-container>
-            } @else {
-              <ng-container i18n="@@taskDetail.reference">To reference (note)</ng-container>
-            }
-          </button>
+          }
         </header>
 
         @if (conflict()) {
@@ -160,9 +169,11 @@
               }
             </div>
 
-            <app-task-checklist class="block" [taskId]="taskId()" />
+            @if (!creating()) {
+              <app-task-checklist class="block" [taskId]="taskId()" />
 
-            <app-task-reminders class="block" [taskId]="taskId()" [anchors]="task()" />
+              <app-task-reminders class="block" [taskId]="taskId()" [anchors]="task()" />
+            }
           </div>
 
           <aside class="facts">
@@ -171,7 +182,7 @@
               <div class="row">
                 <label for="td-list" i18n="@@taskDetail.list">List</label>
                 <select id="td-list" [value]="listChoice(d)" (change)="setList($any(text($event)))">
-                  @for (option of lists; track option.value) {
+                  @for (option of lists(); track option.value) {
                     <option [value]="option.value" [selected]="option.value === listChoice(d)">
                       {{ option.label }}
                     </option>
@@ -441,7 +452,9 @@
           </aside>
         </div>
 
-        <app-linked-items class="links" [item]="ref()" />
+        @if (!creating()) {
+          <app-linked-items class="links" [item]="ref()" />
+        }
 
         <footer class="bar" [class.dirty]="dirty()">
           <p class="bar-status" aria-live="polite">
@@ -449,13 +462,17 @@
               <span class="field-error" role="alert">{{ message }}</span>
             } @else if (saving()) {
               <ng-container i18n="@@taskDetail.saving">Saving…</ng-container>
-            } @else if (dirty()) {
+            } @else if (dirty() && !creating()) {
               <ng-container i18n="@@taskDetail.unsaved">Unsaved changes</ng-container>
             } @else if (saved()) {
               <ng-container i18n="@@taskDetail.saved">Saved</ng-container>
             }
           </p>
-          @if (dirty()) {
+          @if (creating()) {
+            <button type="button" class="quiet" (click)="close()" i18n="@@taskDetail.cancelCreate">
+              Cancel
+            </button>
+          } @else if (dirty()) {
             <button type="button" class="quiet" (click)="discard()" i18n="@@taskDetail.discard">
               Discard
             </button>
@@ -466,7 +483,11 @@
             aria-keyshortcuts="Control+Enter Meta+Enter Control+S Meta+S"
             [disabled]="!dirty() || !valid() || busy()"
           >
-            <ng-container i18n="@@taskDetail.save">Save changes</ng-container>
+            @if (creating()) {
+              <ng-container i18n="@@taskDetail.add">Add task</ng-container>
+            } @else {
+              <ng-container i18n="@@taskDetail.save">Save changes</ng-container>
+            }
             <kbd aria-hidden="true" i18n="@@taskDetail.saveShortcut">Ctrl/⌘ ↵</kbd>
           </button>
         </footer>

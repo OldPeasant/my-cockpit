@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { TaskQuery, TaskStore } from '../data';
 import { TaskRow } from '../ui';
+import { AddTaskButton } from '../task-detail/task-create-dialog';
 import { ListPage } from './list-page';
 import { groupByScheduledDate, relativeDay } from './list-views';
 
@@ -9,7 +10,7 @@ import { groupByScheduledDate, relativeDay } from './list-views';
 @Component({
   selector: 'app-scheduled-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TaskRow, DatePipe],
+  imports: [AddTaskButton, TaskRow, DatePipe],
   providers: [TaskStore],
   templateUrl: './scheduled-page.html',
   styleUrl: './lists.scss',

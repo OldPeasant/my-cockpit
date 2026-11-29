@@ -27,6 +27,9 @@ export abstract class ListPage {
     void this.projects.ensureLoaded();
   }
 
+  /** Whether a task (just added) shows in this view. */
+  protected readonly isShown = (task: TaskResponse): boolean => this.tasks.byId().has(task.id);
+
   /** The tasks this view lists. */
   protected abstract query(): TaskQuery;
 

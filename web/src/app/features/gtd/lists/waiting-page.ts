@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { Api, getContact, TaskResponse } from '../../../api/generated';
 import { TaskQuery, TaskStore } from '../data';
 import { TaskRow } from '../ui';
+import { AddTaskButton } from '../task-detail/task-create-dialog';
 import { ListPage } from './list-page';
 import {
   byWaitingSince,
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'app-waiting-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TaskRow, DatePipe],
+  imports: [AddTaskButton, TaskRow, DatePipe],
   providers: [TaskStore],
   templateUrl: './waiting-page.html',
   styleUrl: './lists.scss',
