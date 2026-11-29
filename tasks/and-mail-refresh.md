@@ -1,10 +1,11 @@
 ---
 title: Android mail: pull-to-refresh and automatic check of stale folders
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [mail-folder-sync-now]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
+lease_until: 2026-11-29T16:48:12Z
 ---
 ## Goal
 Pull-to-refresh on the Android mail list that makes the server check the shown mailbox against the mail server
