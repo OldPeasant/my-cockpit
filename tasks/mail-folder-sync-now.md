@@ -1,11 +1,11 @@
 ---
 title: Mail API: check a folder against the mail server now
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [mail-action-vanished-npe]
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
-lease_until: 2026-11-29T16:40:14Z
+lease_until: 
 ---
 ## Goal
 Let clients force an immediate check of a mail folder against the mail server, so messages deleted or moved
@@ -40,3 +40,4 @@ elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folde
       mapping; `cd server && ./gradlew check` passes.
   - verified (2026-11-29 17:23+0100 by dell26/agent-1): server/gradlew -p server integrationTest --tests MailFolderSyncNowGreenMailTests -> 6 passed (deleted msg gone, new msg appears, 404/400, 502 mapping); unit coalescing tests pass; sh scripts/check.sh (incl. server ./gradlew check) -> all checks passed
 - ASSUMPTION (2026-11-29 16:57+0100 by dell26/agent-1): Debounce 5 s: a folder whose last sync (any: poll, IDLE, check) finished within 5 s before a sync-now request, or while the request waited for the folder lock, is answered without contacting the server; wait 15 s, then 202 with the folder as it is. /inboxes/sync returns {items, pending (accountIds), failures [{accountId, folderId, errorCode, detail}]}, 202 when any pending.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 80s on 0fe4dec13; criteria verified 6/6
