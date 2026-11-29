@@ -1,0 +1,36 @@
+---
+title: Mail sidebar: collapsible accounts and sticky folder pane
+status: todo
+owner:
+deps: []
+touches: [web/src/app/features/mail/list]
+prio: 2
+---
+## Goal
+Make the mail folder sidebar (`web/src/app/features/mail/list/mail-folder-tree.ts`) usable with several
+accounts. Today it lists every folder of every account in one long column, account borders are only a
+small grey email address, and the sidebar scrolls away with the page: after picking a folder far down,
+the message list is out of view. Web only; no server or API change.
+
+## Acceptance criteria
+- [ ] Accounts are collapsible, one open at a time: each account header is a disclosure button (chevron,
+      `aria-expanded`, keyboard operable) showing the account's email address; its "new folder" button stays.
+      Clicking a closed account opens it, closes the others and navigates to that account's Inbox
+      (role INBOX). Clicking the open account's header only toggles it, without navigating.
+- [ ] The account of the shown folder is always open, also when the folder is reached by URL, search
+      result, back/forward or folder create/rename. With "All inboxes" shown, the last opened account
+      stays open (none on first load). "All inboxes" stays visible at the top.
+- [ ] Account headers read as section headers (stronger type, background or divider between accounts),
+      so it is obvious where one account's folders end and the next account starts, in light and dark theme.
+- [ ] On wide layouts the sidebar stays in view while the message list scrolls (sticky, with its own
+      vertical scroll when taller than the viewport, respecting the app shell's top bar); the message list
+      keeps using page scroll, so infinite "load more", j/k cursor scrolling and keyboard shortcuts work
+      unchanged. Switching folders scrolls the message list back to its top. The single-column (narrow)
+      layout keeps working without a horizontal scroll.
+- [ ] Vitest component tests cover expand/collapse, account-click → Inbox navigation, auto-open of the
+      current folder's account, and the toggle-only behavior of the open account; `cd web && npm run check`
+      passes.
+
+## Notes
+- Unread counts per account are out of scope: the folder/account API has no unread count.
+- Use the frontend-design skill for the header styling; keep the existing Material tokens.
