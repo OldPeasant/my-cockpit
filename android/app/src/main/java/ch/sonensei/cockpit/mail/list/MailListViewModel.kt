@@ -231,6 +231,10 @@ class MailListViewModel
         /** A mail change arrived while [firstPageJob] ran: it loads the first page once more when done. */
         private var reloadPending = false
 
+        /** Whether [firstPageJob] is a quiet load, and the message a manual one shows when done. */
+        private var firstPageQuiet = true
+        private var firstPageMessage: MailListMessage? = null
+
         private var folderJob: Job? = null
         private var searchJob: Job? = null
 
@@ -251,6 +255,12 @@ class MailListViewModel
 
         /** The running check against the mail server ("Refresh" or the automatic one). */
         private var syncJob: Job? = null
+
+        /** The mailbox [syncJob] checks. */
+        private var syncMailbox: Mailbox? = null
+
+        /** Each check takes the next number; only the newest one's end may end the refresh indicator. */
+        private var syncCount = 0L
 
         /** Counts the openings of a mailbox (loads not caused by a change event); each one is checked for staleness once. */
         private val openings = MutableStateFlow<Pair<Long, Mailbox>?>(null)
@@ -282,7 +292,9 @@ class MailListViewModel
                 if (count <= checkedOpening) return@collect
                 checkedOpening = count
                 val current = state.value
-                if (current.mailbox != mailbox || current.search != null || syncJob?.isActive == true) return@collect
+                if (current.mailbox != mailbox || current.search != null) return@collect
+                // A check of this mailbox runs already; one of another mailbox is replaced by this one.
+                if (syncJob?.isActive == true && syncMailbox == mailbox) return@collect
                 if (current.isStale(clock.instant())) sync(mailbox, manual = false)
             }
 
@@ -291,6 +303,8 @@ class MailListViewModel
             manual: Boolean,
         ) {
             syncJob?.cancel()
+            val generation = ++syncCount
+            syncMailbox = mailbox
             syncJob =
                 viewModelScope.launch {
                     try {
@@ -300,8 +314,7 @@ class MailListViewModel
                         // A finished check (also one that failed for some of the Inboxes) brings new mail: the list
                         // reloads before the indicator ends. A check still running reloads by its change event.
                         if (sync != null && sync.finished && sync.failures.size < checkedAccounts(mailbox)) {
-                            load(mailbox, quiet = true)
-                            firstPageJob?.join()
+                            reloadAfterSync(mailbox)
                         }
                         if (!manual) return@launch
                         state.update { s ->
@@ -319,9 +332,24 @@ class MailListViewModel
                             }
                         }
                     } finally {
-                        if (manual) state.update { it.copy(refreshing = false) }
+                        // A newer check (a "Refresh" after this one was cancelled) keeps its own indicator.
+                        if (manual && generation == syncCount) state.update { it.copy(refreshing = false) }
                     }
                 }
+        }
+
+        /**
+         * Loads the first page of [mailbox] after a finished check and waits for it. A quiet load still running is not
+         * cancelled: it loads once more when done (like [followMailChanges]). A manual load still running is replaced by
+         * a manual one, so its loading bar ends with this reload whatever it finds.
+         */
+        private suspend fun reloadAfterSync(mailbox: Mailbox) {
+            when {
+                firstPageJob?.isActive != true -> load(mailbox, quiet = true)
+                firstPageQuiet -> reloadPending = true
+                else -> load(mailbox, firstPageMessage)
+            }
+            firstPageJob?.join()
         }
 
         /** The checks a sync of [mailbox] runs: one folder, or the Inbox of each account. */
@@ -350,6 +378,13 @@ class MailListViewModel
         /** Shows [mailbox] from its newest mail. */
         fun select(mailbox: Mailbox) {
             if (mailbox == state.value.mailbox && state.value.loaded) return
+            if (mailbox != state.value.mailbox) {
+                // The check of the mailbox shown before (and its refresh indicator) ends with it.
+                syncJob?.cancel()
+                syncJob = null
+                syncMailbox = null
+                state.update { it.copy(refreshing = false) }
+            }
             state.update {
                 it.copy(
                     mailbox = mailbox,
@@ -861,6 +896,8 @@ class MailListViewModel
             quiet: Boolean = false,
         ) {
             firstPageJob?.cancel()
+            firstPageQuiet = quiet
+            firstPageMessage = message
             if (!quiet) {
                 loadJob?.cancel()
                 state.update { it.copy(loading = true, loadingMore = false, loadingOlder = false, olderMessage = null) }
