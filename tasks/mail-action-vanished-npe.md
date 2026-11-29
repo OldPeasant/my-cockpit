@@ -1,13 +1,14 @@
 ---
 title: Mail actions: 500 on moving 2+ messages (Angus VANISHED NPE with QRESYNC)
-status: in_progress
-owner: dell26/agent-1
+status: todo
+owner: 
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,docs/upstream]
 prio: 2
-lease_until: 2026-11-29T15:14:15Z
-releases: 2
+lease_until: 
+releases: 3
 extended: 
+hold: given back 3 times; last: Done: test ScriptedQresyncImapServer (mail/imap test pkg, shared by VanishedSafeImapStoreTests which pass) and MailActionQresyncTests (mail/api: MailActionService with mocked
 ---
 ## Goal
 Bulk Delete/Archive (any move of 2+ messages) in the web often answers HTTP 500 although the server did move
@@ -53,3 +54,4 @@ applied the command. One message works (slot 0 is filled), which is why it shows
 - release by dell26/agent-1: Done: VanishedSafeImapStore/Folder (mail/imap/VanishedSafeImapStore.kt) splits '* VANISHED a:b' into single-UID responses before IMAPFolder.handleResponse; wired into MailSessions.connectImap and ImapIdleConnector. Test VanishedSafeImapStoreTests: plain IMAPStore reproduces the NPE (passes), split unit test passes. Left: (1) the 'safe store moves three' test fails with a 2nd Angus NPE 'cuid is null' at IMAPFolder.copymoveUIDMessages:2247 - Angus returns no COPYUID from the scripted server (tried untagged and tagged OK [COPYUID 7 1:3 11:13]); find out whether the script is wrong (capability/UIDPLUS detection, response format) or Angus needs a guard in MailActionService.move (treat null COPYUID as removed+resync). (2) action-level test via MailActionService, IDLE path check (IDLE opens without QRESYNC on its own store, so no ENABLE; already uses safe store), assume entry, docs/upstream/angus-mail-vanished-npe.md, quality helpers.
 - ASSUMPTION (2026-11-29 15:45+0100 by dell26/agent-1): Fix for the Angus VANISHED NPE: every IMAP store (MailSessions.connectImap, ImapIdleConnector) is a VanishedSafeImapStore whose folders split a multi-UID '* VANISHED' into single-UID responses, highest UID first, before IMAPFolder.handleResponse. Chosen over keeping QRESYNC off on action connections because it covers actions, IDLE and sync in one place and keeps Angus's cache/COPYUID handling. It's a local workaround, not an architecture change, so no ADR; drop it once Angus fixes createMessagesForUIDs (docs/upstream/angus-mail-vanished-npe.md).
 - release by dell26/agent-1: Done: VanishedSafeImapStore/Folder (mail/imap) splits multi-UID '* VANISHED' highest UID first (ascending order left messages unexpunged); used by MailSessions.connectImap and ImapIdleConnector, the only IMAP store factories in mail/. VanishedSafeImapStoreTests all pass: plain IMAPStore reproduces the getMessageNumber NPE, safe store returns COPYUID 11..13 and expunges all 3. Cause of the earlier 'cuid is null': Angus moveUIDMessages sends 'MOVE <seqset>' (not UID MOVE), and the script only answered 'UID MOVE'. Assumption recorded; docs/upstream/angus-mail-vanished-npe.md written. Left: (1) action-level regression test, MailActionService DELETE of 3 ids against the scripted QRESYNC server (reuse its serve() script, add LIST/STATUS as needed) returns ok for all ids; (2) check whether the IDLE path ever gets ENABLE QRESYNC (ImapIdleConnector already uses the safe store, so it's covered either way), and say so in verify; (3) test-writer + code-reviewer, quality.json, verify 1-4, done.
+- release by dell26/agent-1: Done: test ScriptedQresyncImapServer (mail/imap test pkg, shared by VanishedSafeImapStoreTests which pass) and MailActionQresyncTests (mail/api: MailActionService with mocked repos and a real store from pool.withStore, after INBOX was opened with QRESYNC and closed). Left: MailActionQresyncTests fails. All 3 actions return 'The server could not be reached'. Server log: SELECT INBOX, UID FETCH 1,2,3 (UID), then EXAMINE+CLOSE, with no MOVE/STORE in between, so a MessagingException is thrown locally between the fetch and the move. The same steps in a standalone test pass up to getMessagesByUID; the moveUIDMessages step is not checked yet (a gradle -i run hung, don't use -i). Next: catch the cause, e.g. a debug test calling f.moveUIDMessages after getMessagesByUID(longArrayOf(1,2,3)), or set a breakpoint/log in MailActionService.remote. The 'plain store throws NPE' test can't pass until the action reaches MOVE. Then: IDLE verify note, test-writer + code-reviewer, quality.json, verify 1-4, done.
