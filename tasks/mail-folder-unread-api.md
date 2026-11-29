@@ -1,11 +1,11 @@
 ---
 title: Mail API: unread count per folder
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
-lease_until: 2026-11-29T09:32:10Z
+lease_until: 
 ---
 ## Goal
 The mail folder API returns how many unread messages each folder has, so clients can show unread
@@ -37,3 +37,4 @@ counts in the folder sidebar (web task web-mail-unread-counts). Server only, plu
 - Android does not need to change; the new field is additive.
 - ASSUMPTION (2026-11-29 09:50+0100 by dell26/agent-1): unreadCount counts only the local cache (located rows with seen=false, i.e. the synced window), not the whole server mailbox; an IMAP STATUS (UNSEEN) count is a possible later step
 - ASSUMPTION (2026-11-29 09:50+0100 by dell26/agent-1): No new MAIL_FOLDER events were added: MailActionService (read/unread, move, delete, archive, spam, GTD archive) and MailHeaderSyncService (new/changed/removed rows incl. seen flag changes) already publish one per affected folder
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 76s on 5212cdd10; criteria verified 4/4
