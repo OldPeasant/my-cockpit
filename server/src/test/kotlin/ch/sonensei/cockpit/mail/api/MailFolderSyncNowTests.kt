@@ -1,5 +1,9 @@
 package ch.sonensei.cockpit.mail.api
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import ch.sonensei.cockpit.core.web.InvalidRequestException
 import ch.sonensei.cockpit.core.web.NotFoundException
 import ch.sonensei.cockpit.mail.imap.MailConnectionError
@@ -26,6 +30,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -58,10 +63,24 @@ class MailFolderSyncNowTests {
 		every { sync.verifyFolderUnlessSyncedSince(any(), any()) } answers { FolderSyncResult(firstArg(), full = false, 0, 0, 0) }
 	}
 
+	private val logger = LoggerFactory.getLogger(MailFolderSyncNow::class.java) as Logger
+	private val appender = ListAppender<ILoggingEvent>()
+	private val previousLevel: Level? = logger.level
+
+	init {
+		logger.level = Level.DEBUG
+		appender.start()
+		logger.addAppender(appender)
+	}
+
 	@AfterEach
 	fun tearDown() {
 		threads.shutdownNow()
+		logger.detachAppender(appender)
+		logger.level = previousLevel
 	}
+
+	private fun logged(minimum: Level) = appender.list.filter { it.level.isGreaterOrEqual(minimum) }
 
 	private fun syncNow(executor: ExecutorService) = MailFolderSyncNow(sync, folders, accounts, clock, executor, debounce)
 
@@ -74,6 +93,14 @@ class MailFolderSyncNowTests {
 
 		check shouldBe FolderCheck.Finished(stored)
 		check.folder.lastSyncedAt shouldBe now
+		verify(exactly = 1) { sync.verifyFolderUnlessSyncedSince(folder.id, now.minus(debounce)) }
+	}
+
+	@Test
+	fun `a check the sync skipped because of a recent sync answers Finished`() {
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } returns null
+
+		syncNow(DirectExecutor()).check(folder.id, Duration.ofSeconds(1)) shouldBe FolderCheck.Finished(folder)
 		verify(exactly = 1) { sync.verifyFolderUnlessSyncedSince(folder.id, now.minus(debounce)) }
 	}
 
@@ -224,6 +251,81 @@ class MailFolderSyncNowTests {
 	}
 
 	@Test
+	fun `an Error thrown by the sync completes the check and removes it, so a later request starts a new one`() {
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } throws FictitiousError()
+		val executor = ManualExecutor()
+		val syncNow = syncNow(executor)
+
+		syncNow.check(folder.id, Duration.ZERO).shouldBeInstanceOf<FolderCheck.Running>()
+		// The Error is rethrown on the executor thread after the check was completed and removed.
+		shouldThrow<FictitiousError> { executor.runAll() }
+
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } answers { FolderSyncResult(folder.id, full = false, 0, 0, 0) }
+		syncNow.check(folder.id, Duration.ZERO).shouldBeInstanceOf<FolderCheck.Running>()
+		executor.tasks shouldHaveSize 1
+		executor.runAll()
+		verify(exactly = 2) { sync.verifyFolderUnlessSyncedSince(folder.id, any()) }
+	}
+
+	@Test
+	fun `a request waiting on a check that throws an Error gets the wrapped failure instead of hanging`() {
+		val error = FictitiousError()
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } throws error
+		val syncNow = syncNow(threads)
+
+		val thrown = shouldThrow<IllegalStateException> { syncNow.check(folder.id, Duration.ofSeconds(5)) }
+		thrown.cause shouldBeSameInstanceAs error
+	}
+
+	@Test
+	fun `a connection failure is logged once at INFO with its error code, however many requests joined`() {
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } throws
+			MailConnectionException(MailConnectionError.AUTHENTICATION_FAILED, RuntimeException("fictitious server reply"))
+		val executor = ManualExecutor()
+		val syncNow = syncNow(executor)
+		repeat(3) { syncNow.check(folder.id, Duration.ZERO).shouldBeInstanceOf<FolderCheck.Running>() }
+
+		executor.runAll()
+
+		val info = logged(Level.INFO)
+		info shouldHaveSize 1
+		info.single().level shouldBe Level.INFO
+		info.single().formattedMessage shouldBe "Check of mail folder ${folder.id} failed: AUTHENTICATION_FAILED"
+		info.single().throwableProxy shouldBe null
+	}
+
+	@Test
+	fun `a check failing after the request answered Running is still logged`() {
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } throws IllegalArgumentException("fictitious internal detail")
+		val executor = ManualExecutor()
+		val syncNow = syncNow(executor)
+		syncNow.check(folder.id, Duration.ZERO).shouldBeInstanceOf<FolderCheck.Running>()
+		logged(Level.INFO).shouldBeEmpty()
+
+		executor.runAll()
+
+		val warn = logged(Level.INFO).single()
+		warn.level shouldBe Level.WARN
+		warn.formattedMessage shouldBe "Check of mail folder ${folder.id} failed (IllegalArgumentException)"
+		warn.throwableProxy shouldBe null
+		// The detail and stack trace only at DEBUG.
+		appender.list.filter { it.level == Level.DEBUG }.any { it.throwableProxy?.message == "fictitious internal detail" } shouldBe true
+	}
+
+	@Test
+	fun `a folder gone from the server or the cache is logged only at DEBUG`() {
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } throws RemoteFolderNotFoundException("Projects")
+		val syncNow = syncNow(DirectExecutor())
+		shouldThrow<NotFoundException> { syncNow.check(folder.id, Duration.ofSeconds(1)) }
+		every { sync.verifyFolderUnlessSyncedSince(folder.id, any()) } throws NotFoundException("Mail folder not found")
+		shouldThrow<NotFoundException> { syncNow.check(folder.id, Duration.ofSeconds(1)) }
+
+		logged(Level.INFO).shouldBeEmpty()
+		appender.list.map { it.formattedMessage } shouldBe
+			listOf("Mail folder ${folder.id} is gone from the server", "Mail folder ${folder.id} is gone")
+	}
+
+	@Test
 	fun `checking all inboxes reports a failing account and still finishes the others`() {
 		val ok = account("Ann")
 		val failing = account("Bob")
@@ -308,6 +410,8 @@ class MailFolderSyncNowTests {
 		every { folders.findById(inbox.id) } returns Optional.of(inbox)
 		return inbox
 	}
+
+	private class FictitiousError : Error("fictitious")
 
 	/** Runs every task on the calling thread right away. */
 	private class DirectExecutor : AbstractExecutorService() {
