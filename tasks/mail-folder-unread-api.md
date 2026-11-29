@@ -27,8 +27,9 @@ counts in the folder sidebar (web task web-mail-unread-counts). Server only, plu
       (`web/src/app/api/generated/`) is regenerated with `npm run api:gen`; web still compiles and
       `cd web && npm run check` passes.
   - verified (2026-11-29 10:01+0100 by dell26/agent-1): cd server && ./gradlew updateOpenApi -> api/openapi.yaml +unreadCount (required); cd web && npm run api:gen -> mail-folder-response.ts regenerated; web fixtures updated; cd web && npm run check -> exit 0, 202 files / 5115 tests passed
-- [ ] Tests cover the count (unread/read mix, empty folder, several folders and accounts) and its change
+- [x] Tests cover the count (unread/read mix, empty folder, several folders and accounts) and its change
       after a read/unread action; `cd server && ./gradlew check` passes.
+  - verified (2026-11-29 10:03+0100 by dell26/agent-1): MailFolderUnreadCountWebTests (unread/read mix, empty, non-selectable, several folders, two accounts, seen flip, single query) via ./gradlew test --tests '*MailFolderUnreadCount*' -> 7 passed; GreenMail READ/UNREAD action test via integrationTest -> 5 passed; cd server && ./gradlew check -> 5350 tests, 0 failed, lint clean
 
 ## Notes
 - The count reflects the local cache, not the whole server mailbox: messages older than the synced window
