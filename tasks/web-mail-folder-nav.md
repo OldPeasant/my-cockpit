@@ -1,11 +1,11 @@
 ---
 title: Mail sidebar: collapsible accounts and sticky folder pane
-status: todo
-owner: 
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 
+lease_until: 2026-11-29T09:50:27Z
 releases: 1
 extended: 
 ---
