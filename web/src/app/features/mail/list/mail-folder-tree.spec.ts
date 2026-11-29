@@ -289,6 +289,84 @@ describe('MailFolderTree', () => {
       fixture.detectChanges();
       expect(expanded()[0]).toBe('true');
     });
+
+    it('navigates to the Inbox of an account opened from the unified Inbox', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show(null);
+      click(0);
+      expect(expanded()).toEqual(['true', 'false']);
+      expect(lists().map((ul) => ul.hidden)).toEqual([false, true]);
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/mail/folders', 'in']);
+    });
+
+    it('switches between closed accounts, one open at a time, each showing its Inbox', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show(null);
+      click(1);
+      click(0);
+      expect(expanded()).toEqual(['true', 'false']);
+      expect(navigate.mock.calls).toEqual([[['/mail/folders', 'h-in']], [['/mail/folders', 'in']]]);
+    });
+
+    it('reopens the collapsed account of the shown folder without leaving the folder', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show('gt');
+      click(1); // the navigation is mocked: the shown folder stays Trash of the first account
+      navigate.mockClear();
+      click(0);
+      expect(expanded()).toEqual(['true', 'false']);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens an account without an Inbox role folder but navigates nowhere', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      show(null, [folder('a', 'Archive', { role: 'ARCHIVE' }), folder('x', 'Other')]);
+      click(0);
+      expect(expanded()).toEqual(['true', 'false']);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('never opens an account without an id', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      store.trees.set([
+        {
+          account: { emailAddress: 'new@example.test' } as MailAccountResponse,
+          folders: folderTree([folder('n-in', 'INBOX', { role: 'INBOX', accountId: undefined })]),
+        },
+      ] as AccountTree[]);
+      fixture.detectChanges();
+      click(0);
+      expect(expanded()).toEqual(['false']);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('keeps the account a folder is created in open when the folders reload', async () => {
+      show('h-in');
+      el().querySelectorAll<HTMLButtonElement>('button.add')[1].click();
+      mail.createFolder.mockResolvedValue(folder('h-new', 'Receipts', { accountId: 'acc-2' }));
+      await nameData().save('Receipts');
+      fixture.detectChanges();
+      expect(expanded()).toEqual(['false', 'true']);
+    });
+
+    it('follows the shown folder to another account that changes together with a reload', () => {
+      show('gt');
+      // A search result opens a folder of the other account while the folders reload.
+      fixture.componentRef.setInput('current', 'h-in');
+      store.trees.update((trees) => [...trees!]);
+      fixture.detectChanges();
+      expect(expanded()).toEqual(['false', 'true']);
+    });
+
+    it('keeps "All inboxes" at the top, before every account', () => {
+      show('h-in');
+      const nav = el();
+      const unified = nav.querySelector('a.unified')!;
+      const first = nav.querySelector('section.account')!;
+      expect(
+        unified.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
   });
 
   it('shows the load error as an alert', () => {

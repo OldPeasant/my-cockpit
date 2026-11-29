@@ -1572,6 +1572,81 @@ describe('MailListPage', () => {
           }
         });
 
+        describe('when the shown folder or search changes', () => {
+          /** Loads the page and scrolls the list down, as the user would. */
+          async function scrolledDown(folderId: string | null, q?: string) {
+            // A search answers in the test itself; a folder list gets the default first page.
+            await create(folderId, q ? { queryParams: { q }, firstPage: 'pending' } : {});
+            fixture.detectChanges();
+            await fixture.whenStable();
+            document.body.scrollTop = 420;
+            document.body.dispatchEvent(new Event('scroll'));
+          }
+          async function route(folderId: string | null, q?: string) {
+            params.next(convertToParamMap(folderId ? { folderId } : {}));
+            query.next(convertToParamMap(q ? { q } : {}));
+            await flush();
+            fixture.detectChanges();
+          }
+
+          it('scrolls the list back to its top when another folder is shown', async () => {
+            await scrolledDown('inbox-1');
+            await route('proj-1');
+            expect(mail.lists.at(-1)?.scope).toEqual({ folderId: 'proj-1', threaded: false });
+            expect(document.body.scrollTop).toBe(0);
+          });
+
+          it("does not scroll the old folder's cursor row back into view on a folder switch", async () => {
+            await scrolledDown('inbox-1');
+            press('j');
+            press('j');
+            expect(rows()[2].getAttribute('aria-current')).toBe('true');
+            scrollIntoView.mockClear();
+            document.body.scrollTop = 420;
+            await route('proj-1');
+            expect(document.body.scrollTop).toBe(0);
+            expect(scrollIntoView).not.toHaveBeenCalled();
+            // The position the page keeps for leaving is the top too.
+            mail.lists.at(-1)!.resolve({ items: [summary('p')], nextCursor: null });
+            await flush();
+            fixture.detectChanges();
+            expect(leave()?.scrollTop).toBe(0);
+          });
+
+          it('scrolls to the top also between the unified Inbox and a folder', async () => {
+            await scrolledDown(null);
+            await route('inbox-1');
+            expect(document.body.scrollTop).toBe(0);
+            document.body.scrollTop = 300;
+            await route(null);
+            expect(document.body.scrollTop).toBe(0);
+          });
+
+          it('scrolls to the top when a folder search result opens another folder', async () => {
+            await scrolledDown('inbox-1', 'report');
+            mail.searches[0].resolve({ items: [], hasMore: false, failedAccountIds: [] });
+            await flush();
+            expect(document.body.scrollTop).toBe(420);
+            await route('proj-1');
+            expect(mail.lists.at(-1)?.scope).toEqual({ folderId: 'proj-1', threaded: false });
+            expect(document.body.scrollTop).toBe(0);
+          });
+
+          it('keeps the scroll when only the search changes in the same folder', async () => {
+            await scrolledDown('inbox-1');
+            await route('inbox-1', 'report');
+            expect(mail.searches.at(-1)).toMatchObject({ query: 'report', folderId: 'inbox-1' });
+            expect(document.body.scrollTop).toBe(420);
+          });
+
+          it('keeps the scroll when the router repeats the shown folder', async () => {
+            await scrolledDown('inbox-1');
+            await route('inbox-1');
+            expect(mail.lists).toHaveLength(1);
+            expect(document.body.scrollTop).toBe(420);
+          });
+        });
+
         it('does not scroll a list that was loaded anew', async () => {
           document.body.scrollTop = 0;
           await create('proj-1', { before: savedInbox({ scrollTop: 250 }) });
