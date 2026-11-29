@@ -28,3 +28,4 @@ account does not navigate, because the dropdown closes on every navigation. Andr
       that tapping an account header does not navigate;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
 - ASSUMPTION (2026-11-29 11:15+0100 by dell26/agent-1): Mailbox picker: 'last opened account' = the last account the user opened or that was auto-opened for a shown folder; if the user collapsed it, it still reopens next time All inboxes is shown. Remembered per screen via rememberSaveable (not persisted across app restarts).
+- ASSUMPTION (2026-11-29 11:15+0100 by dell26/agent-1): Account header semantics: Role.Button + heading + stateDescription Expanded/Collapsed (new strings mail_account_expanded/collapsed in strings_mail_folders.xml, en+de, outside touches) + expand/collapse actions; existing mail tests that open folders from All inboxes now tap the account header first.
