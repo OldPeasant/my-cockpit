@@ -59,7 +59,8 @@ data class CaptureContextResponse(
 		"What a capture of the text creates. Only the title line (the first non-blank line) is parsed; " +
 			"the rest of the text is kept as it is. Syntax (a token starts the line or follows whitespace): `#project` an " +
 			"existing project by title (case-insensitive, `-`/`_` for spaces), `@context` an existing context, " +
-			"`!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `^waiting` the WAITING list (`^name`: waiting for name). " +
+			"`!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `^waiting` the WAITING list (`^name`: waiting for name), `>next` the NEXT list " +
+			"(case-insensitive; with both `^` and `>next` the first one wins). " +
 			"Recognized tokens are removed from the title; unknown ones stay as text. A title line of only recognized " +
 			"tokens makes the next non-blank line the (unparsed) title.",
 )
@@ -68,7 +69,7 @@ data class CapturePreviewResponse(
 	val title: String,
 	@get:Schema(description = "The rest of the text, put in front of the notes")
 	val extraNotes: String?,
-	@get:Schema(description = "INBOX, or WAITING with a `^` token", requiredMode = RequiredMode.REQUIRED)
+	@get:Schema(description = "INBOX, WAITING with a `^` token or NEXT with a `>next` token", requiredMode = RequiredMode.REQUIRED)
 	val list: TaskList,
 	val project: CaptureProjectResponse?,
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val contexts: List<CaptureContextResponse>,

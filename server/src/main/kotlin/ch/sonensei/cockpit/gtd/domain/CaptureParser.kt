@@ -19,7 +19,8 @@ data class CaptureContext(
 /**
  * The result of [CaptureParser.parse]: what a capture creates. [title] is the first non-blank line of the text without
  * the recognized tokens, [extraNotes] the rest of the text as it is (`null` when there is none). [list] is
- * [TaskList.WAITING] when the title line has a `^` token, else [TaskList.INBOX].
+ * [TaskList.WAITING] when the title line has a `^` token, [TaskList.NEXT] when it has a `>next` token (the first list
+ * token wins), else [TaskList.INBOX].
  */
 data class ParsedCapture(
 	val title: String,
@@ -40,10 +41,11 @@ data class ParsedCapture(
  * - `@context`: an existing context by name (with or without its leading `@`), case-insensitive.
  * - `!today`, `!tomorrow`, `!YYYY-MM-DD`: the due date.
  * - `^waiting`: the task goes to the WAITING list; `^name` also sets "waiting for" to `name`.
+ * - `>next` (case-insensitive): the task goes straight to the NEXT list. `>` followed by anything else is text.
  *
  * Recognized tokens are removed from the title; tokens that name nothing known (an unknown project or context, an
- * invalid date) stay as text. The first `#`, `!` and `^` token that is recognized wins (later ones stay as text);
- * contexts accumulate. Text inside words (`a#b`, `me@example.com`, URLs with `#anchor`) is never a token. When the
+ * invalid date) stay as text. The first `#`, `!` and list token (`^` or `>next`) that is recognized wins (later ones
+ * stay as text); contexts accumulate. Text inside words (`a#b`, `me@example.com`, URLs with `#anchor`) is never a token. When the
  * title line consists of recognized tokens only, the next non-blank line (not parsed) is the title.
  */
 object CaptureParser {
@@ -51,10 +53,11 @@ object CaptureParser {
 	const val MAX_TITLE_LENGTH = TaskService.MAX_TITLE_LENGTH
 
 	/** A token (sigil in group 2, rest in group 3) with the whitespace before it (group 1). */
-	private val TOKEN = Regex("""(^|\s)([#@!^])(\S+)""")
+	private val TOKEN = Regex("""(^|\s)([#@!^>])(\S+)""")
 	private val SPACES = Regex("""[ \t]+""")
 	private const val TRAILING_PUNCTUATION = ".,;:!?)"
 	private const val WAITING_KEYWORD = "waiting"
+	private const val NEXT_KEYWORD = "next"
 
 	/**
 	 * Parses [text]. [projects] are the projects `#` may name, in order of preference (the first match wins);
@@ -68,7 +71,7 @@ object CaptureParser {
 	): ParsedCapture {
 		var project: CaptureProject? = null
 		var dueDate: LocalDate? = null
-		var waiting = false
+		var list = TaskList.INBOX
 		var waitingFor: String? = null
 		val foundContexts = linkedMapOf<UUID, CaptureContext>()
 
@@ -84,10 +87,13 @@ object CaptureParser {
 							"#" -> project == null && findProject(value, projects)?.also { project = it } != null
 							"@" -> findContext(value, contexts)?.also { foundContexts.putIfAbsent(it.id, it) } != null
 							"!" -> dueDate == null && parseDue(value, today)?.also { dueDate = it } != null
+							">" ->
+								(list == TaskList.INBOX && value.equals(NEXT_KEYWORD, ignoreCase = true))
+									.also { if (it) list = TaskList.NEXT }
 							else -> {
-								val first = !waiting
+								val first = list == TaskList.INBOX
 								if (first) {
-									waiting = true
+									list = TaskList.WAITING
 									if (!value.equals(WAITING_KEYWORD, ignoreCase = true)) waitingFor = value
 								}
 								first
@@ -113,7 +119,7 @@ object CaptureParser {
 		return ParsedCapture(
 			title = cut,
 			extraNotes = extraNotes,
-			list = if (waiting) TaskList.WAITING else TaskList.INBOX,
+			list = list,
 			project = project,
 			contexts = foundContexts.values.toList(),
 			dueDate = dueDate,

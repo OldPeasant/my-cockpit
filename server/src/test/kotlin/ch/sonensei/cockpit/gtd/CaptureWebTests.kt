@@ -323,6 +323,31 @@ class CaptureWebTests(
 	}
 
 	@Test
+	fun `next creates the task in next actions, idempotently, and preview shows it`() {
+		preview("Call the plumber >next").let {
+			it.get("list").asString() shouldBe "NEXT"
+			it.get("title").asString() shouldBe "Call the plumber"
+		}
+		taskCount() shouldBe 0
+
+		val id = UuidV7.generate()
+		capture("""{"id":"$id","text":"Call the plumber >Next"}""")
+			.andExpect {
+				status { isCreated() }
+				jsonPath("$.list") { value("NEXT") }
+				jsonPath("$.title") { value("Call the plumber") }
+				jsonPath("$.waitingForText") { doesNotExist() }
+			}
+		capture("""{"id":"$id","text":"Call the plumber"}""")
+			.andExpect {
+				status { isOk() }
+				jsonPath("$.list") { value("NEXT") }
+			}
+		taskCount() shouldBe 1
+		jdbc.queryForObject("select list from task where id = ?", String::class.java, id) shouldBe "NEXT"
+	}
+
+	@Test
 	fun `completed and deleted projects are not matched, active ones are preferred`() {
 		projects.save(Project("Garden", ProjectStatus.DROPPED))
 		val deleted = projects.save(Project("Garden"))

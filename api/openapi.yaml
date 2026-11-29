@@ -2099,10 +2099,10 @@ paths:
       - Calendars
   /api/v1/capture:
     post:
-      description: "Creates a task in the INBOX (WAITING with a `^` token) from `text`,\
-        \ applying the capture syntax unless `parse` is false, and links `fileIds`\
-        \ to it. With a client-generated `id` (UUIDv7) the capture is idempotent:\
-        \ repeating it returns the existing task (200) unchanged."
+      description: "Creates a task in the INBOX (WAITING with a `^` token, NEXT with\
+        \ `>next`) from `text`, applying the capture syntax unless `parse` is false,\
+        \ and links `fileIds` to it. With a client-generated `id` (UUIDv7) the capture\
+        \ is idempotent: repeating it returns the existing task (200) unchanged."
       operationId: capture
       requestBody:
         content:
@@ -10023,7 +10023,8 @@ components:
         \ (a token starts the line or follows whitespace): `#project` an existing\
         \ project by title (case-insensitive, `-`/`_` for spaces), `@context` an existing\
         \ context, `!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `^waiting`\
-        \ the WAITING list (`^name`: waiting for name). Recognized tokens are removed\
+        \ the WAITING list (`^name`: waiting for name), `>next` the NEXT list (case-insensitive;\
+        \ with both `^` and `>next` the first one wins). Recognized tokens are removed\
         \ from the title; unknown ones stay as text. A title line of only recognized\
         \ tokens makes the next non-blank line the (unparsed) title."
       properties:
@@ -10040,7 +10041,7 @@ components:
           description: "The rest of the text, put in front of the notes"
         list:
           type: string
-          description: "INBOX, or WAITING with a `^` token"
+          description: "INBOX, WAITING with a `^` token or NEXT with a `>next` token"
           enum:
           - INBOX
           - NEXT

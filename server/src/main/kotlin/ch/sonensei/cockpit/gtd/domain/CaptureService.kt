@@ -43,7 +43,7 @@ class CaptureService(
 	fun preview(text: String): ParsedCapture = parse(text)
 
 	/**
-	 * Creates the captured task (INBOX, or WAITING with `^`). The rest of a multi-line text goes in front of the notes.
+	 * Creates the captured task (INBOX, WAITING with `^` or NEXT with `>next`). The rest of a multi-line text goes in front of the notes.
 	 * A repeated [CaptureCommand.id] returns the existing task unchanged, without linking files again.
 	 *
 	 * @throws InvalidRequestException (400) for a text without a title, an unknown file or invalid task fields

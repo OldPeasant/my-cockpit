@@ -31,7 +31,7 @@ class CaptureController(
 		operationId = "capture",
 		summary = "Capture a task",
 		description =
-			"Creates a task in the INBOX (WAITING with a `^` token) from `text`, applying the capture syntax unless " +
+			"Creates a task in the INBOX (WAITING with a `^` token, NEXT with `>next`) from `text`, applying the capture syntax unless " +
 				"`parse` is false, and links `fileIds` to it. With a client-generated `id` (UUIDv7) the capture is " +
 				"idempotent: repeating it returns the existing task (200) unchanged.",
 	)

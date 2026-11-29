@@ -191,4 +191,52 @@ class CaptureParserTests {
 			it.extraNotes shouldBe "  bulbs"
 		}
 	}
+
+	@Test
+	fun `next puts the task on the next list, case-insensitive`() {
+		parse(">next Call the plumber").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call the plumber"
+			it.waitingFor shouldBe null
+		}
+		parse("Call the plumber >NEXT").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call the plumber"
+		}
+		parse("Call the plumber >Next.").title shouldBe "Call the plumber."
+	}
+
+	@Test
+	fun `a greater-than sign followed by anything else stays text`() {
+		listOf("a > b", "a->b", "a -> b", "go >> on", "plan >nextweek", "x>next", "a >next-thing").forEach {
+			parse(it) shouldBe ParsedCapture(it)
+		}
+	}
+
+	@Test
+	fun `with waiting and next the first list token wins`() {
+		parse("Quote ^Anna >next").let {
+			it.list shouldBe TaskList.WAITING
+			it.waitingFor shouldBe "Anna"
+			it.title shouldBe "Quote >next"
+		}
+		parse("Quote >next ^Anna >next").let {
+			it.list shouldBe TaskList.NEXT
+			it.waitingFor shouldBe null
+			it.title shouldBe "Quote ^Anna >next"
+		}
+	}
+
+	@Test
+	fun `next on later lines is not parsed, a title line of only tokens takes the next line`() {
+		parse("Read article\n>next").let {
+			it.list shouldBe TaskList.INBOX
+			it.extraNotes shouldBe ">next"
+		}
+		parse(">next #garden\nPlant tulips >next").let {
+			it.list shouldBe TaskList.NEXT
+			it.project shouldBe garden
+			it.title shouldBe "Plant tulips >next"
+		}
+	}
 }
