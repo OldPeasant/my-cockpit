@@ -1,11 +1,11 @@
 ---
 title: Capture syntax >next: straight to Next Actions (server)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/gtd,server/src/test/kotlin/ch/sonensei/cockpit/gtd,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
-lease_until: 2026-11-29T08:26:38Z
+lease_until: 
 ---
 ## Goal
 Quick capture gets a `>next` token that sends the captured task straight to Next Actions instead of the Inbox, for an action
@@ -26,3 +26,4 @@ Android offline parser follow in `web-capture-next-token` and `and-capture-next-
 - [x] Unit tests in `CaptureParserTests` for the cases above plus a controller/service test for create and preview;
       `cd server && ./gradlew check` and `sh scripts/check.sh` pass
   - verified (2026-11-29 09:09+0100 by dell26/agent-1): CaptureParserTests has the >next cases, CaptureWebTests covers create (idempotent by id) and preview; cd server && ./gradlew check -> BUILD SUCCESSFUL; sh scripts/check.sh -> all checks passed (tfp, server, web 5023 tests, android)
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 109s on 2dfc74cfe; criteria verified 3/3
