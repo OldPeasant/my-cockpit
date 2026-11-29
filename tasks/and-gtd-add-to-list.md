@@ -27,3 +27,4 @@ Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updat
       and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The create form opens as a full-screen dialog above the list (gtd/task/TaskCreate.kt) rather than a new nav route, because CockpitShell is outside the task's touches; it reuses TaskDetailContent's EditForm and TaskDetailViewModel.
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): Waiting For on create takes only the waiting-for text (no contact picker; the edit form has none either). The Tickler chip is hidden in create mode because POST /api/v1/tasks has no ticklerDate; the Inbox chip stays (list can be changed).
+- ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The list FAB sits stacked above the shell capture FAB (bottom end, +72dp) and the list content gets LocalFabClearance + 72dp so neither hides the last row or snackbar.
