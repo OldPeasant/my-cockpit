@@ -16471,6 +16471,118 @@
         <source> → Next action &amp; archive </source>
         <target state="translated">→ Nächste Aktion &amp; archivieren</target>
       </trans-unit>
+      <trans-unit id="gtd.add.next" datatype="html">
+        <source>+ Next action</source>
+        <target state="translated">+ Nächste Aktion</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.nextName" datatype="html">
+        <source>Add a next action</source>
+        <target state="translated">Nächste Aktion hinzufügen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.waiting" datatype="html">
+        <source>+ Waiting for</source>
+        <target state="translated">+ Warten auf</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.waitingName" datatype="html">
+        <source>Add a task you are waiting for</source>
+        <target state="translated">Aufgabe hinzufügen, auf die du wartest</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.scheduled" datatype="html">
+        <source>+ Scheduled</source>
+        <target state="translated">+ Geplant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.scheduledName" datatype="html">
+        <source>Add a scheduled task</source>
+        <target state="translated">Geplante Aufgabe hinzufügen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.someday" datatype="html">
+        <source>+ Someday</source>
+        <target state="translated">+ Irgendwann</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.somedayName" datatype="html">
+        <source>Add a someday/maybe task</source>
+        <target state="translated">Aufgabe für Irgendwann/Vielleicht hinzufügen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.shortcutsTitle" datatype="html">
+        <source>Task lists</source>
+        <target state="translated">Aufgabenlisten</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.shortcut" datatype="html">
+        <source>Add a task to this list</source>
+        <target state="translated">Aufgabe zu dieser Liste hinzufügen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.add.hidden" datatype="html">
+        <source>Added, hidden by the filter.</source>
+        <target state="translated">Hinzugefügt, durch den Filter ausgeblendet.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-create-dialog.ts</context>
+          <context context-type="linenumber">119,121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="taskDetail.newTask" datatype="html">
+        <source>New task</source>
+        <target state="translated">Neue Aufgabe</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="taskDetail.cancelCreate" datatype="html">
+        <source> Cancel </source>
+        <target state="translated">Abbrechen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
+          <context context-type="linenumber">473,475</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="taskDetail.add" datatype="html">
+        <source>Add task</source>
+        <target state="translated">Aufgabe hinzufügen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
+          <context context-type="linenumber">487,488</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>
