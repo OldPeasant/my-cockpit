@@ -107,7 +107,7 @@ test.describe('Phase 5 demo', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     const tree = accountTree(page);
     for (const folder of ['Inbox', 'Archive', 'Drafts', 'Sent', 'Trash', 'Spam', 'Projects']) {
-      await expect(tree.getByRole('link', { name: folder, exact: true }), folder).toBeVisible();
+      await expect(tree.getByRole('link', { name: unreadName(folder) }), folder).toBeVisible();
     }
     // The unified inbox lists the messages: the first sync runs right after adding the account.
     // The account stays open there.
