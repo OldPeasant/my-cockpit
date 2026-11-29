@@ -56,6 +56,19 @@ class MailboxPickerUnreadTest {
 
     private fun badge(tag: String) = composeRule.onNodeWithTag(tag, useUnmergedTree = true)
 
+    /**
+     * The top-bar badge is shown without a description of its own: the button already announces the count, so
+     * TalkBack reads it once.
+     */
+    private fun assertShownBadge(description: String) {
+        badge(MailListTags.UNREAD_SHOWN)
+            .assertExists()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        composeRule
+            .onNodeWithTag(MailListTags.MAILBOX)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Choose mailbox: $description")))
+    }
+
     private fun fontWeightOf(text: String): FontWeight? {
         val node = composeRule.onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
@@ -97,10 +110,7 @@ class MailboxPickerUnreadTest {
     fun `the top-bar button shows the count of the shown folder`() {
         show(MailListUiState(accounts = accounts, mailbox = Mailbox.Folder(work.id, workInbox.id), loaded = true))
 
-        badge(MailListTags.UNREAD_SHOWN).assertContentDescriptionEquals("Inbox, 3 unread")
-        composeRule
-            .onNodeWithTag(MailListTags.MAILBOX)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Choose mailbox: Inbox, 3 unread")))
+        assertShownBadge("Inbox, 3 unread")
     }
 
     @Test
@@ -108,7 +118,7 @@ class MailboxPickerUnreadTest {
         val more = accounts.map { a -> if (a.account == home) a.copy(folders = listOf(homeInbox.copy(unreadCount = 2))) else a }
         show(MailListUiState(accounts = more, loaded = true))
 
-        badge(MailListTags.UNREAD_SHOWN).assertContentDescriptionEquals("All inboxes, 5 unread")
+        assertShownBadge("All inboxes, 5 unread")
     }
 
     @Test
@@ -140,12 +150,12 @@ class MailboxPickerUnreadTest {
             MailListUiState(accounts = accounts, mailbox = Mailbox.Folder(work.id, workInbox.id), loaded = true),
         )
         composeRule.setContent { CockpitTheme { MailListContent(state, MailListCallbacks()) } }
-        badge(MailListTags.UNREAD_SHOWN).assertContentDescriptionEquals("Inbox, 3 unread")
+        assertShownBadge("Inbox, 3 unread")
 
         val oneLeft = accounts.map { a -> a.copy(folders = a.folders.map { if (it.id == workInbox.id) it.copy(unreadCount = 1) else it }) }
         state = state.copy(accounts = oneLeft)
         composeRule.waitForIdle()
-        badge(MailListTags.UNREAD_SHOWN).assertContentDescriptionEquals("Inbox, 1 unread")
+        assertShownBadge("Inbox, 1 unread")
 
         state = state.copy(accounts = accounts.map { a -> a.copy(folders = a.folders.map { it.copy(unreadCount = 0) }) })
         composeRule.waitForIdle()

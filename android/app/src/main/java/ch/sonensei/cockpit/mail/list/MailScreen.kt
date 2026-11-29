@@ -921,7 +921,7 @@ private fun MailboxPicker(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            UnreadBadge(shownUnread, titleDescription, MailListTags.UNREAD_SHOWN, Modifier.padding(start = 6.dp))
+            UnreadBadge(shownUnread, null, MailListTags.UNREAD_SHOWN, Modifier.padding(start = 6.dp))
             Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -1202,12 +1202,13 @@ private fun UnreadLabel(
 
 /**
  * A compact pill with [count] ("999+" above 999), hidden at 0. Its colors are the theme's primary container pair, so
- * it stays readable in light and dark theme; TalkBack reads [description] ("Inbox, 3 unread").
+ * it stays readable in light and dark theme; TalkBack reads [description] ("Inbox, 3 unread"),
+ * or nothing when it is null because the enclosing control already announces the count.
  */
 @Composable
 private fun UnreadBadge(
     count: Int,
-    description: String,
+    description: String?,
     tag: String,
     modifier: Modifier = Modifier,
 ) {
@@ -1221,7 +1222,7 @@ private fun UnreadBadge(
         modifier =
             modifier
                 .clearAndSetSemantics {
-                    contentDescription = description
+                    if (description != null) contentDescription = description
                     testTag = tag
                 }.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
                 .padding(horizontal = 6.dp, vertical = 1.dp),
