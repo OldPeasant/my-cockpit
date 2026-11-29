@@ -24,9 +24,10 @@ same display rules as the web (web-mail-unread-counts). Android only.
 - [x] The picker button in the top bar shows the unread count of the shown mailbox (the folder, or the
       "All inboxes" sum) next to its title.
   - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailboxPickerUnreadTest top-bar button tests (UNREAD_SHOWN badge, folder count and All inboxes sum, description read once) -> pass
-- [ ] Counts update without leaving the screen: after read/unread, archive, delete, move or spam actions,
+- [x] Counts update without leaving the screen: after read/unread, archive, delete, move or spam actions,
       and when mail change events arrive (`FollowMailChanges`), the folders are reloaded and the badges
       show the new counts; bursts of events cause one reload.
+  - verified (2026-11-29 11:55+0100 by dell26/agent-1): MailUnreadReloadTest (folders reloaded after swipe archive/delete, selection read/move/spam, undo, markSeen/marked/removed from read view, and on change events; burst of 10 events -> one reload; refused action -> no reload) via ./gradlew testDebugUnitTest -> 10/10 pass
 - [ ] Badges have content descriptions (e.g. "Inbox, 3 unread") and are readable in light and dark theme.
 - [ ] Unit/Compose tests cover DTO parsing (with and without `unreadCount`), badge rules, the account and
       "All inboxes" sums, and the reload on change events;
