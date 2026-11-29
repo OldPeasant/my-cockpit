@@ -195,6 +195,36 @@ describe('Shell', () => {
     expect(button.getAttribute('aria-label')).toBeNull();
   });
 
+  it('renders exactly one icon, before the label, sized by the 24-unit viewBox like the old one', async () => {
+    await setup();
+    const button = root.querySelector<HTMLButtonElement>('button.capture')!;
+    const icons = button.querySelectorAll('svg');
+    expect(icons).toHaveLength(1);
+    const icon = icons[0];
+    expect(icon.getAttribute('viewBox')).toBe('0 0 24 24');
+    // No inline fill/size: color and size keep coming from the button styles (light and dark theme).
+    expect(icon.getAttribute('fill')).toBeNull();
+    expect(icon.getAttribute('width')).toBeNull();
+    expect(icon.getAttribute('height')).toBeNull();
+    expect(icon.querySelectorAll('path')).toHaveLength(1);
+    const label = Array.from(button.querySelectorAll('span')).find(
+      (span) => span.children.length === 0 && span.textContent?.trim() === 'Capture',
+    );
+    expect(label).toBeDefined();
+    expect(icon.compareDocumentPosition(label!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps the Capture text, and so the accessible name, in the compact layout', async () => {
+    await setup(true);
+    const button = root.querySelector<HTMLButtonElement>('button.capture')!;
+    const icon = button.querySelector('svg')!;
+    expect(icon.getAttribute('data-icon')).toBe('move_to_inbox');
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(button.textContent).toContain('Capture');
+    button.click();
+    expect(capture.open).toHaveBeenCalledTimes(1);
+  });
+
   it('opens capture with Q, Ctrl+Shift+Space and the Capture button', async () => {
     await setup();
     const q = keydown({ key: 'q' });

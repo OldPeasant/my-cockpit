@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { ThemeMode, ThemeService } from './theme.service';
 
 /**
- * Opens the quick capture dialog (SPEC.md §4.5). The shell calls it from the '+' button and the
+ * Opens the quick capture dialog (SPEC.md §4.5). The shell calls it from the Capture button and the
  * capture hotkeys; `features/capture/capture.providers.ts` provides the implementation.
  */
 export interface CaptureDialog {
