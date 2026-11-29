@@ -168,10 +168,16 @@ export function folderUnread(folder: MailFolderResponse): number {
 
 /** The unread count of an account's Inbox (by role, else by the reserved name INBOX); 0 without one. */
 export function inboxUnreadOf(tree: AccountTree): number {
+  const inbox = inboxOf(tree);
+  return inbox ? folderUnread(inbox) : 0;
+}
+
+/** An account's Inbox (by role, else by the reserved name INBOX); null without one. */
+export function inboxOf(tree: AccountTree): MailFolderResponse | null {
   const inbox =
     tree.folders.find((node) => node.folder.role === 'INBOX') ??
     tree.folders.find((node) => node.folder.path.toUpperCase() === 'INBOX');
-  return inbox ? folderUnread(inbox.folder) : 0;
+  return inbox?.folder ?? null;
 }
 
 /** A badge's text: empty at 0 (hidden), "999+" above 999. */

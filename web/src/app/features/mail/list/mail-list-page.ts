@@ -22,6 +22,7 @@ import { MailAddressResponse } from '../../../api/generated';
 import { folderLabel, MailFolderTree } from './mail-folder-tree';
 import { MailFoldersStore } from './mail-folders-store';
 import { MailListSession } from './mail-list-session';
+import { MailListSync } from './mail-list-sync';
 import { MailListStore, NextActionOutcome, NextActionsPartlyFailedError } from './mail-list-store';
 import { MailMoveDialog, MailMoveDialogData } from './mail-move-dialog';
 import {
@@ -54,14 +55,20 @@ export const THREADED_KEY = 'cockpit.mail.threaded';
   selector: 'app-mail-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, MailFolderTree, MatButtonModule, RouterLink],
-  providers: [MailListStore, MailFoldersStore],
+  providers: [MailListStore, MailFoldersStore, MailListSync],
   templateUrl: './mail-list-page.html',
-  styleUrls: ['./mail-list-page.scss', './mail-list-side.scss', './mail-list-search.scss'],
+  styleUrls: [
+    './mail-list-page.scss',
+    './mail-list-side.scss',
+    './mail-list-search.scss',
+    './mail-list-refresh.scss',
+  ],
   host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export default class MailListPage {
   protected readonly store = inject(MailListStore);
   protected readonly folders = inject(MailFoldersStore);
+  protected readonly sync = inject(MailListSync);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly notifications = inject(NotificationService);
@@ -164,6 +171,9 @@ export default class MailListPage {
       observer.observe(sentinel);
       onCleanup(() => observer.disconnect());
     });
+
+    // A stale folder (or set of Inboxes) is checked against the mail server once when opened.
+    effect(() => this.sync.checkIfStale(this.folderId(), this.search() !== null));
 
     // Keeps the keyboard cursor in view.
     effect(() => {
@@ -306,6 +316,11 @@ export default class MailListPage {
   protected clearSearch(): void {
     if (!this.search()) return;
     this.showSearch(null);
+  }
+
+  /** Refresh: checks the shown folder (or every Inbox) against the mail server, then reloads. */
+  protected refresh(): void {
+    void this.sync.refresh(this.folderId());
   }
 
   protected act(action: MailAction): void {

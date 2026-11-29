@@ -14,10 +14,13 @@ import {
   MailActionRequest,
   MailActionResultResponse,
   MailFolderResponse,
+  MailInboxSyncFailure,
   MailMessageSummaryResponse,
   mailToTasks,
   MailToTaskResultResponse,
   searchMail,
+  syncMailFolder,
+  syncMailInboxes,
   updateMailFolder,
 } from '../../../api/generated';
 import { SILENT_ERRORS } from '../../../core/http';
@@ -34,6 +37,16 @@ export const MAIL_MAX_TO_TASK_IDS = 100;
 export const MAIL_MAX_ACTION_IDS = 1000;
 
 export type MailAction = MailActionRequest['action'];
+
+/**
+ * The outcome of checking cached folders against the mail server. `done` is false when a check
+ * continues in the background (HTTP 202): its change event reloads the list when it ends.
+ * `failures` lists the accounts whose Inbox could not be checked ("All inboxes" only).
+ */
+export interface MailSyncResult {
+  done: boolean;
+  failures: MailInboxSyncFailure[];
+}
 
 /**
  * A later "→ Next action & archive" request failed after earlier ones succeeded. `results` are
@@ -136,6 +149,18 @@ export class MailService {
       { id: folder.accountId, folderId: folder.id, 'If-Match': `"${folder.version}"` },
       silent(),
     );
+  }
+
+  /** Checks a folder against the mail server now (SPEC.md §7.2); rejects when it failed. */
+  async syncFolder(folderId: string): Promise<MailSyncResult> {
+    const response = await this.api.invoke$Response(syncMailFolder, { id: folderId }, silent());
+    return { done: response.status !== 202, failures: [] };
+  }
+
+  /** Checks the Inbox of every account now ("All inboxes"); failed accounts are listed. */
+  async syncInboxes(): Promise<MailSyncResult> {
+    const response = await this.api.invoke$Response(syncMailInboxes, undefined, silent());
+    return { done: response.status !== 202, failures: response.body?.failures ?? [] };
   }
 
   /** One page of the scope, newest first. */

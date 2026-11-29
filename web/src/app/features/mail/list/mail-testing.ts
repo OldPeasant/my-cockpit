@@ -5,7 +5,14 @@ import {
   MailFolderResponse,
   MailToTaskResultResponse,
 } from '../../../api/generated';
-import { MailAction, MailPage, MailScope, MailSearchResult, MailSummary } from './mail.service';
+import {
+  MailAction,
+  MailPage,
+  MailScope,
+  MailSearchResult,
+  MailSummary,
+  MailSyncResult,
+} from './mail.service';
 
 // Test doubles of the mail list specs.
 
@@ -112,6 +119,21 @@ export class FakeMail {
 
   toNextActions(ids: readonly string[]): Promise<MailToTaskResultResponse[]> {
     return new Promise((resolve, reject) => this.toTasks.push({ ids, resolve, reject }));
+  }
+
+  /** Folder checks against the mail server (`folderId` null: all Inboxes). */
+  syncs: {
+    folderId: string | null;
+    resolve: (result: MailSyncResult) => void;
+    reject: (e: unknown) => void;
+  }[] = [];
+
+  syncFolder(folderId: string): Promise<MailSyncResult> {
+    return new Promise((resolve, reject) => this.syncs.push({ folderId, resolve, reject }));
+  }
+
+  syncInboxes(): Promise<MailSyncResult> {
+    return new Promise((resolve, reject) => this.syncs.push({ folderId: null, resolve, reject }));
   }
 
   accounts: () => Promise<MailAccountResponse[]> = () => Promise.resolve([]);

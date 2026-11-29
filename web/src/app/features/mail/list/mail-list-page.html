@@ -43,6 +43,26 @@
         i18n-aria-label="@@mail.selectAll"
         aria-label="Select all"
       />
+      <button
+        mat-icon-button
+        type="button"
+        class="refresh"
+        [class.spinning]="sync.running()"
+        [disabled]="sync.running()"
+        [attr.aria-busy]="sync.running()"
+        (click)="refresh()"
+        i18n-aria-label="@@mail.refresh"
+        aria-label="Refresh"
+        i18n-title="@@mail.refresh"
+        title="Refresh"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path
+            fill="currentColor"
+            d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"
+          />
+        </svg>
+      </button>
       @if (store.selection().length; as count) {
         <span class="count" role="status" i18n="@@mail.selected">{{ count }} selected</span>
       }

@@ -1,0 +1,19 @@
+.refresh svg {
+  display: block;
+}
+
+.refresh.spinning svg {
+  animation: mail-refresh-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refresh.spinning svg {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes mail-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
