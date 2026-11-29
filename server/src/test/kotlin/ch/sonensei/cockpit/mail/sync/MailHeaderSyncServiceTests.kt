@@ -13,6 +13,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeInRange
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -27,6 +28,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class MailHeaderSyncServiceTests {
@@ -360,6 +363,87 @@ class MailHeaderSyncServiceTests {
 
 		verify { store.reconcile(folder.id, emptyList(), emptySet()) }
 		remote.calls shouldContainExactly emptyList()
+	}
+
+	@Test
+	fun `verifyFolderUnlessSyncedSince skips a folder synced at or after since, without contacting the server`() {
+		cachedState(uidNext = 12)
+		listOf(now.minusSeconds(5), now.minusSeconds(4), now).forEach { synced ->
+			folder.lastSyncedAt = synced
+
+			service.verifyFolderUnlessSyncedSince(folder.id, now.minusSeconds(5)) shouldBe null
+		}
+
+		opened shouldBe 0
+		verify(exactly = 0) { store.finish(any(), any(), any()) }
+	}
+
+	@Test
+	fun `verifyFolderUnlessSyncedSince runs the verified sync for a folder synced before since or never`() {
+		cachedState(uidNext = 12, highestModSeq = 130)
+		remote.status = RemoteFolderStatus(7, 12, 130, condstore = true, qresync = true)
+		// QRESYNC reports nothing vanished: only the verified UID-set comparison finds the expunged 5.
+		remote.qresyncChanges = QresyncChanges(emptySet(), emptyList())
+		every { store.locatedUids(folder.id) } returns listOf(3, 5, 8)
+		remote.uids = listOf(3, 8)
+		folder.lastSyncedAt = now.minusSeconds(5).minusNanos(1_000)
+
+		val result = service.verifyFolderUnlessSyncedSince(folder.id, now.minusSeconds(5))
+
+		result shouldBe FolderSyncResult(folder.id, full = false, created = 0, updated = 0, removed = 1)
+		verify { store.reconcile(folder.id, emptyList(), setOf(5L)) }
+		remote.calls shouldContainExactly listOf("uidsFrom 3")
+		opened shouldBe 1
+
+		folder.lastSyncedAt = null
+		service.verifyFolderUnlessSyncedSince(folder.id, now.minusSeconds(5)).shouldNotBeNull()
+		opened shouldBe 2
+	}
+
+	@Test
+	fun `verifyFolderUnlessSyncedSince of an unknown folder is not found`() {
+		val unknown = UUID.randomUUID()
+		every { folders.findById(unknown) } returns Optional.empty()
+
+		shouldThrow<NotFoundException> { service.verifyFolderUnlessSyncedSince(unknown, now) }
+		opened shouldBe 0
+	}
+
+	@Test
+	@Timeout(value = 10, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	fun `verifyFolderUnlessSyncedSince waits for a running sync of the folder and counts it instead of syncing again`() {
+		cachedState(uidNext = 12)
+		remote.uids = emptyList()
+		val inSync = CountDownLatch(1)
+		val release = CountDownLatch(1)
+		every { store.locatedUids(folder.id) } answers {
+			inSync.countDown()
+			release.await()
+			emptyList()
+		}
+		every { store.finish(folder.id, any(), any()) } answers { folder.lastSyncedAt = thirdArg() }
+		val running = Executors.newSingleThreadExecutor()
+		try {
+			val poll = running.submit<FolderSyncResult> { service.syncFolder(folder.id) }
+			inSync.await(5, TimeUnit.SECONDS) shouldBe true
+			val check = Executors.newSingleThreadExecutor()
+			try {
+				val requested = check.submit<FolderSyncResult?> { service.verifyFolderUnlessSyncedSince(folder.id, now) }
+				// The request blocks on the folder's lock while the poll reads the server.
+				Thread.sleep(100)
+				requested.isDone shouldBe false
+
+				release.countDown()
+				poll.get(5, TimeUnit.SECONDS).shouldNotBeNull()
+				requested.get(5, TimeUnit.SECONDS) shouldBe null
+			} finally {
+				check.shutdownNow()
+			}
+			opened shouldBe 1
+		} finally {
+			release.countDown()
+			running.shutdownNow()
+		}
 	}
 
 	@Test
