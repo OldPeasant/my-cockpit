@@ -16,11 +16,12 @@ updated, don't edit it). The server API is ready: `POST /api/v1/tasks` takes `li
 web-only. Android gets the same in `and-gtd-add-to-list`.
 
 ## Acceptance criteria
-- [ ] Next Actions, Waiting For, Scheduled and Someday views show an "Add" button ("+ Next action", "+ Waiting for", ...;
+- [x] Next Actions, Waiting For, Scheduled and Someday views show an "Add" button ("+ Next action", "+ Waiting for", ...;
       German translations). It opens the task form (`features/gtd/task-detail`, reused, not a second form) in create mode
       with the view's list preset. All fields of the edit form are available: title (required), notes, contexts, energy,
       creativity, estimate, project (incl. "New project…"), due date/time, and the list's own field (Scheduled: required
       scheduled date; Waiting For: waiting for text/contact, `waitingSince` = today). The list can still be changed in the form
+  - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> 1115 passed; task-detail-create.spec.ts (create mode per list: Next/Waiting waitingSince=today/Scheduled required date/Someday, all fields, list change) + list-pages/next-view specs (button labels on 4 views) pass; de translations in messages.de.xlf checked by code-reviewer
 - [ ] Save creates exactly one task through `POST /api/v1/tasks` (client UUIDv7 id, so a retry after a network error doesn't
       duplicate it); it appears in the view without a reload (filters still apply: a task that doesn't match the active
       filter shows a short "Added, hidden by the filter" notice). Cancel / Escape creates nothing; parts of the form that only
