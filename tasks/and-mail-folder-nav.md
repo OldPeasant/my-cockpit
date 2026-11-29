@@ -23,9 +23,10 @@ account does not navigate, because the dropdown closes on every navigation. Andr
       nothing is navigated. Tapping the open account closes it. The header row has role/state semantics
       (expanded/collapsed) for TalkBack and a touch target of at least 48dp.
   - verified (2026-11-29 11:28+0100 by dell26/agent-1): MailboxPickerAccountsTest: tap opens in place/closes others, no select call, dropdown stays open; tap open closes; Role.Button + stateDescription Expanded/Collapsed + expand/collapse actions + assertHeightIsAtLeast(48.dp); German states in MailFolderManageGermanTest -> all pass (Robolectric, cd android && ./gradlew testDebugUnitTest)
-- [ ] Each time the dropdown opens, the account of the shown folder is open; with "All inboxes" shown, the
+- [x] Each time the dropdown opens, the account of the shown folder is open; with "All inboxes" shown, the
       last opened account is open (none the first time). "All inboxes" stays at the top. Choosing a folder,
       the folder overflow actions (new subfolder, rename, delete) and the move dialog work as before.
+  - verified (2026-11-29 11:28+0100 by dell26/agent-1): MailboxPickerAccountsTest (auto-open shown folder's account, last opened with All inboxes, none first time) + MailboxPickerAccountActionsTest (new folder, subfolder/rename/delete still work) + existing MailFolderManage*/MailActions*/move dialog tests -> all pass in ./gradlew testDebugUnitTest
 - [ ] Unit/Compose tests cover expand/collapse, one-open-at-a-time, the auto-open on dropdown open, and
       that tapping an account header does not navigate;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
