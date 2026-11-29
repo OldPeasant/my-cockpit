@@ -1,10 +1,11 @@
 ---
 title: Note editor: cursor invisible in dark theme
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/notes/editor]
 prio: 2
+lease_until: 2026-11-29T11:44:21Z
 ---
 ## Goal
 In the dark theme the text cursor is invisible in the web note editor (the CodeMirror body; the title
