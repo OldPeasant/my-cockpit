@@ -22,3 +22,4 @@ and `Q` hint stay.
       dashboard, if they have one) uses the same icon; Add buttons of features keep their "+".
 - [ ] A Vitest test asserts the shell's Capture button renders the new icon and keeps its accessible
       name; `cd web && npm run check` passes.
+- ASSUMPTION (2026-11-29 14:45+0100 by dell26/agent-1): Used the Outlined move_to_inbox path (matches Android Icons.Outlined.MoveToInbox). Only the shell top bar opens the capture dialog in the web app (New page/dashboard have no capture '+'), so criterion 2 needed no change. On narrow screens the 'Capture' text stays visible (only the Q hint hides), as before.
