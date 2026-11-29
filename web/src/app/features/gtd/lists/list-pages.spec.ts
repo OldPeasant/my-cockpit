@@ -183,7 +183,7 @@ describe('GTD list pages', () => {
       });
       expect(titles()).toContain('Lease');
       expect(titles()).not.toContain('Follow up with Alex: Lease');
-      expect(element.querySelector('[role=status]')?.textContent?.trim()).toBe(
+      expect(element.querySelector('p.status[role=status]')?.textContent?.trim()).toBe(
         'Added “Follow up with Alex: Lease” to Next.',
       );
     });
@@ -194,7 +194,7 @@ describe('GTD list pages', () => {
 
       await click(button('Follow up on “Lease”'));
 
-      expect(element.querySelector('[role=status]')?.textContent?.trim()).toBe('');
+      expect(element.querySelector('p.status[role=status]')?.textContent?.trim()).toBe('');
       expect(button('Follow up on “Lease”')?.disabled).toBe(false);
     });
 
@@ -251,7 +251,7 @@ describe('GTD list pages', () => {
 
       expect(callsOf(createTask)).toHaveLength(1);
       expect(button('Follow up on “Lease”')?.disabled).toBe(false);
-      expect(element.querySelector('[role=status]')?.textContent?.trim()).toBe(
+      expect(element.querySelector('p.status[role=status]')?.textContent?.trim()).toBe(
         'Added “Follow up with Alex: Lease” to Next.',
       );
     });
