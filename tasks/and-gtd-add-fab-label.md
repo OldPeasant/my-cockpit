@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/main/res]
 prio: 2
-lease_until: 2026-11-29T13:56:19Z
+lease_until: 2026-11-29T14:01:21Z
 ---
 ## Goal
 On Android, Next, Waiting For, Scheduled and Someday now show two identical "+" FABs stacked at the
