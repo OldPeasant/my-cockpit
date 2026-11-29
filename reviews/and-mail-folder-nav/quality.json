@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task": "and-mail-folder-nav",
+  "reviewed_revision": "6739e95c596598acec49af59cb6cbfc03b750d66",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-mail-folder-nav/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-mail-folder-nav/review.md"},
+    "fixer":         {"status": "not_required", "reason": "no P0-P2 findings; the two P3 readability nits are accepted as they are"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "test comment wording in MailboxPickerAccountsTest; the test behavior is correct"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "toggle().let { true } style in the semantics actions; correct, style only"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.mail.list.*'", "result": "pass"}
+  ]
+}
