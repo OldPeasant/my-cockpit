@@ -32,9 +32,10 @@ the message list is out of view. Web only; no server or API change.
       keeps using page scroll, so infinite "load more", j/k cursor scrolling and keyboard shortcuts work
       unchanged. Switching folders scrolls the message list back to its top. The single-column (narrow)
       layout keeps working without a horizontal scroll.
-- [ ] Vitest component tests cover expand/collapse, account-click → Inbox navigation, auto-open of the
+- [x] Vitest component tests cover expand/collapse, account-click → Inbox navigation, auto-open of the
       current folder's account, and the toggle-only behavior of the open account; `cd web && npm run check`
       passes.
+  - verified (2026-11-29 10:37+0100 by dell26/agent-1): cd web && npm run check -> pass (api:check, lint, e2e typecheck, 202 files/5139 tests, ng build without mail-list-page style budget warning); coverage of task lines 100% (tests.md)
 
 ## Notes
 - Unread counts per account are out of scope: the folder/account API has no unread count.
