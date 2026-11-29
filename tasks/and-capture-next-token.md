@@ -1,10 +1,11 @@
 ---
 title: Android capture: parse and preview the >next token
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-capture-next-token,and-gtd-add-to-list]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/capture/share,android/app/src/test/java/ch/sonensei/cockpit/capture,android/app/src/main/res/values/strings_share.xml,android/app/src/main/res/values-de/strings_share.xml]
 prio: 2
+lease_until: 2026-11-29T10:14:13Z
 ---
 ## Goal
 The Android capture sheet parses the new `>next` token of `gtd-capture-next-token` (SPEC.md §4.5, already updated) offline in
