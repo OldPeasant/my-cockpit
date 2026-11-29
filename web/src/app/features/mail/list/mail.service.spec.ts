@@ -180,6 +180,7 @@ describe('MailService', () => {
       delimiter: '/',
       roleOverridden: false,
       selectable: true,
+      unreadCount: 0,
       version: 4,
     };
 

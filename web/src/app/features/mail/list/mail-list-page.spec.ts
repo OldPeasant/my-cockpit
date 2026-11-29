@@ -46,6 +46,7 @@ function folder(id: string, accountId: string, path: string, role?: MailFolderRe
     role,
     roleOverridden: false,
     selectable: true,
+    unreadCount: 0,
     version: 0,
   } satisfies MailFolderResponse;
 }

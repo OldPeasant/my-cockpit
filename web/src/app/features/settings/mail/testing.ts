@@ -34,6 +34,7 @@ export function fakeFolder(over: Partial<MailFolderResponse> = {}): MailFolderRe
     role: 'INBOX',
     roleOverridden: false,
     selectable: true,
+    unreadCount: 0,
     version: 0,
     ...over,
   };

@@ -12764,6 +12764,12 @@ components:
         selectable:
           type: boolean
           description: false for folders that only group children
+        unreadCount:
+          type: integer
+          format: int32
+          description: "Cached messages in this folder not marked as seen; 0 for empty\
+            \ folders and folders that cannot hold messages. Counts the local cache\
+            \ only (the synced window), not the whole mailbox on the server."
         version:
           type: integer
           format: int64
@@ -12775,6 +12781,7 @@ components:
       - path
       - roleOverridden
       - selectable
+      - unreadCount
       - version
     MailGtdItemResponse:
       type: object

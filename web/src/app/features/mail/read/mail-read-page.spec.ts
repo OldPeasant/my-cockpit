@@ -189,6 +189,7 @@ function folder(
     role,
     roleOverridden: false,
     selectable,
+    unreadCount: 0,
     version: 0,
   };
 }

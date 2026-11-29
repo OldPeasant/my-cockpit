@@ -33,6 +33,11 @@ export interface MailFolderResponse {
   selectable: boolean;
 
   /**
+   * Cached messages in this folder not marked as seen; 0 for empty folders and folders that cannot hold messages. Counts the local cache only (the synced window), not the whole mailbox on the server.
+   */
+  unreadCount: number;
+
+  /**
    * The ETag value for If-Match
    */
   version: number;

@@ -23,6 +23,7 @@ function folder(
     delimiter: '/',
     roleOverridden: false,
     selectable: true,
+    unreadCount: 0,
     version: 0,
     ...extra,
   };
