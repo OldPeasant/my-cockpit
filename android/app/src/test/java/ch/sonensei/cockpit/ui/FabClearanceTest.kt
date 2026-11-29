@@ -14,8 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -52,6 +54,8 @@ import ch.sonensei.cockpit.gtd.projects.ProjectsContent
 import ch.sonensei.cockpit.gtd.projects.ProjectsTags
 import ch.sonensei.cockpit.gtd.projects.ProjectsUiState
 import ch.sonensei.cockpit.gtd.projects.groupByArea
+import ch.sonensei.cockpit.gtd.task.AddToList
+import ch.sonensei.cockpit.gtd.task.TaskCreateTags
 import ch.sonensei.cockpit.gtd.today.TodayCallbacks
 import ch.sonensei.cockpit.gtd.today.TodayContent
 import ch.sonensei.cockpit.gtd.today.TodaySection
@@ -133,16 +137,20 @@ class FabClearanceTest {
     }
 
     @Test
-    fun `on a real GTD list in the shell, neither the Undo action nor the last row's action lies under the FAB`() {
+    fun `on Someday in the shell, neither the Undo action nor the last row's action lies under its Add FAB`() {
         val tasks = (1..30).map { GtdTask(id(it), "Someday $it", TaskList.SOMEDAY, it, 1) }
         val completed = CompletionSnackbar.Undo(Completion(id(99), "Done task", 2))
         val state =
             TaskListUiState(tasks = tasks, loading = false, loaded = true, completion = completed, today = LocalDate.of(2026, 11, 1))
+        // As SomedayScreen composes it: the list inside AddToList, on the Someday route (no capture FAB there).
         setShell { destination, modifier ->
-            if (destination == CockpitDestination.start) SomedayContent(state, LiveListCallbacks(), activate = {}, modifier = modifier)
+            if (destination == CockpitDestination.Someday) {
+                AddToList(TaskList.SOMEDAY, modifier) { SomedayContent(state, LiveListCallbacks(), activate = {}) }
+            }
         }
-        composeRule.waitForIdle()
-        val fab = composeRule.onNodeWithTag(CaptureButtonTags.FAB).getBoundsInRoot()
+        open(CockpitDestination.Someday)
+        composeRule.onAllNodesWithTag(CaptureButtonTags.FAB).assertCountEquals(0)
+        val fab = composeRule.onNodeWithTag(TaskCreateTags.FAB).getBoundsInRoot()
 
         val undo = composeRule.onNodeWithText(context.getString(R.string.tasks_undo)).getBoundsInRoot()
         assertTrue("Undo $undo must not lie under FAB $fab", !undo.overlaps(fab))
@@ -173,7 +181,7 @@ class FabClearanceTest {
     }
 
     @Test
-    fun `on Next in the shell, the Undo action and the last row lie above the FAB`() {
+    fun `on Next in the shell, the Undo action and the last row lie above its Add FAB`() {
         val tasks = (1..30).map { GtdTask(id(it), "Next $it", TaskList.NEXT, it, 1) }
         val state =
             NextUiState(
@@ -183,12 +191,15 @@ class FabClearanceTest {
                 snackbar = CompletionSnackbar.Undo(Completion(id(99), "Done task", 2)),
                 today = LocalDate.of(2026, 11, 1),
             )
+        // As NextScreen composes it: the list inside AddToList, on the Next route (no capture FAB there).
         setShell { destination, modifier ->
-            if (destination == CockpitDestination.start) NextContent(state, NextCallbacks(), modifier)
+            if (destination == CockpitDestination.Next) AddToList(TaskList.NEXT, modifier) { NextContent(state, NextCallbacks()) }
         }
+        open(CockpitDestination.Next)
+        composeRule.onAllNodesWithTag(CaptureButtonTags.FAB).assertCountEquals(0)
 
-        assertTextAboveFab(context.getString(R.string.tasks_undo))
-        assertLastRowAboveFab(NextTags.LIST, lastIndex = tasks.lastIndex, TaskListTags.row(tasks.last().id))
+        assertTextAboveFab(context.getString(R.string.tasks_undo), TaskCreateTags.FAB)
+        assertLastRowAboveFab(NextTags.LIST, lastIndex = tasks.lastIndex, TaskListTags.row(tasks.last().id), TaskCreateTags.FAB)
     }
 
     @Test
@@ -240,32 +251,36 @@ class FabClearanceTest {
         assertEquals(0.dp, clearance)
     }
 
-    /** Waits for the snackbar [text] and checks it ends above the FAB's top edge (it would end below it unpadded). */
-    private fun assertTextAboveFab(text: String) {
+    /** Waits for the snackbar [text] and checks it ends above the [fabTag] FAB's top edge (it would end below it unpadded). */
+    private fun assertTextAboveFab(
+        text: String,
+        fabTag: String = CaptureButtonTags.FAB,
+    ) {
         var bounds: Rect? = null
         composeRule.waitUntil(TIMEOUT) {
             val shown = composeRule.onAllNodesWithText(text).fetchSemanticsNodes()
             bounds = shown.firstOrNull()?.boundsInRoot
             bounds != null
         }
-        val fab = fabBounds()
+        val fab = fabBounds(fabTag)
         assertTrue("'$text' $bounds must end above FAB $fab", bounds!!.bottom <= fab.top + EPSILON_PX)
     }
 
-    /** Scrolls [list] to its end and checks the whole [rowTag] node (the last row or its trailing control) ends above the FAB. */
+    /** Scrolls [list] to its end and checks the whole [rowTag] node (the last row or its trailing control) ends above the [fabTag] FAB. */
     private fun assertLastRowAboveFab(
         list: String,
         lastIndex: Int,
         rowTag: String,
+        fabTag: String = CaptureButtonTags.FAB,
     ) {
         composeRule.onNodeWithTag(list).performScrollToIndex(lastIndex)
         composeRule.waitForIdle()
         val row = composeRule.onNodeWithTag(rowTag).fetchSemanticsNode().boundsInRoot
-        val fab = fabBounds()
+        val fab = fabBounds(fabTag)
         assertTrue("last row $row must end above FAB $fab", row.bottom <= fab.top + EPSILON_PX)
     }
 
-    private fun fabBounds(): Rect = composeRule.onNodeWithTag(CaptureButtonTags.FAB).fetchSemanticsNode().boundsInRoot
+    private fun fabBounds(tag: String): Rect = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
     private fun id(n: Int): UUID = UUID.fromString("00000000-0000-7000-8000-%012d".format(n))
 
