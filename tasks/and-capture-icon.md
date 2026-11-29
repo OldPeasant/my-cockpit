@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/capture]
 prio: 2
-lease_until: 2026-11-29T13:05:58Z
+lease_until: 2026-11-29T13:10:55Z
 ---
 ## Goal
 Make the Android Capture button recognisable on every screen. Today it shows a plain "+" (both as the
