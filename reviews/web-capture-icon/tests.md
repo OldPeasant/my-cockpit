@@ -4,11 +4,17 @@ Date: 2026-11-29
 
 Task: web-capture-icon - Web: tray-with-arrow icon for the Capture button
 
-Scope: `git diff 0815606615b1b46c5eea20027d50e633f90cec67..21b546d6c` (task commit 21b546d6c, rebased
-unchanged as d8ec0fc8bf88f34422cc6458ec820d7b6dd067bc on top of an `assume` commit; `git diff 21b546d6c
-d8ec0fc8b -- web` is empty). Production file changed: `web/src/app/shell/shell.html`. Test file changed by
-the task: `web/src/app/shell/shell.spec.ts`. Uncommitted at measurement time: only the test additions below
-in `web/src/app/shell/shell.spec.ts` (plus the parallel code-review report).
+Scope: final revision 89a5749c1f36484f8bb98584530acd604f4f0b6e,
+`git diff 0815606615b1b46c5eea20027d50e633f90cec67..89a5749c1 -- web` (task commits b34d4ddf4 and
+89a5749c1). Production files changed: `web/src/app/shell/shell.html` (the icon) and
+`web/src/app/shell/shell-tokens.ts` (doc comment only, line 6: "'+' button" became "Capture button").
+Test file changed by the task: `web/src/app/shell/shell.spec.ts`. Working tree clean apart from this report.
+
+Round 2 (2026-11-29): since round 1 the only code change is the comment fix in `shell-tokens.ts`; the two
+test-writer tests are committed in 89a5749c1. No tests were added or edited in round 2. The focused spec was
+re-run on 89a5749c1 (29 passed). The round-1 coverage run below is still valid for the final revision: the
+sha256 hashes of `shell.html`, `shell.spec.ts` and `shell.ts` at 89a5749c1 are identical to the measured
+snapshot, and the only other change is a comment.
 
 Requirements:
 - `tasks/web-capture-icon.md` acceptance criteria
@@ -52,7 +58,8 @@ Command:
 
 Result:
 
-Pass: 1 file, 29 tests passed.
+Pass: 1 file, 29 tests passed (round 1, and re-run in round 2 on final revision 89a5749c1 at
+2026-11-29T13:49:56Z: 1 file, 29 tests passed).
 
 ## Full test execution
 
@@ -62,7 +69,8 @@ Command:
 
 Result:
 
-Pass (exit 0). Also `npm run coverage` ran the full web suite: 202 files, 5186 tests passed.
+Pass (exit 0) in round 1. Also `npm run coverage` ran the full web suite: 202 files, 5186 tests passed.
+Not re-run in round 2 (parent instruction; the only change since is a comment in `shell-tokens.ts`).
 
 ## .taskcheck
 
@@ -75,8 +83,8 @@ to run Gradle. The web part of it (`npm run check`) passed; the parent runs `.ta
 
 None.
 
-Note for the parent (not a defect in behavior): the doc comment in `web/src/app/shell/shell-tokens.ts`
-lines 6-7 still says the shell opens capture "from the '+' button". It is a stale comment only.
+Round-1 note (stale doc comment in `web/src/app/shell/shell-tokens.ts` mentioning the '+' button) is
+resolved in 89a5749c1: the comment now says "Capture button".
 
 ## Coverage
 
@@ -97,8 +105,12 @@ Evidence:
   aa0e9803cfffb49c1e6326189d58892308adf54f83410dad5b5f352f0573d3bd, `shell.ts`
   333a0d2b35c8be8134d3d42fecf40e0c1a5ac78b084bc4a5ba490badee3afdc7.
 - Exact included files; renamed/deleted/excluded files and reasons: included `web/src/app/shell/shell.html`;
-  `shell.ts` (unchanged, renders the template) shown for context only; `shell.spec.ts` excluded as test code.
-  No renames or deletions.
+  `shell.ts` (unchanged, renders the template) shown for context only; `shell.spec.ts` excluded as test code;
+  `shell-tokens.ts` excluded: its only change (89a5749c1) is one doc-comment line, no executable code
+  changed, so changed-line coverage has no executable lines there. No renames or deletions.
+- Final revision mapping: measured snapshot hashes equal the files at 89a5749c1 (re-checked in round 2 with
+  sha256sum); `shell-tokens.ts` at 89a5749c1 sha256
+  27bbc023b3c428d179fac3405dd83b240ec7c3531a33d9cfa2914f05a9febb16.
 - Provider/version, command, working directory, and test selection: Vitest 5.0.5 with
   `@vitest/coverage-v8` 5.0.5; `npm run coverage` in `web/`; full web suite.
 - Run start/completion time and exit status: 2026-11-29T13:46:00Z to 13:47:23Z, exit 0.
@@ -107,7 +119,9 @@ Evidence:
   (sha256 848e3b10c9e50531751a8b26b27f2c9393de76be906127def6fa4d8bfa9f4a28), `coverage-final.json`.
 - Evidence outputs are fresh and inputs stayed unchanged: report files written 2026-11-29 14:47:23 +0100
   by this run (Vitest rewrites `coverage/`); source hashes identical before and after the run.
-- Final run after latest test additions and production fixes: yes (no production fixes were made).
+- Final run after latest test additions and production fixes: yes for all executable inputs. The run
+  measured the committed tests; the only later change (comment in `shell-tokens.ts`) has no executable code,
+  so coverage was not re-run in round 2 (parent instruction).
 
 Values below use covered/total (percentage).
 
@@ -115,7 +129,8 @@ Values below use covered/total (percentage).
 |---|---:|---:|---:|---:|
 | `web/src/app/shell/shell.html` | 94/94 (100%) | 6/6 (100%) | 7/7 (100%) | 66/66 (100%) |
 
-Aggregate over the scope equals the single file above; no files missing or unmeasured.
+Aggregate over the measured scope equals the single file above; `shell-tokens.ts` is excluded (comment-only
+change, see Evidence); no files missing or unmeasured.
 
 | File and uncovered lines/branch locations | Required behavior or risk | Action/test added or reason left uncovered |
 |---|---|---|

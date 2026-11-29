@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "task": "web-capture-icon",
+  "reviewed_revision": "89a5749c1f36484f8bb98584530acd604f4f0b6e",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/web-capture-icon/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-capture-icon/review.md"},
+    "fixer": {"status": "not_required", "reason": "only finding is P3 CR-1 (unused capture-icon class), accepted; no production bugs reported"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "unused capture-icon class on the svg is harmless and names the icon in the markup; not worth a change"}
+  ],
+  "validation": [
+    {"command": "cd web && npx ng test --watch=false --include src/app/shell/shell.spec.ts", "result": "pass"},
+    {"command": "cd web && npm run check", "result": "pass"}
+  ]
+}
