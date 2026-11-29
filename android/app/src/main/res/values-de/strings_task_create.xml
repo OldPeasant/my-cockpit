@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_create_title">Neue Aufgabe</string>
+    <string name="task_create_add_next">Nächste Aktion hinzufügen</string>
+    <string name="task_create_add_waiting">Warten auf hinzufügen</string>
+    <string name="task_create_add_scheduled">Geplante Aufgabe hinzufügen</string>
+    <string name="task_create_add_someday">Irgendwann-Idee hinzufügen</string>
+    <string name="task_create_message_offline">Keine Verbindung: Neue Aufgaben lassen sich nur online speichern (Schnellerfassung geht auch offline). Deine Eingaben bleiben erhalten.</string>
+</resources>

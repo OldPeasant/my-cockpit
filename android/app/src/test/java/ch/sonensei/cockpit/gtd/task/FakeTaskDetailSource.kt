@@ -11,7 +11,7 @@ import java.util.UUID
 
 /** Answers like the server with [detail]; records what the view model asked for. */
 class FakeTaskDetailSource(
-    detail: TaskDetail,
+    private val detail: TaskDetail,
 ) : TaskDetailSource {
     var loadResult: TaskResult<TaskDetail> = TaskResult.Ok(detail)
     var updateResult: TaskResult<GtdTask>? = null
@@ -156,6 +156,20 @@ class FakeTaskDetailSource(
     override suspend fun calendars(): TaskResult<List<TargetCalendar>> {
         calls += "calendars"
         return calendarsResult
+    }
+
+    /** The answer to [create]; `null` creates the task from the draft (on its target list). */
+    var createResult: TaskResult<GtdTask>? = null
+    val creates = mutableListOf<Pair<UUID, TaskDraft>>()
+
+    override suspend fun create(
+        id: UUID,
+        draft: TaskDraft,
+    ): TaskResult<GtdTask> {
+        calls += "create"
+        creates += id to draft
+        return createResult
+            ?: TaskResult.Ok(detail.task.copy(id = id, title = draft.title.trim(), list = draft.targetList, projectId = draft.projectId))
     }
 
     override suspend fun changed() {

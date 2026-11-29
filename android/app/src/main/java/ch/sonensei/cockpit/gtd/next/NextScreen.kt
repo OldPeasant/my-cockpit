@@ -53,6 +53,8 @@ import ch.sonensei.cockpit.core.settings.userEnergyLabel
 import ch.sonensei.cockpit.gtd.data.Creativity
 import ch.sonensei.cockpit.gtd.data.Energy
 import ch.sonensei.cockpit.gtd.data.GtdTask
+import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.task.AddToList
 import ch.sonensei.cockpit.ui.LocalFabClearance
 import ch.sonensei.cockpit.ui.PlaceholderScreen
 import dagger.hilt.internal.GeneratedComponentManagerHolder
@@ -77,7 +79,7 @@ fun NextRoute(
     viewModel: NextViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    NextContent(state, NextCallbacks.of(viewModel), modifier)
+    AddToList(TaskList.NEXT, modifier) { NextContent(state, NextCallbacks.of(viewModel)) }
 }
 
 /** What the Next screen can ask for, so the screen can be tested without a view model. */

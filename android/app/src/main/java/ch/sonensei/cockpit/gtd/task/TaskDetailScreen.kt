@@ -310,11 +310,15 @@ fun TaskDetailContent(
 ) {
     val snackbarHost = remember { SnackbarHostState() }
     MessageEffect(state.message, snackbarHost, callbacks)
+    // The create form closes once the new task is saved; it shows in its list.
+    val created = state.created
+    LaunchedEffect(created) { if (created != null) callbacks.close() }
     Box(modifier.fillMaxSize().testTag(TaskDetailTags.SCREEN)) {
         Column(Modifier.fillMaxSize()) {
             if (state.offline) DetailOfflineBanner(state.cachedAt, callbacks.retry)
             val detail = state.detail
             when {
+                state.creating && state.draft != null -> EditForm(state, state.draft, callbacks)
                 state.notFound && detail == null -> Centered(stringResource(R.string.task_detail_not_found), TaskDetailTags.NOT_FOUND)
                 detail != null -> {
                     val draft = state.draft
@@ -863,11 +867,16 @@ private fun EditForm(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.task_detail_edit),
+                stringResource(if (state.creating) R.string.task_create_title else R.string.task_detail_edit),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            TextButton(onClick = callbacks.cancelEditing, enabled = enabled, modifier = Modifier.testTag(TaskDetailTags.CANCEL)) {
+            // Cancel of the create form leaves it: nothing was created.
+            TextButton(
+                onClick = if (state.creating) callbacks.close else callbacks.cancelEditing,
+                enabled = enabled,
+                modifier = Modifier.testTag(TaskDetailTags.CANCEL),
+            ) {
                 Text(stringResource(R.string.task_detail_cancel))
             }
             Button(onClick = callbacks.save, enabled = enabled, modifier = Modifier.testTag(TaskDetailTags.SAVE)) {
@@ -1223,6 +1232,7 @@ private fun MessageEffect(
                     message.detail?.takeIf { it.isNotBlank() }?.let { resources.getString(R.string.task_detail_message_invalid, it) }
                         ?: resources.getString(R.string.task_detail_message_failed)
                 DetailMessage.Saved -> resources.getString(R.string.task_detail_message_saved)
+                DetailMessage.CreateOffline -> resources.getString(R.string.task_create_message_offline)
                 is DetailMessage.ProjectNotCreated ->
                     message.detail?.takeIf { it.isNotBlank() }?.let {
                         resources.getString(

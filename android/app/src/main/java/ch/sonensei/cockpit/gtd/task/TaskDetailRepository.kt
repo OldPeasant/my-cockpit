@@ -239,6 +239,12 @@ interface TaskDetailSource {
         taskId: UUID,
     )
 
+    /** Creates [draft] as a new task with the client id [id]: sending it again with the same id creates no second task. */
+    suspend fun create(
+        id: UUID,
+        draft: TaskDraft,
+    ): TaskResult<GtdTask>
+
     /** Reloads the cached task views and tells the live lists, after a change. */
     suspend fun changed()
 }
@@ -296,6 +302,11 @@ class TaskDetailRepository
             task: GtdTask,
             patch: JsonObject,
         ): TaskResult<GtdTask> = call({ writeApi.patchTask(task.id, patch, etag(task.version)) }) { it!!.toTask() }
+
+        override suspend fun create(
+            id: UUID,
+            draft: TaskDraft,
+        ): TaskResult<GtdTask> = call({ api.createTask(draft.createRequest(id)) }) { it!!.toTask() }
 
         override suspend fun complete(task: GtdTask): TaskResult<Unit> = call({ api.completeTask(task.id, etag(task.version)) }) { }
 

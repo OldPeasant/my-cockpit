@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.sonensei.cockpit.R
 import ch.sonensei.cockpit.contacts.ContactIntents
 import ch.sonensei.cockpit.gtd.data.GtdTask
+import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.task.AddToList
 import ch.sonensei.cockpit.ui.PlaceholderScreen
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import kotlinx.coroutines.launch
@@ -55,25 +57,26 @@ fun WaitingRoute(
     val scope = rememberCoroutineScope()
     // Tasks whose draft still waits for the contact lookup: further taps on them open no second mail.
     val drafting = remember { mutableSetOf<UUID>() }
-    WaitingContent(
-        state,
-        LiveListCallbacks.of(viewModel),
-        viewModel::followUp,
-        modifier,
-        draftMail = { task ->
-            if (drafting.add(task.id)) {
-                scope.launch {
-                    try {
-                        if (!ContactIntents.launch(context, followUpMailIntent(task, viewModel.mailRecipient(task)))) {
-                            Toast.makeText(context, noMailApp, Toast.LENGTH_SHORT).show()
+    AddToList(TaskList.WAITING, modifier) {
+        WaitingContent(
+            state,
+            LiveListCallbacks.of(viewModel),
+            viewModel::followUp,
+            draftMail = { task ->
+                if (drafting.add(task.id)) {
+                    scope.launch {
+                        try {
+                            if (!ContactIntents.launch(context, followUpMailIntent(task, viewModel.mailRecipient(task)))) {
+                                Toast.makeText(context, noMailApp, Toast.LENGTH_SHORT).show()
+                            }
+                        } finally {
+                            drafting.remove(task.id)
                         }
-                    } finally {
-                        drafting.remove(task.id)
                     }
                 }
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 /** Waiting For: longest waiting first, how long, and "Follow up" (creates a next action to chase it). */

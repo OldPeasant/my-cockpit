@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_create_title">New task</string>
+    <string name="task_create_add_next">Add next action</string>
+    <string name="task_create_add_waiting">Add waiting for</string>
+    <string name="task_create_add_scheduled">Add scheduled task</string>
+    <string name="task_create_add_someday">Add someday idea</string>
+    <string name="task_create_message_offline">No connection: new tasks can only be saved online (quick capture works offline). Your input is kept.</string>
+</resources>

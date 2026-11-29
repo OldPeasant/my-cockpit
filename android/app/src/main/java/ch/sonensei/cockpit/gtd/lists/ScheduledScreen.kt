@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.sonensei.cockpit.R
+import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.task.AddToList
 import ch.sonensei.cockpit.ui.PlaceholderScreen
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import java.time.LocalDate
@@ -39,7 +41,7 @@ fun ScheduledRoute(
     viewModel: ScheduledViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ScheduledContent(state, LiveListCallbacks.of(viewModel), modifier)
+    AddToList(TaskList.SCHEDULED, modifier) { ScheduledContent(state, LiveListCallbacks.of(viewModel)) }
 }
 
 /**

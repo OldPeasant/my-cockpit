@@ -2,7 +2,9 @@ package ch.sonensei.cockpit.gtd.task
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ch.sonensei.cockpit.capture.queue.UuidV7
 import ch.sonensei.cockpit.core.network.ServerUrlRepository
+import ch.sonensei.cockpit.core.network.generated.models.CreateTaskRequest
 import ch.sonensei.cockpit.core.settings.UserSettings
 import ch.sonensei.cockpit.core.settings.UserSettingsRepository
 import ch.sonensei.cockpit.gtd.data.ContextRepository
@@ -134,10 +136,37 @@ data class TaskDraft(
             else -> copy(scheduledDate = null)
         }
 
+    /**
+     * The `POST /api/v1/tasks` body creating the draft as a new task with the client id [id] (retry-safe). Only the
+     * fields of the draft's list are sent; a new task has no tickler (the create form does not offer one).
+     */
+    fun createRequest(id: UUID): CreateTaskRequest {
+        val target = targetList
+        val time = dueTime.takeIf { dueDate != null }
+        return CreateTaskRequest(
+            id = id,
+            title = title.trim(),
+            notesMd = notes.ifBlank { null },
+            projectId = projectId,
+            contextIds = contextIds.toList().ifEmpty { null },
+            dueDate = dueDate,
+            dueTime = time?.let { "%02d:%02d:00".format(Locale.ROOT, it.hour, it.minute) },
+            timeEstimateMin = estimate.trim().toIntOrNull(),
+            energy = energy?.let { CreateTaskRequest.Energy.valueOf(it.name) },
+            creativity = creativity?.let { CreateTaskRequest.Creativity.valueOf(it.name) },
+            list = CreateTaskRequest.List.valueOf(target.name),
+            scheduledDate = scheduledDate.takeIf { target == TaskList.SCHEDULED },
+            waitingForText = waitingFor.trim().takeIf { target == TaskList.WAITING && it.isNotEmpty() },
+            recurrenceRule = repeat.rule(),
+            recurrenceMode = repeat.modeOrNull()?.let { CreateTaskRequest.RecurrenceMode.valueOf(it.name) },
+        )
+    }
+
     /** The problems found before sending: the server would refuse these. */
     fun problems(
         before: TaskDetail? = null,
         today: LocalDate = LocalDate.now(),
+        creating: Boolean = false,
     ): Map<TaskField, FieldProblem> =
         buildMap {
             if (title.isBlank()) put(TaskField.TITLE, FieldProblem.Required)
@@ -152,7 +181,11 @@ data class TaskDraft(
             val moving = before != null && move(before) != null
             if (moving && tickler && ticklerDate != null && !ticklerDate.isAfter(today)) put(TaskField.TICKLER, FieldProblem.NotFuture)
             val toWaiting = before != null && targetList == TaskList.WAITING && before.task.list != TaskList.WAITING
-            if (toWaiting && waitingFor.isBlank()) put(TaskField.WAITING_FOR, FieldProblem.Required)
+            if ((toWaiting || creating && targetList == TaskList.WAITING) &&
+                waitingFor.isBlank()
+            ) {
+                put(TaskField.WAITING_FOR, FieldProblem.Required)
+            }
             repeat.problem()?.let { put(TaskField.RECURRENCE, it) }
         }
 
@@ -228,6 +261,21 @@ data class TaskDraft(
         const val MAX_TITLE = 500
         const val MAX_ESTIMATE = 10_000
 
+        /** The empty create form for a new task on [list]. */
+        fun blank(list: TaskList) =
+            TaskDraft(
+                title = "",
+                notes = "",
+                projectId = null,
+                contextIds = emptySet(),
+                dueDate = null,
+                dueTime = null,
+                estimate = "",
+                energy = null,
+                creativity = null,
+                list = list,
+            )
+
         fun of(task: GtdTask) =
             TaskDraft(
                 title = task.title,
@@ -271,6 +319,9 @@ sealed interface DetailMessage {
     ) : DetailMessage
 
     data object Saved : DetailMessage
+
+    /** A new task cannot be saved offline (only capture works offline, SPEC.md §2); the form keeps the input. */
+    data object CreateOffline : DetailMessage
 
     /** "New project…" could not create the project (the task's project is unchanged); [detail] is the server's reason. */
     data class ProjectNotCreated(
@@ -331,9 +382,14 @@ data class TaskDetailUiState(
     val converted: ConvertedItem? = null,
     /** Projects made here with "New project…": the picker shows them before the projects have reloaded. */
     val createdProjects: List<GtdProject> = emptyList(),
+    /** The form creates a new task (from a list's "Add" button): nothing exists on the server until it is saved. */
+    val creating: Boolean = false,
+    /** The task the create form saved: the screen closes. */
+    val created: GtdTask? = null,
 ) {
-    /** Changes need the server and a loaded task. */
-    val readOnly: Boolean get() = offline || detail == null || deleted || notFound || converted != null
+    /** Changes need the server and a loaded task (or the create form). */
+    val readOnly: Boolean get() =
+        offline || (detail == null && !creating) || deleted || notFound || converted != null || created != null
 
     val editing: Boolean get() = draft != null
 }
@@ -377,6 +433,9 @@ class TaskDetailViewModel internal constructor(
     private val state = MutableStateFlow(TaskDetailUiState())
     private var taskId: UUID? = null
 
+    /** The id of the task the create form makes. */
+    private var newId: UUID? = null
+
     /** The running load of the "To calendar" calendars: a newer load cancels it, so an older answer never wins. */
     private var calendarsJob: Job? = null
 
@@ -407,6 +466,18 @@ class TaskDetailViewModel internal constructor(
         taskId = id
         state.value = TaskDetailUiState()
         reload()
+    }
+
+    /**
+     * Opens the empty create form for a new task on [list] (SPEC.md §5.3 "Add directly to a list"); again (a
+     * configuration change) it keeps the form. The task gets its client UUIDv7 id now, so a retried save never
+     * creates a second one.
+     */
+    fun create(list: TaskList) {
+        if (state.value.creating) return
+        taskId = null
+        newId = UuidV7.generate(clock.millis())
+        state.value = TaskDetailUiState(loading = false, creating = true, draft = TaskDraft.blank(list))
     }
 
     /** Loads the task again: after a failed load, or to leave the offline copy. */
@@ -474,7 +545,7 @@ class TaskDetailViewModel internal constructor(
             s.copy(draft = next, problems = s.problems - stale.toSet())
         }
 
-    fun cancelEditing() = state.update { it.copy(draft = null, problems = emptyMap()) }
+    fun cancelEditing() = state.update { if (it.creating) it else it.copy(draft = null, problems = emptyMap()) }
 
     /**
      * "New project…" of the picker: creates an Active project without area titled [title] and puts the task in it
@@ -526,6 +597,7 @@ class TaskDetailViewModel internal constructor(
     fun save() {
         val s = state.value
         val draft = s.draft ?: return
+        if (s.creating) return saveNew(s, draft)
         val detail = s.detail ?: return
         if (s.busy || s.readOnly) return
         val problems = draft.problems(detail)
@@ -581,6 +653,36 @@ class TaskDetailViewModel internal constructor(
                     refused(result)
                     if (move != null) source.changed()
                 }
+            }
+        }
+    }
+
+    /** Creates the draft as a new task; offline it is refused and the form keeps what was typed. */
+    private fun saveNew(
+        s: TaskDetailUiState,
+        draft: TaskDraft,
+    ) {
+        val id = newId ?: return
+        if (s.busy || s.readOnly) return
+        val problems = draft.problems(creating = true)
+        if (problems.isNotEmpty()) {
+            state.update { it.copy(problems = problems) }
+            return
+        }
+        state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            when (val result = source.create(id, draft)) {
+                is TaskResult.Ok -> {
+                    state.update { it.copy(busy = false, created = result.value, problems = emptyMap(), message = DetailMessage.Saved) }
+                    val projectId = result.value.projectId
+                    if (projectId != null && state.value.createdProjects.any { it.id == projectId }) {
+                        source.makeNextStepIfStalled(projectId, result.value.id)
+                    }
+                    source.changed()
+                }
+                TaskResult.Offline -> state.update { it.copy(busy = false, message = DetailMessage.CreateOffline) }
+                is TaskResult.Invalid -> refused(result)
+                else -> state.update { it.copy(busy = false, message = messageOf(result)) }
             }
         }
     }

@@ -11,6 +11,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.sonensei.cockpit.R
 import ch.sonensei.cockpit.gtd.data.GtdTask
+import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.task.AddToList
 import ch.sonensei.cockpit.ui.PlaceholderScreen
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 
@@ -30,7 +32,7 @@ fun SomedayRoute(
     viewModel: SomedayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SomedayContent(state, LiveListCallbacks.of(viewModel), viewModel::activate, modifier)
+    AddToList(TaskList.SOMEDAY, modifier) { SomedayContent(state, LiveListCallbacks.of(viewModel), viewModel::activate) }
 }
 
 /** Someday/Maybe: ideas parked for later; "Activate" makes one a next action. */

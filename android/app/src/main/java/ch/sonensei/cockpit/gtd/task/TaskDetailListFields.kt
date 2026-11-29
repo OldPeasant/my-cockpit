@@ -77,13 +77,16 @@ internal fun ListFields(
 ) {
     FormGroup(stringResource(R.string.task_detail_list_label), state.problems[TaskField.LIST]?.let { TaskField.LIST to it }) {
         FORM_LISTS.forEach { list -> ListChip(draft, list, callbacks, enabled) }
-        FilterChip(
-            selected = draft.tickler,
-            onClick = { callbacks.edit { it.onTickler() } },
-            label = { Text(stringResource(R.string.task_detail_tickler)) },
-            enabled = enabled,
-            modifier = Modifier.testTag(TaskDetailListTags.TICKLER),
-        )
+        // A new task gets no tickler (the create request has none): set one after saving.
+        if (!state.creating) {
+            FilterChip(
+                selected = draft.tickler,
+                onClick = { callbacks.edit { it.onTickler() } },
+                label = { Text(stringResource(R.string.task_detail_tickler)) },
+                enabled = enabled,
+                modifier = Modifier.testTag(TaskDetailListTags.TICKLER),
+            )
+        }
         ListChip(draft, TaskList.SOMEDAY, callbacks, enabled)
     }
     if (draft.targetList == TaskList.WAITING) WaitingFields(state, draft, callbacks, enabled)
