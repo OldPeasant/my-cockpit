@@ -4,41 +4,62 @@ Date: 2026-11-29
 
 Task: web-mail-refresh - Web mail: Refresh button and automatic check of stale folders
 
-Scope: `git diff 731fa62e9..1532e951a -- web` (task commits df5286949, 1532e951a)
+Scope: round 2, `git diff 731fa62e9..1e010c012 -- web` (full task diff), with focus on the fix commit
+1e010c012. The current HEAD 425154cf9 is the same work rebased; `git diff 1e010c012 HEAD -- web/src/app/features/mail`
+is empty, so the findings apply to HEAD unchanged.
 
 Requirements:
-- tasks/web-mail-refresh.md acceptance criteria
-- SPEC.md 7.2 (sync model, IDLE on INBOX), 7.3
-- api/openapi.yaml: POST /api/v1/mail/folders/{id}/sync, POST /api/v1/mail/inboxes/sync, MailInboxesSyncResponse, MailInboxSyncFailure
-- docs/ARCHITECTURE.md, AGENTS.md project notes (feature folders, i18n, lint)
+- tasks/web-mail-refresh.md acceptance criteria and its three recorded assumptions
+- SPEC.md 7.2 (sync model, IDLE on INBOX)
+- api/openapi.yaml: POST /api/v1/mail/folders/{id}/sync, POST /api/v1/mail/inboxes/sync
+- docs/ARCHITECTURE.md, AGENTS.md project notes (feature folders, i18n, lint, accessibility of controls)
+- reviews/web-mail-refresh/fixes.md (fixer round 1)
 
 Git range:
 - Branch: main (local, task in progress)
-- HEAD: 1532e951a
+- HEAD: 425154cf9 (reviewed code identical to 1e010c012)
 - Base/start: 731fa62e9a9c1c4fc64879978eff5a91b381a730
-- Commits reviewed: 2
+- Commits reviewed: 5 task commits (b54b08976, 53a3e8b91, 61d31713c, 812f03b7d, 1e010c012); the
+  report-only and assume commits contain no code
 
-Summary: 0 P0, 1 P1, 1 P2, 3 P3
+Summary: 0 P0, 0 P1, 0 P2, 1 P3
 
-Files read in full: mail-list-sync.ts, mail-list-page.ts, mail-list-page.html, mail-list-store.ts,
-mail-folders-store.ts, the changed part of mail.service.ts, api.ts (`invoke$Response`), api-error.ts,
-mail-list-refresh.scss, the new trans-units in messages.xlf and messages.de.xlf. The working tree
-has an uncommitted change to mail-list-page.spec.ts from the parallel test-writer; tests were not
-part of this review.
+Files read in full: mail-list-sync.ts, mail-list-refresh.scss; the changed parts of
+mail-list-page.ts/.html, mail.service.ts, mail-folders-store.ts; MailListStore `load`, `reload`,
+`refresh`, `scope`, `items`, `loadError`; the Material button source in node_modules
+(`_icon-button-chunk.mjs`: `aria-disabled` input, `_getAriaDisabled`, `_getDisabledAttribute`).
+Tests were not reviewed in depth in this round (a separate helper re-checks them); no tests were run
+here to avoid clashing with that helper.
 
-What is correct: the Refresh button has an accessible name and title from the i18n unit
-`mail.refresh`, spins and is disabled while a check runs, and double clicks are guarded. The folder
-endpoint is called for a folder and the all-Inboxes endpoint for "All inboxes". A 200 reloads through
-`MailListStore.refresh()`, which keeps cursor and selection on items still present; the DOM rows are
-tracked by id, so the scroll position stays. A 202 leaves the list as it is and relies on the
-existing MAIL_FOLDER event subscription, as the criterion asks. A result for a list that is no longer
-shown does not reload the new list (scope guard on line 39). The automatic check waits for the folder
-tree, treats a missing or unparsable `lastSyncedAt` as stale, uses the 60 s threshold, runs once per
-opened list (re-armed when the list changes), is skipped while a search is shown, and does not block
-the cached list. Errors use `NotificationService.error` with the Problem Details `detail` or title,
-and "All inboxes" failures name each account by address with the server's `detail`. The effect writes
-signals only inside `untracked`, which Angular 22 allows. The four new i18n units exist in both
-messages.xlf and messages.de.xlf with matching ids and placeholder.
+## Round-1 findings: resolution
+
+- CR-1 (P1, automatic check swallowed when switching lists): resolved. `checkIfStale` now stores the
+  shown stale list as `pending` when another check runs, and `refresh` starts it in `finally` after
+  `running` is reset (mail-list-sync.ts:59-65, 91). The pending check is dropped, and `autoChecked`
+  re-armed, when the user opens a different list or shows a search (lines 76-80), so a pending check
+  can only start for the list still shown. Reopening the list whose own check runs starts no second
+  check (`runningFor`, line 90). A result for a list no longer shown neither reloads nor notifies
+  (lines 49, 53), matching the recorded assumption. Walked through: A running, open B (pending B),
+  back to A (pending dropped, no duplicate), to B again (pending B again); A running, search on B
+  then clear (re-decided); all behave as intended. `running()` is read untracked in the effect path,
+  so the effect does not re-run on check start or end.
+- CR-2 (P2, Refresh did not recover a failed or loading list): resolved. `reloadList` calls
+  `store.reload()` when `items()` is null or `loadError()` is set, otherwise `store.refresh()`
+  (lines 101-105). Neither store method rejects, so the catch block cannot misreport a reload
+  failure as a check failure. Restarting a first page that is still loading is a deliberate, harmless
+  choice (the store's `loadSeq` drops the older page).
+- CR-3 (P3, Refresh active during search): resolved by disabling it (`[disabled]="search() !== null"`
+  plus a guard in the page's `refresh()`); recorded as an assumption. A natively disabled button
+  during search does not cause the focus-loss problem of CR-4, because the user is in the search box
+  when the search starts.
+- CR-4 (P3, focus loss and reduced motion): resolved. While a check runs the button keeps no native
+  `disabled` attribute and gets `aria-disabled="true"` through Material's `aria-disabled` input, which
+  `_getAriaDisabled()` returns ahead of its own logic, so the host binding does not override it;
+  clicks are ignored by the guards in the page and in `MailListSync.refresh`. The button therefore
+  keeps keyboard focus. Under `prefers-reduced-motion: reduce` the rotation is now `animation: none`
+  with a dimmed icon; `aria-busy` still conveys the state.
+- CR-5 (P3, all-Inboxes check also checks fresh Inboxes): accepted as recorded assumption (the
+  endpoint syncs all Inboxes in one call); no code change needed.
 
 ## P0 Critical
 
@@ -46,83 +67,31 @@ None.
 
 ## P1 High
 
-- [ ] **CR-1 | Switching lists while a check runs swallows the new list's automatic check**
-    - File: `web/src/app/features/mail/list/mail-list-sync.ts:32` (with lines 66-68)
-    - Category: Correctness
-    - Problem: `checkIfStale` marks the new list as checked (`this.autoChecked = key`, line 66) and
-      then calls `refresh(folderId)`, which returns immediately when any check is running (line 32).
-      Sequence: open "All inboxes" (or a folder) that is stale, its check starts (the server may wait
-      up to 15 s); click another stale folder in the tree before the check answers. The second
-      folder's check is never started, and because `autoChecked` already equals its key it is not
-      retried when the first check ends. Meanwhile the Refresh button of the newly shown folder
-      spins and is disabled for the old list's check, and a failure of the old check shows its error
-      notification on the new list without saying which folder it was about.
-    - Why it matters: acceptance criterion 2 ("Opening a folder ... whose lastSyncedAt is older than
-      60 s ... starts the same check in the background once") is not met in a normal navigation
-      flow; the user sees a stale folder with no check and a busy Refresh button that is unrelated to
-      it. This is exactly the folder-switch race the task is exposed to.
-    - Suggested fix: only mark the list as auto-checked when its check actually starts, or remember a
-      pending list and start its check in the `finally` of the running one when it is still the
-      shown list. Tie `running` (or a separate "running for key" signal) to the list it belongs to so
-      the button state reflects the shown list. Add a test: stale A opened, check pending, switch to
-      stale B, resolve A, expect a sync call for B.
+None.
 
 ## P2 Medium
 
-- [ ] **CR-2 | Refresh does not reload a list that failed to load or is still loading**
-    - File: `web/src/app/features/mail/list/mail-list-sync.ts:39`
-    - Category: Correctness
-    - Problem: after a successful check, `refresh` calls `MailListStore.refresh()`, which returns
-      without doing anything when `items()` is null (`mail-list-store.ts:401`), i.e. while the
-      first page loads or after it failed (`loadError` shown). Pressing Refresh on the "The messages
-      could not be loaded" screen therefore spins, checks the folder on the server, and leaves the
-      error screen as it is; only "Try again" recovers. The same applies to the automatic check
-      when its 200 arrives before the first page did and the list request was answered from the
-      cache before the sync finished (the folder event only follows when content changed).
-    - Why it matters: criterion 1 says the check is followed by a reload of the list; a Refresh
-      button that cannot recover the error state is a resilience gap users will hit when the
-      server was briefly unreachable.
-    - Suggested fix: when `store.items()` is null or `store.loadError()` is set (and no search is
-      shown), call `store.reload()` instead of `store.refresh()`; for the still-loading case a
-      reload after the running load (or ignoring it, if accepted) should be a deliberate choice.
+None.
 
 ## P3 Low
 
-- [ ] **CR-3 | Refresh is enabled while a search is shown but does nothing visible to the results**
-    - File: `web/src/app/features/mail/list/mail-list-page.html:46`
+- [ ] **CR-6 | Busy state and click guard are global, not tied to the shown list**
+    - File: `web/src/app/features/mail/list/mail-list-sync.ts:26` (with `:42`), `web/src/app/features/mail/list/mail-list-page.html:50-52`, `web/src/app/features/mail/list/mail-list-page.ts:326`
     - Category: Correctness
-    - Problem: the button stays active with search results shown; it syncs the folder, but
-      `MailListStore.refresh()` returns early for a search scope (`mail-list-store.ts:401`), so the
-      results are not re-run. The spinner turns and nothing changes.
-    - Why it matters: confusing behaviour; the criteria exclude the automatic check during a search
-      but say nothing about the manual one, so the current behaviour is an unrecorded decision.
-    - Suggested fix: either disable the button while `search()` is set, or re-run the search after
-      the check; record the choice with `tasks.py assume`.
-
-- [ ] **CR-4 | Keyboard focus is lost when the button disables itself; spin ignores reduced motion**
-    - File: `web/src/app/features/mail/list/mail-list-page.html:51`, `web/src/app/features/mail/list/mail-list-refresh.scss:9`
-    - Category: Quality
-    - Problem: `[disabled]="sync.running()"` disables the focused button right after Enter or Space,
-      so the browser drops focus to the document body and a keyboard or screen reader user loses
-      their place in the toolbar. Under `prefers-reduced-motion: reduce` the icon still rotates
-      continuously (only slower).
-    - Why it matters: accessibility of a new control; small but concrete.
-    - Suggested fix: keep the button focusable while busy (Material `disabledInteractive`, or
-      `aria-disabled` plus the existing `running()` guard in `refresh`), and stop the animation
-      (`animation: none`) under reduced motion, relying on `aria-busy`/disabled state instead.
-
-- [ ] **CR-5 | "All inboxes" automatic check also re-checks fresh (IDLE) Inboxes**
-    - File: `web/src/app/features/mail/list/mail-list-sync.ts:64-68`
-    - Category: Correctness
-    - Problem: when any one account's Inbox is older than 60 s, `syncInboxes()` checks the Inbox of
-      every account, including ones synced seconds ago via IDLE. Criterion 2 says the Inbox is
-      "included only if older than that threshold too"; the code applies the threshold only to
-      decide whether to start, not to which Inboxes are included.
-    - Why it matters: extra IMAP round trips on each opening of "All inboxes" for multi-account
-      users; arguably a criterion deviation, depending on reading.
-    - Suggested fix: either call the folder endpoint for the stale Inboxes only, or keep the
-      single all-Inboxes call and record the interpretation with `tasks.py assume`.
+    - Problem: `running` is one signal for whatever list the running check belongs to. When the user
+      leaves list A while its check runs (the all-Inboxes call can take several seconds) and opens a
+      fresh list B, the Refresh button on B spins and is `aria-disabled` for A's check, and a
+      Refresh click on B is ignored without being queued (`refresh` returns on `running()`). When A
+      ends, its result is dropped (by design) and B is never checked although the user asked for it.
+      A stale B is handled correctly through `pending`; only the manual click on B is lost.
+    - Why it matters: a small, transient confusion (spinner unrelated to the shown folder, a
+      swallowed click); the user can press Refresh again once the spinner stops. Not a criterion
+      violation.
+    - Suggested fix: derive the button state from `runningFor === shown list` (a signal), or let a
+      manual Refresh while another list's check runs set `pending` for the shown list, as the
+      automatic check already does. Optional; acceptable to leave as is.
 
 ## Review conclusion
 
-Material issues found; fix before completing the task.
+No material issues found. All round-1 findings are resolved or covered by recorded assumptions;
+the one new finding is P3 and optional.
