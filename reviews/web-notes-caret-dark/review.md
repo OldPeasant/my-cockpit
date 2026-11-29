@@ -4,7 +4,7 @@ Date: 2026-11-29
 
 Task: web-notes-caret-dark - Note editor: cursor invisible in dark theme
 
-Scope: `git diff 3f27235ac0fb1e987506e0ed20ad0b68b223e0ad..d2dcde987988f2e3b1fb1df9e742575e4bbf24c7` (caret rule in `web/src/app/features/notes/editor/markdown-editor.scss`, one test in `markdown-editor.spec.ts`), reviewed against acceptance criteria 1 and 3 as the parent asked. Criterion 2 (manual browser check) was not part of this review.
+Scope: `git diff 3f27235ac0fb1e987506e0ed20ad0b68b223e0ad..d2dcde987988f2e3b1fb1df9e742575e4bbf24c7` (caret rule in `web/src/app/features/notes/editor/markdown-editor.scss`, one test in `markdown-editor.spec.ts`), reviewed against acceptance criteria 1 and 3 as the parent asked. Criterion 2 (manual browser check) was not part of this review. A delta review of c9096b1ff (test-writer tests) follows at the end; the final reviewed revision is c9096b1ff.
 
 Requirements:
 - tasks/web-notes-caret-dark.md, acceptance criteria 1 and 3
@@ -14,9 +14,9 @@ Requirements:
 
 Git range:
 - Branch: main
-- HEAD: d2dcde987988f2e3b1fb1df9e742575e4bbf24c7
+- HEAD: d2dcde987988f2e3b1fb1df9e742575e4bbf24c7 (initial review), c9096b1ff (delta review)
 - Base/start: 3f27235ac0fb1e987506e0ed20ad0b68b223e0ad (merge-base with origin/main)
-- Commits reviewed: 1
+- Commits reviewed: 1, plus 1 in the delta review
 
 Summary: 0 P0, 0 P1, 0 P2, 0 P3
 
@@ -53,6 +53,21 @@ Criterion 1, other base-theme colors, checked against the extensions in `markdow
 Criterion 3, test:
 - `markdown-editor.spec.ts:139-144` reads `getComputedStyle(view().contentDOM).caretColor` and expects `var(--app-accent)`. jsdom does not resolve custom properties, so it returns the declared value, and that value can only come from our rule. Its first assertion (not black) is already implied by the `toBe` but does no harm.
 - `npm run check` was not run in this review, because the parent asked for no full check. The parent must record that evidence.
+
+## Delta review of c9096b1ff
+
+Scope: `git diff d2dcde987 c9096b1ff -- web/src` (test-writer tests only, `web/src/app/features/notes/editor/markdown-editor.spec.ts`, +73 lines). Final reviewed revision: c9096b1ff. No production code changed in this delta.
+
+Delta summary: 0 P0, 0 P1, 0 P2, 0 P3
+
+Checks:
+- Correctness: each new expectation matches a rule in `markdown-editor.scss`: placeholder `var(--app-fg-muted)` (line 40), `outline: none` on the focused editor (line 14), popup `color: var(--app-fg)` and selected option `var(--mat-sys-on-secondary-container)` (lines 50-67). jsdom returns custom-property values unresolved, so a `var(...)` result can only come from our rules; the exact-color assertions are meaningful and would fail if the base theme won. The background checks are only negative (not the base-theme `#f5f5f5` / `#17c`), and the spec comment explains why (jsdom does not expand a `background` shorthand containing `var()`). That is a known jsdom limit, documented in place; acceptable.
+- The probe test pins the jsdom assumption the other tests rely on (specificity beats source order), using a (0,2,0) vs (0,1,1) selector pair analogous to the base-theme vs host-scoped rules, and it removes its injected style and element in `finally`, so it does not leak into other tests.
+- Host template change: adding `placeholder="Write something"` to the shared test host does not affect the other tests (all 27 pass).
+- Flakiness: async waits use `vi.waitFor` (focus class, popup with 2 options) instead of fixed delays; no timers or real network. Low flake risk.
+- Conventions: fictitious test data (`Book hotel`, a UUIDv7-shaped id); Vitest and TestBed style consistent with the rest of the spec.
+
+Validation run in this delta review: `cd web && npx ng test --watch=false --include src/app/features/notes/editor/markdown-editor.spec.ts` -> 1 file, 27 tests passed.
 
 ## Review conclusion
 
