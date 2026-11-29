@@ -1,10 +1,11 @@
 ---
 title: Mail API: check a folder against the mail server now
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [mail-action-vanished-npe]
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
+lease_until: 2026-11-29T16:15:08Z
 ---
 ## Goal
 Let clients force an immediate check of a mail folder against the mail server, so messages deleted or moved
