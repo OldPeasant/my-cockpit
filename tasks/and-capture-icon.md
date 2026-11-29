@@ -22,3 +22,4 @@ none of its own, app-bar action otherwise). The web gets the same icon in web-ca
       capture entries, dashboard, widgets or tiles if any); screens' own Add buttons keep their "+".
 - [ ] Compose tests assert the capture icon in both placements (e.g. via a test tag or semantics on the
       icon); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
+- ASSUMPTION (2026-11-29 13:49+0100 by dell26/agent-1): Widget, quick-settings tile and app shortcut keep their existing inbox drawable (ic_capture_inbox, no plus); they were not switched to the move-to-inbox vector because res/ is outside this task's touches and the criterion only forbids a plus.
