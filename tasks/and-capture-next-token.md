@@ -1,11 +1,11 @@
 ---
 title: Android capture: parse and preview the >next token
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-capture-next-token,and-gtd-add-to-list]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/capture/share,android/app/src/test/java/ch/sonensei/cockpit/capture,android/app/src/main/res/values/strings_share.xml,android/app/src/main/res/values-de/strings_share.xml]
 prio: 2
-lease_until: 2026-11-29T10:27:35Z
+lease_until: 
 ---
 ## Goal
 The Android capture sheet parses the new `>next` token of `gtd-capture-next-token` (SPEC.md §4.5, already updated) offline in
@@ -24,3 +24,4 @@ parses the text again on upload, so queued captures go to NEXT anyway; this task
 - [x] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
   - verified (2026-11-29 11:09+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> pass (full suite incl. 5843 tests per test-writer run); sh scripts/check.sh at 8583d78 -> all checks passed
 - ASSUMPTION (2026-11-29 10:59+0100 by dell26/agent-1): Android had no in-app capture syntax hint, so none was added; >next shows as a Next heading (Inbox heading/segment relabelled, Checklist icon like the Next nav item), a Next preview chip, 'Save to Next Actions' button and 'Saved to Next Actions' toast; read-later ignores the token
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 77s on cee838912; criteria verified 4/4
