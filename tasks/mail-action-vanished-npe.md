@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,docs/upstream]
 prio: 2
-lease_until: 2026-11-29T15:37:54Z
+lease_until: 2026-11-29T15:40:46Z
 releases: 0
 extended: 
 hold: 
