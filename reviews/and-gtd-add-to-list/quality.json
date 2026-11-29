@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "task": "and-gtd-add-to-list",
+  "reviewed_revision": "f1b520828e2a4c41823a64e61bc2c92c5c27835f",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-gtd-add-to-list/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-gtd-add-to-list/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-gtd-add-to-list/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "round 1: create dialog now applies system bar, cutout and IME insets (fixes.md)"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: system Back ignored while a save is running (fixes.md); confirmed resolved in round 2"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: unseen Saved message dropped on create (fixes.md); leftover keyed view models per opening accepted as small"},
+    {"id": "R2-CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "accepted",
+     "note": "round 2: no Hilt in-app test taps a list FAB or presses system Back on the dialog; preset, cancel and busy behaviour are covered by TaskCreateViewModelTest and TaskCreateContentTest; recorded as assumption"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
