@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [mail-folder-sync-now]
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 2026-11-29T17:35:43Z
+lease_until: 2026-11-29T17:40:47Z
 ---
 ## Goal
 A refresh in the web mail list that makes the server check the shown folder against the mail server now
