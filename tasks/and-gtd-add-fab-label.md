@@ -1,11 +1,11 @@
 ---
 title: Android lists: one labelled Add FAB, capture moves to the app bar
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/main/res]
 prio: 2
-lease_until: 2026-11-29T14:01:21Z
+lease_until: 
 ---
 ## Goal
 On Android, Next, Waiting For, Scheduled and Someday now show two identical "+" FABs stacked at the
@@ -35,3 +35,4 @@ Add button becomes the only FAB, with a visible label.
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
   - verified (2026-11-29 14:39+0100 by dell26/agent-1): test-writer round 2 on HEAD 30fa98ea0: cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug createDebugUnitTestCoverageReport -> exit 0, 5893 tests 0 failures (AddToListFabInAppTest 4: four real lists have one labelled Add FAB, no capture FAB, app-bar capture action; Inbox/Dashboard keep capture FAB), lint 0 errors 0 warnings
 - ASSUMPTION (2026-11-29 14:03+0100 by dell26/agent-1): Add FAB stays extended (no collapse on scroll): Notes and Contacts extended FABs never collapse, so per the criterion the lists match them. Labels: Next action/Waiting for/Scheduled/Someday, de: Nächste Aktion/Warten auf/Geplant/Irgendwann.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 83s on f5bce0bab; criteria verified 5/5
