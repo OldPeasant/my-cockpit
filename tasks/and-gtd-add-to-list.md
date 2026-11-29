@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/lists,android/app/src/test/java/ch/sonensei/cockpit/gtd/task,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/lists,android/app/src/main/res/values,android/app/src/main/res/values-de]
 prio: 1
-lease_until: 2026-11-29T08:56:52Z
+lease_until: 2026-11-29T09:01:53Z
 releases: 1
 extended: 
 ---
