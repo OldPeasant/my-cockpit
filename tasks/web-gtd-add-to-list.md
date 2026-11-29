@@ -1,0 +1,30 @@
+---
+title: Web: add a task directly to Next/Waiting/Scheduled/Someday
+status: todo
+owner:
+deps: []
+touches: [web/src/app/features/gtd/task-detail,web/src/app/features/gtd/next,web/src/app/features/gtd/lists,web/src/locale]
+prio: 1
+---
+## Goal
+The owner wants to add an action that is already clear straight to Next Actions (or Waiting For, Scheduled, Someday),
+without capturing it to the Inbox first and processing it afterwards. SPEC.md §5.3 "Add directly to a list" (already
+updated, don't edit it). The server API is ready: `POST /api/v1/tasks` takes `list` and all other fields, so this is
+web-only. Android gets the same in `and-gtd-add-to-list`.
+
+## Acceptance criteria
+- [ ] Next Actions, Waiting For, Scheduled and Someday views show an "Add" button ("+ Next action", "+ Waiting for", ...;
+      German translations). It opens the task form (`features/gtd/task-detail`, reused, not a second form) in create mode
+      with the view's list preset. All fields of the edit form are available: title (required), notes, contexts, energy,
+      creativity, estimate, project (incl. "New project…"), due date/time, and the list's own field (Scheduled: required
+      scheduled date; Waiting For: waiting for text/contact, `waitingSince` = today). The list can still be changed in the form
+- [ ] Save creates exactly one task through `POST /api/v1/tasks` (client UUIDv7 id, so a retry after a network error doesn't
+      duplicate it); it appears in the view without a reload (filters still apply: a task that doesn't match the active
+      filter shows a short "Added, hidden by the filter" notice). Cancel / Escape creates nothing; parts of the form that only
+      make sense for an existing task (checklist, reminders, links, delete, convert, complete) are hidden or disabled until saved
+- [ ] On those four views the `N` key (not in an input/textarea/contenteditable, no modifier, no dialog open) opens the same
+      form; it is listed where the app documents its hotkeys (if anywhere) and does not clash with existing hotkeys
+- [ ] Keyboard-only and screen reader usable (focus moves to the title on open and back to the button on close; button has an
+      accessible name); new strings are in `messages.xlf` and `messages.de.xlf`
+- [ ] Unit tests cover the criteria above (create mode per list, required fields, retry idempotency, cancel, filter notice,
+      hotkey); `cd web && npm run check` passes
