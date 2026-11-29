@@ -15,9 +15,10 @@ account. Builds on the collapsible account sidebar (web-mail-folder-nav) and the
 the folder API (mail-folder-unread-api). Web only.
 
 ## Acceptance criteria
-- [ ] Every selectable folder row with unread messages shows its `unreadCount` as a compact badge at the
+- [x] Every selectable folder row with unread messages shows its `unreadCount` as a compact badge at the
       row's end (hidden at 0; "999+" above 999); the folder name gets bold when it has unread mail.
       Sent, Drafts and Trash show no badge.
+  - verified (2026-11-29 12:16+0100 by dell26/agent-1): cd web && npm run check -> exit 0, 202 files/5178 tests pass incl. mail-folder-tree.spec.ts badge tests (hidden at 0, 999+, bold class, no badge on Sent/Drafts/Trash/non-selectable) and folderUnread/unreadBadge store tests
 - [ ] Each account header shows that account's Inbox unread count, also while the account is collapsed,
       and "All inboxes" shows the sum of all accounts' Inbox counts.
 - [ ] Counts update without a page reload: after read/unread, archive, delete, move or spam actions in the
