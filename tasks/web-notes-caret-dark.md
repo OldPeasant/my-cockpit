@@ -1,11 +1,11 @@
 ---
 title: Note editor: cursor invisible in dark theme
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/notes/editor]
 prio: 2
-lease_until: 2026-11-29T11:48:22Z
+lease_until: 
 ---
 ## Goal
 In the dark theme the text cursor is invisible in the web note editor (the CodeMirror body; the title
@@ -29,3 +29,4 @@ Same kind of fix as the placeholder rule in that file (`.cm-editor .cm-placehold
       black (or, if jsdom can't compute it, a test that the overriding rule is present, with the reason);
       `cd web && npm run check` passes.
   - verified (2026-11-29 12:29+0100 by dell26/agent-1): markdown-editor.spec.ts: computed caretColor of .cm-content == var(--app-accent) (jsdom honours specificity: test fails with the old selector, passes with the fix; plus probe/placeholder/outline/autocomplete override tests, 27 passed); cd web && npm run check -> 202 files / 5183 tests passed, lint + build ok
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 78s on dd82b8ef6; criteria verified 3/3
