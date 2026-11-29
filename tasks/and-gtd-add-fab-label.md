@@ -29,3 +29,4 @@ Add button becomes the only FAB, with a visible label.
 - [ ] Compose/unit tests cover: on each of the four lists exactly one FAB (the labelled Add button) and
       the capture action in the app bar; on another screen the capture FAB as before;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
+- ASSUMPTION (2026-11-29 14:03+0100 by dell26/agent-1): Add FAB stays extended (no collapse on scroll): Notes and Contacts extended FABs never collapse, so per the criterion the lists match them. Labels: Next action/Waiting for/Scheduled/Someday, de: Nächste Aktion/Warten auf/Geplant/Irgendwann.
