@@ -179,7 +179,23 @@ describe('Shell', () => {
     expect(sidenav.opened).toBe(false);
   });
 
-  it('opens capture with Q, Ctrl+Shift+Space and the + button', async () => {
+  it('shows the move_to_inbox icon on the Capture button and keeps its accessible name', async () => {
+    await setup();
+    const button = root.querySelector<HTMLButtonElement>('button.capture')!;
+    const icon = button.querySelector('svg')!;
+    expect(icon.getAttribute('data-icon')).toBe('move_to_inbox');
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(icon.querySelector('path')!.getAttribute('d')).toContain('M19 3H5');
+    expect(icon.querySelector('path')!.getAttribute('d')).not.toBe(
+      'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
+    );
+    expect(button.querySelector('kbd.hint')!.textContent!.trim()).toBe('Q');
+    // The icon is aria-hidden, so the button's name still comes from its "Capture" text.
+    expect(button.textContent!.replace(/\s+/g, '')).toBe('CaptureQ');
+    expect(button.getAttribute('aria-label')).toBeNull();
+  });
+
+  it('opens capture with Q, Ctrl+Shift+Space and the Capture button', async () => {
     await setup();
     const q = keydown({ key: 'q' });
     expect(capture.open).toHaveBeenCalledTimes(1);
