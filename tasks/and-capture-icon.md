@@ -15,9 +15,10 @@ shell FAB and as the app-bar action on screens with their own FAB), which looks 
 none of its own, app-bar action otherwise). The web gets the same icon in web-capture-icon.
 
 ## Acceptance criteria
-- [ ] `CaptureButton` (`capture/entry/CaptureButton.kt`) shows `Icons.Outlined.MoveToInbox` instead of
+- [x] `CaptureButton` (`capture/entry/CaptureButton.kt`) shows `Icons.Outlined.MoveToInbox` instead of
       `Icons.Outlined.Add` in both placements (FAB and app-bar action); the pending-count badge, content
       description ("Capture to Inbox" / pending plural) and test tags stay unchanged.
+  - verified (2026-11-29 13:59+0100 by dell26/agent-1): CaptureButton.kt draws Icons.Outlined.MoveToInbox via CaptureIcon in both placements; tags/badge/descriptions unchanged; ./gradlew testDebugUnitTest --tests '*CaptureButton*' -> CaptureButtonTest 14/14, CaptureButtonFlowTest 3/3 pass (placement icon, real-shell icon, badge/description tests)
 - [ ] No other capture entry point in the app still uses a "+" for capture (check e.g. the share/quick
       capture entries, dashboard, widgets or tiles if any); screens' own Add buttons keep their "+".
 - [ ] Compose tests assert the capture icon in both placements (e.g. via a test tag or semantics on the
