@@ -21,8 +21,9 @@ Same kind of fix as the placeholder rule in that file (`.cm-editor .cm-placehold
       `!important`. Check the other CodeMirror base-theme colors the editor relies on in dark mode
       (selection background, active-line/selection-match, autocomplete popup, focused outline) and fix
       any that are likewise unreadable on the dark background; leave readable ones unchanged.
-- [ ] Verified in a real browser against `npm start` in dark theme (OS dark preference or the app's
+- [x] Verified in a real browser against `npm start` in dark theme (OS dark preference or the app's
       theme setting): the caret is visible in the note body and selection is readable; light theme unchanged.
+  - verified (2026-11-29 12:27+0100 by dell26/agent-1): npm start (ng serve :4200, proxied to the e2e stack kept on :8080, E2E_KEEP=1 npm run e2e) + a temporary Playwright spec (chromium, colorScheme dark/light, real API login session): note body caret-color dark = rgb(171,199,255) = --app-accent (body bg rgb(18,19,22)), light = rgb(0,92,187) = --app-accent; Shift+Home native selection screenshot in dark shows light text on blue highlight (readable); focused outline none -> 2 passed
 - [ ] A Vitest test asserts the computed `caret-color` of `.cm-content` is the accent color, not
       black (or, if jsdom can't compute it, a test that the overriding rule is present, with the reason);
       `cd web && npm run check` passes.
