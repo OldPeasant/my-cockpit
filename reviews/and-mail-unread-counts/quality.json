@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task": "and-mail-unread-counts",
+  "reviewed_revision": "2e7412e2901bd62ef2eba2e7a38a4c55bac74c08",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-mail-unread-counts/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-mail-unread-counts/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-mail-unread-counts/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "top-bar badge no longer repeats the unread description; confirmed in round-2 review"},
+    {"id": "TW-1", "source": "test-writer", "severity": "P3", "disposition": "fixed",
+     "note": "same issue as CR-1; MailboxPickerUnreadTest passes on the final code"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.mail.list.*'", "result": "pass"}
+  ]
+}
