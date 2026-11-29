@@ -47,10 +47,11 @@ applied the command. One message works (slot 0 is filled), which is why it shows
       `ImapIdleConnector.kt`) and the header sync while a folder is open; none may crash or drop into a
       reconnect loop because of it.
   - verified (2026-11-29 16:19+0100 by dell26/agent-1): grep for IMAPStore creation/ResyncData in server/.../mail: only MailSessions.connectImap (pool: actions + header sync, which opens with QRESYNC) and ImapIdleConnector create stores; both use VanishedSafeImapStore.of, so every unsolicited VANISHED is split before IMAPFolder.handleResponse. ImapIdleConnector never opens with ResyncData, so the IDLE connection never ENABLEs QRESYNC (covered by the safe store anyway). VanishedSafeImapStoreTests (split + NPE repro) pass -> no crash path left
-- [ ] A regression test reproduces the bug before the fix: an IMAP server (scripted socket server or a
+- [x] A regression test reproduces the bug before the fix: an IMAP server (scripted socket server or a
       test double that speaks enough IMAP, since GreenMail lacks QRESYNC) that advertises QRESYNC/MOVE/UIDPLUS
       and answers a `UID MOVE` of 3 messages with `VANISHED <uid-set>` + `COPYUID`; the action returns ok for all
       ids. Same for the IDLE path if it was affected. `cd server && ./gradlew check` passes.
+  - verified (2026-11-29 16:40+0100 by dell26/agent-1): Regression tests on a scripted socket IMAP server (ScriptedQresyncImapServer: CAPABILITY QRESYNC MOVE UIDPLUS, UID MOVE of 3 -> VANISHED 1:3 + COPYUID): plain IMAPStore throws the getMessageNumber NPE (bug reproduced), safe store returns ok for all ids; IDLE path: ImapIdleConnectorVanishedTests (plain store NPE, ImapIdleConnector survives VANISHED 1:3 during IDLE); ./server/gradlew -p server check -q at cada03240 -> exit 0, no failures
 - [x] A short upstream bug report text for Angus Mail (title, affected versions, the off-by-one line, a minimal
       reproduction) is written to `docs/upstream/angus-mail-vanished-npe.md`, so a human can file it.
   - verified (2026-11-29 16:19+0100 by dell26/agent-1): docs/upstream/angus-mail-vanished-npe.md written: title, affected versions (Angus 2.0.5, 2.1.0-M1), the createMessagesForUIDs msgs[i++] off-by-one, minimal reproduction -> file present and complete
