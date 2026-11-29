@@ -1,11 +1,11 @@
 ---
 title: Android: tray-with-arrow icon for the Capture button
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/capture]
 prio: 2
-lease_until: 2026-11-29T13:15:57Z
+lease_until: 
 ---
 ## Goal
 Make the Android Capture button recognisable on every screen. Today it shows a plain "+" (both as the
@@ -26,3 +26,4 @@ none of its own, app-bar action otherwise). The web gets the same icon in web-ca
       icon); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
   - verified (2026-11-29 13:59+0100 by dell26/agent-1): CaptureButtonTest 'both placements show the move-to-inbox icon' + real CockpitShell test via CaptureIconKey semantics; cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> exit 0; sh scripts/check.sh -> all checks passed
 - ASSUMPTION (2026-11-29 13:49+0100 by dell26/agent-1): Widget, quick-settings tile and app shortcut keep their existing inbox drawable (ic_capture_inbox, no plus); they were not switched to the move-to-inbox vector because res/ is outside this task's touches and the criterion only forbids a plus.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 79s on 526b69813; criteria verified 3/3
