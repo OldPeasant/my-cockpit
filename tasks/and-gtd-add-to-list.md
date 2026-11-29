@@ -25,3 +25,4 @@ Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updat
 - [ ] New strings are in English and German (`res/values/` + `res/values-de/`)
 - [ ] ViewModel + Robolectric/Compose UI tests cover the criteria above; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug`
       and `sh scripts/check.sh` pass
+- ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The create form opens as a full-screen dialog above the list (gtd/task/TaskCreate.kt) rather than a new nav route, because CockpitShell is outside the task's touches; it reuses TaskDetailContent's EditForm and TaskDetailViewModel.
