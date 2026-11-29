@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "gtd-capture-next-token",
-  "reviewed_revision": "655e4b353beeb6df150839bb8945d85ac87da56d",
+  "reviewed_revision": "a0147b61d0a00b6a6ccaf0cf0a2422c13df5edc3",
   "helpers": {
     "test-writer":   {"status": "completed", "report": "reviews/gtd-capture-next-token/tests.md"},
     "code-reviewer": {"status": "completed", "report": "reviews/gtd-capture-next-token/review.md"},
