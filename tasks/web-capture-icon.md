@@ -18,8 +18,9 @@ and `Q` hint stay.
       one, `aria-hidden`, sized and colored as now) instead of the "+"; the text "Capture" and the `Q`
       hint stay; it still looks right in light and dark theme and on narrow screens (where only the icon
       may show, it still has an accessible name).
-- [ ] Any other place in the web app that opens the capture dialog with a "+" (e.g. the New page or
+- [x] Any other place in the web app that opens the capture dialog with a "+" (e.g. the New page or
       dashboard, if they have one) uses the same icon; Add buttons of features keep their "+".
+  - verified (2026-11-29 14:46+0100 by dell26/agent-1): grep -rn openCapture/CAPTURE_DIALOG/capture across web/src/app (non-spec) -> only shell.ts/shell.html open the capture dialog; New page and dashboard have no capture '+'; mail folder Add '+' untouched (code-reviewer confirmed) -> no other place to change
 - [ ] A Vitest test asserts the shell's Capture button renders the new icon and keeps its accessible
       name; `cd web && npm run check` passes.
 - ASSUMPTION (2026-11-29 14:45+0100 by dell26/agent-1): Used the Outlined move_to_inbox path (matches Android Icons.Outlined.MoveToInbox). Only the shell top bar opens the capture dialog in the web app (New page/dashboard have no capture '+'), so criterion 2 needed no change. On narrow screens the 'Capture' text stays visible (only the Q hint hides), as before.
