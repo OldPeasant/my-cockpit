@@ -21,9 +21,14 @@ import org.eclipse.angus.mail.imap.protocol.UIDSet
  *
  * [VanishedSafeImapFolder] hands such a response to Angus as one `VANISHED` per UID, which Angus handles correctly
  * (slot 0 is filled): the message cache and the folder listeners stay exactly as Angus intends. The UIDs go from the
- * highest down, so expunging one message never renumbers the ones still to come (ascending order left every second
+ * highest down, so expunging one message never renumbers the ones still to come: Angus expunges a vanished message
+ * from its cache using its stored message number as the current sequence number (ascending order left every second
  * message unexpunged in the scripted-server test).
  * `VANISHED (EARLIER)` is passed on unchanged; Angus handles it on `SELECT` only and it does not reach this path.
+ *
+ * Drop this workaround only once Angus handles a multi-UID `VANISHED` correctly in both respects: the off-by-one in
+ * `createMessagesForUIDs` and the expunge by stale message number in ascending order in `handleResponse`. Verify that
+ * with `VanishedSafeImapStoreTests` against a plain Angus store (no NPE, and every vanished message expunged).
  */
 class VanishedSafeImapStore(
 	session: Session,

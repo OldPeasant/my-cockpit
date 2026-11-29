@@ -23,7 +23,9 @@ for (int i = 0; i < uids.length; i++) {
 }
 ```
 
-Every second slot of the array stays `null`, and the following loop in `handleResponse` fails:
+The loop therefore looks at only every second UID (`uids[0]`, `uids[2]`, ...): the other UIDs are skipped
+entirely, not just stored in the wrong slot. Every second slot of the array stays `null`, and the following loop
+in `handleResponse` fails:
 
 ```
 java.lang.NullPointerException: Cannot invoke "jakarta.mail.Message.getMessageNumber()" because "m" is null
@@ -36,7 +38,27 @@ java.lang.NullPointerException: Cannot invoke "jakarta.mail.Message.getMessageNu
 A `VANISHED` with a single UID works, because slot 0 is filled. The exception is thrown after the server has
 already run the command (e.g. `MOVE` of several messages), so the caller can't tell whether the command was applied.
 
-Fix: `msgs[i] = m;`.
+## Second problem: vanished messages are expunged by message number, in ascending order
+
+Fixing the off-by-one alone is not enough. For each vanished message, the loop in `handleResponse` passes
+`m.getMessageNumber()` to the message cache as if it were a current sequence number, and expunging one message
+renumbers every message after it. `createMessagesForUIDs` returns the messages in ascending UID order, so after
+the first message of a multi-UID `VANISHED` is expunged, the stored message numbers of the following ones point one
+(or more) positions too far: the wrong cached messages are removed, and some vanished messages stay in the cache
+as not expunged. No exception reveals this; the folder's message cache is silently out of step with the server.
+
+We saw this with our workaround: handing Angus one `VANISHED` per UID in ascending order left every second message
+unexpunged in the scripted-server test; highest UID first works, because expunging a message never renumbers the
+lower ones still to come.
+
+## Suggested fix
+
+Both parts are needed for a multi-UID `VANISHED` to work:
+
+1. In `createMessagesForUIDs`, fill every slot: `msgs[i] = m;` (no `i++` in the body).
+2. In the `VANISHED` branch of `handleResponse`, expunge the messages from the highest message number down (or
+   look up each message's current sequence number at the moment it is expunged), instead of using the stored
+   message numbers in ascending order.
 
 ## Minimal reproduction
 
@@ -45,6 +67,8 @@ Fix: `msgs[i] = m;`.
 2. `folder.moveUIDMessages(folder.getMessagesByUID(1, 3), store.getFolder("Trash"))`.
 3. The server answers `* VANISHED 1:3` and `A5 OK [COPYUID 7 1:3 11:13] done` (allowed by RFC 6851 and RFC 7162).
 4. `moveUIDMessages` throws the NullPointerException above.
+5. With only the off-by-one fixed, the same script no longer throws; check `isExpunged()` of all three moved
+   messages afterwards: with the ascending expunge, not all of them report `true` (second problem).
 
 A scripted socket server that does exactly this is in our test
 `VanishedSafeImapStoreTests` ("plain Angus store fails with an NPE on a multi-UID VANISHED").
@@ -57,4 +81,5 @@ server sends a new `EXISTS`.
 ## Our workaround
 
 An `IMAPFolder` subclass whose `handleResponse` passes a multi-UID `VANISHED` on as one `VANISHED` per UID, highest
-UID first (`server/src/main/kotlin/ch/sonensei/cockpit/mail/imap/VanishedSafeImapStore.kt`).
+UID first (`server/src/main/kotlin/ch/sonensei/cockpit/mail/imap/VanishedSafeImapStore.kt`). A single-UID
+`VANISHED` avoids the off-by-one, and highest first avoids the renumbering problem.
