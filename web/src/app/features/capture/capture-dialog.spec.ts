@@ -4,7 +4,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { CapturePreviewResponse, FileResponse, TaskResponse } from '../../api/generated';
 import { NotificationService, provideHttp, SILENT_ERRORS } from '../../core/http';
 import { bookmark } from '../bookmarks/testing';
-import { CaptureDialog, isSingleUrl, PREVIEW_DEBOUNCE_MS } from './capture-dialog';
+import { CaptureDialog, isSingleUrl, PREVIEW_DEBOUNCE_MS, savedMessage } from './capture-dialog';
 
 const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -152,6 +152,41 @@ describe('CaptureDialog', () => {
       const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
       expect(tokens).toEqual(['Next']);
       expect(el().querySelector('.token.list.next')).not.toBeNull();
+    });
+
+    it('shows the Next chip as text in place of Inbox, followed by the other tokens', async () => {
+      type('Call plumber >next #Home @phone !2026-11-03');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http.expectOne('/api/v1/capture/preview').flush({
+        title: 'Call plumber',
+        list: 'NEXT',
+        project: { id: 'p1', title: 'Home' },
+        contexts: [{ id: 'c1', name: 'phone' }],
+        dueDate: '2026-11-03',
+      } satisfies CapturePreviewResponse);
+      await settle();
+      expect(el().querySelector('.preview-title')?.textContent?.trim()).toBe('Call plumber');
+      const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
+      expect(tokens).toEqual(['Next', '#Home', '@phone', 'Due Tue, Nov 3']);
+      expect(el().querySelector('.token.waiting')).toBeNull();
+    });
+
+    it('switches the chip back to Inbox when >next is removed', async () => {
+      type('Call plumber >next');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http
+        .expectOne('/api/v1/capture/preview')
+        .flush({ title: 'Call plumber', list: 'NEXT', contexts: [] });
+      await settle();
+      type('Call plumber');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http
+        .expectOne('/api/v1/capture/preview')
+        .flush({ title: 'Call plumber', list: 'INBOX', contexts: [] });
+      await settle();
+      const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
+      expect(tokens).toEqual(['Inbox']);
+      expect(el().querySelector('.token.next')).toBeNull();
     });
 
     it('lists >next next to ^name in the syntax hint', () => {
@@ -321,6 +356,21 @@ describe('CaptureDialog', () => {
       expectCapture().flush(task('Call plumber', 'NEXT'));
       await settle();
       expect(notifications.info).toHaveBeenCalledWith('Captured to Next Actions: Call plumber');
+    });
+
+    it('Shift+Enter names the list of each saved capture in its feedback', async () => {
+      type('Call plumber >next');
+      press('Enter', { shiftKey: true });
+      expectCapture().flush(task('Call plumber', 'NEXT'));
+      await settle();
+      expect(notifications.info).toHaveBeenLastCalledWith('Captured to Next Actions: Call plumber');
+      expect(close).not.toHaveBeenCalled();
+
+      type('Water the plants');
+      press('Enter', { shiftKey: true });
+      expectCapture().flush(task('Water the plants'));
+      await settle();
+      expect(notifications.info).toHaveBeenLastCalledWith('Captured to Inbox: Water the plants');
     });
 
     it('names Waiting for in the saved feedback when the task landed there', async () => {
@@ -1200,6 +1250,22 @@ describe('CaptureDialog outside a MatDialog', () => {
     expect(notifications.info).toHaveBeenCalledWith('Captured to Inbox: Water the plants');
 
     expect(() => el.querySelector<HTMLButtonElement>('button.quiet')!.click()).not.toThrow();
+  });
+});
+
+describe('savedMessage', () => {
+  it.each<[TaskResponse['list'], string]>([
+    ['NEXT', 'Captured to Next Actions: Call plumber'],
+    ['WAITING', 'Captured to Waiting for: Call plumber'],
+    ['INBOX', 'Captured to Inbox: Call plumber'],
+  ])('%s -> %j', (list, expected) => {
+    expect(savedMessage(list, 'Call plumber')).toBe(expected);
+  });
+
+  it('keeps the title verbatim, also with token-like characters', () => {
+    expect(savedMessage('NEXT', 'Fix #42 <b>now</b> >next')).toBe(
+      'Captured to Next Actions: Fix #42 <b>now</b> >next',
+    );
   });
 });
 
