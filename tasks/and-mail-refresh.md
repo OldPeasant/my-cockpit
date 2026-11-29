@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [mail-folder-sync-now]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
-lease_until: 2026-11-29T17:15:31Z
+lease_until: 2026-11-29T17:20:34Z
 ---
 ## Goal
 Pull-to-refresh on the Android mail list that makes the server check the shown mailbox against the mail server
