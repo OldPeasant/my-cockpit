@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "web-gtd-add-to-list",
+  "reviewed_revision": "04ae269b0962a42690c37cd71d900beca5b44297",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/web-gtd-add-to-list/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-gtd-add-to-list/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/web-gtd-add-to-list/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "create mode never started; effect now calls startCreate once and never loads in create mode"},
+    {"id": "TW-1", "source": "test-writer", "severity": "High", "disposition": "fixed",
+     "note": "same defect as CR-1"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "dialog autoFocus false so focus stays on the title"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "dialog-level Escape via keydownEvents routed to TaskDetail.close"},
+    {"id": "CR-4", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "edge case: lost reply then edits before retry; server returns stored task, acceptable for idempotent create"},
+    {"id": "CR-5", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "notice wording when the list was changed in the form; task is still hidden from the view, wording acceptable"}
+  ],
+  "validation": [
+    {"command": "npm --prefix web run test:ci -- --include src/app/features/gtd", "result": "pass"},
+    {"command": "npm --prefix web run coverage -- --include src/app/features/gtd", "result": "pass"},
+    {"command": "npm --prefix web run check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
