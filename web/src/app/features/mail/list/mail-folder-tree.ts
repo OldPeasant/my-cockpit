@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink } from '@angular/router';
@@ -10,13 +17,14 @@ import {
   MailFolderNameDialog,
   MailFolderNameDialogData,
 } from './mail-folder-dialogs';
-import { MailFoldersStore } from './mail-folders-store';
+import { AccountTree, MailFoldersStore } from './mail-folders-store';
 import { MailService } from './mail.service';
 
 /**
  * The unified Inbox and the folder tree of every account. Each folder is a link to its list;
  * folders that only group others are plain text. Each account can get a new folder, each folder a
  * subfolder or a new name, or be deleted (not INBOX; folders with a role cannot be deleted).
+ * One account is open at a time: the account of the shown folder, else the one opened last.
  */
 @Component({
   selector: 'app-mail-folder-tree',
@@ -36,10 +44,25 @@ import { MailService } from './mail.service';
         <p class="error" role="alert">{{ error }}</p>
       }
       @for (tree of store.trees() ?? []; track tree.account.id) {
-        <section class="account" [attr.aria-label]="tree.account.emailAddress">
+        <section
+          class="account"
+          [class.open]="isOpen(tree.account)"
+          [attr.aria-label]="tree.account.emailAddress"
+        >
           <div class="account-head">
             <h2 class="account-name" [title]="tree.account.emailAddress">
-              {{ tree.account.emailAddress }}
+              <button
+                type="button"
+                class="account-toggle"
+                [attr.aria-expanded]="isOpen(tree.account)"
+                [attr.aria-controls]="'mail-account-' + tree.account.id"
+                (click)="toggle(tree)"
+              >
+                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M9.3 6.3 7.9 7.7l4.3 4.3-4.3 4.3 1.4 1.4 5.7-5.7z" />
+                </svg>
+                <span class="account-address">{{ tree.account.emailAddress }}</span>
+              </button>
             </h2>
             <button
               type="button"
@@ -53,7 +76,7 @@ import { MailService } from './mail.service';
               </svg>
             </button>
           </div>
-          <ul>
+          <ul [id]="'mail-account-' + tree.account.id" [hidden]="!isOpen(tree.account)">
             @for (node of tree.folders; track node.folder.id) {
               <li
                 class="node"
@@ -141,6 +164,43 @@ export class MailFolderTree {
 
   /** The shown folder; null for the unified Inbox. */
   readonly current = input<string | null>(null);
+
+  /** The account of the shown folder; null for the unified Inbox or a folder not (yet) known. */
+  private readonly currentAccount = computed(() => {
+    const id = this.current();
+    return (id && this.store.folderById().get(id)?.accountId) || null;
+  });
+
+  /**
+   * The open account. Reopens the shown folder's account whenever it or the folders change (URL,
+   * back/forward, search result, folder create/rename); with the unified Inbox the last one stays.
+   */
+  private readonly open = linkedSignal<
+    { account: string | null; trees: readonly AccountTree[] | null },
+    string | null
+  >({
+    source: () => ({ account: this.currentAccount(), trees: this.store.trees() }),
+    computation: (source, previous) => source.account ?? previous?.value ?? null,
+  });
+
+  protected isOpen(account: MailAccountResponse): boolean {
+    return !!account.id && this.open() === account.id;
+  }
+
+  /**
+   * A closed account opens (closing the others) and shows its Inbox; the open one just closes.
+   */
+  protected toggle(tree: AccountTree): void {
+    const id = tree.account.id;
+    if (!id) return;
+    if (this.open() === id) {
+      this.open.set(null);
+      return;
+    }
+    this.open.set(id);
+    const inbox = tree.folders.find((node) => node.folder.role === 'INBOX')?.folder;
+    if (inbox) void this.router.navigate(['/mail/folders', inbox.id]);
+  }
 
   protected label(folder: MailFolderResponse): string {
     return folderLabel(folder);
