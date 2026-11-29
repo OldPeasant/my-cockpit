@@ -22,10 +22,11 @@ web-only. Android gets the same in `and-gtd-add-to-list`.
       creativity, estimate, project (incl. "New project…"), due date/time, and the list's own field (Scheduled: required
       scheduled date; Waiting For: waiting for text/contact, `waitingSince` = today). The list can still be changed in the form
   - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> 1115 passed; task-detail-create.spec.ts (create mode per list: Next/Waiting waitingSince=today/Scheduled required date/Someday, all fields, list change) + list-pages/next-view specs (button labels on 4 views) pass; de translations in messages.de.xlf checked by code-reviewer
-- [ ] Save creates exactly one task through `POST /api/v1/tasks` (client UUIDv7 id, so a retry after a network error doesn't
+- [x] Save creates exactly one task through `POST /api/v1/tasks` (client UUIDv7 id, so a retry after a network error doesn't
       duplicate it); it appears in the view without a reload (filters still apply: a task that doesn't match the active
       filter shows a short "Added, hidden by the filter" notice). Cancel / Escape creates nothing; parts of the form that only
       make sense for an existing task (checklist, reminders, links, delete, convert, complete) are hidden or disabled until saved
+  - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> pass: task-detail-create.spec.ts one POST with UUIDv7, same id on retry after network error, Cancel/Escape create nothing, existing-only sections hidden; list-pages/next-view specs: shown without reload + 'Added, hidden by the filter' notice
 - [ ] On those four views the `N` key (not in an input/textarea/contenteditable, no modifier, no dialog open) opens the same
       form; it is listed where the app documents its hotkeys (if anywhere) and does not clash with existing hotkeys
 - [ ] Keyboard-only and screen reader usable (focus moves to the title on open and back to the button on close; button has an
