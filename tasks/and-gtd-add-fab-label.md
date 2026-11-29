@@ -19,11 +19,12 @@ Add button becomes the only FAB, with a visible label.
 - [x] `CockpitDestination.withOwnFab` includes Next, Waiting, Scheduled and Someday: on these screens the
       shell shows the capture button as the app-bar action (with its pending badge) and no capture FAB.
   - verified (2026-11-29 14:15+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests '*AddToListFabInAppTest' --tests '*CaptureButtonTest' (Hilt MainActivity, real shell): on Next/Waiting/Scheduled/Someday CaptureButtonTags.FAB count 0, ACTION count 1 (badge-bearing app-bar action) -> passed
-- [ ] The list's Add button is an `ExtendedFloatingActionButton` with the Add icon and a visible text
+- [x] The list's Add button is an `ExtendedFloatingActionButton` with the Add icon and a visible text
       label per list (e.g. "Next action", "Waiting for", "Scheduled", "Someday", German translations in
       `values-de`; keep the existing full "Add next action" etc. as content description), placed like the
       other screens' own FABs (no stacking offset). It collapses to icon-only while the list is scrolled
       down, if that matches the other extended FABs in the app (Notes/Contacts); otherwise stays extended.
+  - verified (2026-11-29 14:15+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests '*AddToListFabInAppTest' --tests '*TaskCreateContentTest' --tests '*TaskCreateStringsTest' -> passed: ExtendedFloatingActionButton with visible label per list (en + de qualifier), full 'Add next action' etc. as content description, 16dp from the corner (no stacking); stays extended like Notes/Contacts (they never collapse, recorded assumption)
 - [ ] The extra stacking clearance (`AddFabClearance`) is removed: list content and snackbars use the
       normal FAB clearance, so the last row and snackbars are not hidden behind the FAB.
 - [ ] Other screens are unchanged (Inbox, Dashboard etc. still show the capture FAB).
