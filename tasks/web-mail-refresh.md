@@ -23,3 +23,4 @@ A refresh in the web mail list that makes the server check the shown folder agai
       failed); the cached list stays.
 - [ ] Vitest tests cover button states, the sync call per mailbox type, reload after success, 202 handling, the
       automatic stale check (fires once, not for fresh folders) and error display; `cd web && npm run check` passes.
+- ASSUMPTION (2026-11-29 18:10+0100 by dell26/agent-1): Automatic stale check also reports failures via the error notification (same as Refresh) and spins the Refresh button while it runs; once per opened list (folder id or All inboxes), re-armed when the user switches lists.
