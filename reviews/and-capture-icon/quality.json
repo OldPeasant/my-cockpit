@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "task": "and-capture-icon",
+  "reviewed_revision": "e66784056e7283085542cc33a91e99d4826a6a69",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-capture-icon/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-capture-icon/review.md"},
+    "fixer":         {"status": "not_required", "reason": "no findings needing a change; only an optional P3 that was accepted"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "widget/tile/shortcut keep the plain inbox drawable (no plus); res/ is outside this task's touches, recorded as an assumption"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}

@@ -4,7 +4,7 @@ Date: 2026-11-29
 
 Task: and-capture-icon - Android: tray-with-arrow icon for the Capture button
 
-Scope: commits of the task since base 8992d81504af0793e911dae758b85d871691ae0c (`git diff 8992d815..HEAD`); committed changes only. The uncommitted edit to CaptureButtonTest.kt in the working tree (concurrent test-writer) is not part of this review.
+Scope: commits of the task since base 8992d81504af0793e911dae758b85d871691ae0c through the final revision e66784056 (`git diff 8992d815..e66784056`); committed changes only. Second pass focused on the delta `git diff e26e6aee5..e66784056 -- android`. Working tree was clean at review time.
 
 Requirements:
 - tasks/and-capture-icon.md acceptance criteria 1-3
@@ -13,9 +13,9 @@ Requirements:
 
 Git range:
 - Branch: main
-- HEAD: e26e6aee58cc083596570b5e1461775bae4c9ff0 (task commit, rebased from 82fce4464 with an identical android diff; the other commit in range, 16a7ff495, only touches tasks/)
+- HEAD: e66784056e7283085542cc33a91e99d4826a6a69
 - Base/start: 8992d81504af0793e911dae758b85d871691ae0c
-- Commits reviewed: 2 (1 code commit, 1 board-only commit)
+- Commits reviewed: 3 (16a7ff495 board-only; e26e6aee5 production change and first test; e66784056 two additional tests plus helper reports)
 
 Summary: 0 P0, 0 P1, 0 P2, 1 P3
 
@@ -31,7 +31,17 @@ Summary: 0 P0, 0 P1, 0 P2, 1 P3
    - Dashboard: no Add icon in dashboard/.
    - Remaining `Icons.Outlined.Add` uses (TaskCreate "Add to list" FAB, Projects, Bookmarks, Habits, Calendar editor, Contacts, Links, Passkeys) are those screens' own Add actions and keep their "+", as required.
    Met.
-3. CaptureButtonTest.kt adds `both placements show the move-to-inbox icon, not a plus`: renders both placements, finds the single icon node under each button tag in the unmerged tree, and asserts `CaptureIconKey == Icons.Outlined.MoveToInbox` and not `Icons.Outlined.Add`. This checks the actual vector drawn (the key is set from the same value passed to `Icon`), in both placements, including with a badge. Existing badge/description tests are untouched. Per the parent agent, ktlintCheck, lintDebug and CaptureButtonTest pass; Gradle was not run in this review on request.
+3. CaptureButtonTest.kt `both placements show the move-to-inbox icon, not a plus` renders both placements, finds the single icon node under each button tag in the unmerged tree, and asserts `CaptureIconKey == Icons.Outlined.MoveToInbox` and not `Icons.Outlined.Add`. The key is set from the same value passed to `Icon`, so this checks the vector actually drawn. Met. Gradle was not run in this review on request; the parent runs the suite.
+
+## Delta review (e26e6aee5..e66784056)
+
+Only `android/app/src/test/java/ch/sonensei/cockpit/capture/entry/CaptureButtonTest.kt` changed under android/ (plus reports under reviews/). No production code changed, so the production findings above still apply unchanged.
+
+- `in the real shell every screen's capture button draws the move-to-inbox icon` (CaptureButtonTest.kt:139): navigates the real `CockpitShell` through every `CockpitDestination`, picks the expected button tag from the existing `OWN_FAB` set, asserts exactly one `ICON` node under it carrying `Icons.Outlined.MoveToInbox`, and that there is exactly one `ICON` node on screen overall. This strengthens criterion 3 by covering the shell integration path, not just the isolated `CaptureButtonContent`. It mirrors the pattern of the existing `every screen has exactly one capture button ...` test (same navController setup, same `OWN_FAB` source of truth), so it stays consistent with neighbouring tests.
+- `the icon change keeps the badge and the description in both placements` (CaptureButtonTest.kt:159): asserts the FAB and ACTION content descriptions ("Capture to Inbox" / "Capture to Inbox, 5 to sync") and that exactly one badge exists, under the ACTION button (FAB has count 0). The assertions are behavioural and correct against the production code (badge only when count is above 0, description from the plural resource). It partly overlaps with existing description tests, but adds the both-placements-in-one-composition check, which is a reasonable regression guard for criterion 1 ("badge and description unchanged").
+- All used APIs (`hasAnyAncestor`, `SemanticsMatcher.expectValue`, `onAllNodes(..., true)`, `NavHostController`, `rememberNavController`) were already imported by e26e6aee5; no new imports, dependencies or suppressions. No tests were removed or weakened.
+
+No new findings from the delta.
 
 ## P0 Critical
 
