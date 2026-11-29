@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [mail-folder-unread-api]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
-lease_until: 2026-11-29T11:08:02Z
+lease_until: 2026-11-29T11:13:05Z
 ---
 ## Goal
 Show unread counts in the Android mail mailbox picker (`MailboxPicker` in
