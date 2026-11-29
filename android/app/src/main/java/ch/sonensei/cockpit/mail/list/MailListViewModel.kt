@@ -276,7 +276,7 @@ class MailListViewModel
          * shown; not while a search is shown. The screen collects it while shown. Failures are not shown: the list
          * stays as it is.
          */
-        suspend fun checkStaleOnOpen(clock: Clock = Clock.systemUTC()) =
+        suspend fun checkStaleOnOpen(clock: Clock = Clock.systemUTC()): Nothing =
             openings.collect { opening ->
                 val (count, mailbox) = opening ?: return@collect
                 if (count <= checkedOpening) return@collect
@@ -326,7 +326,12 @@ class MailListViewModel
 
         /** The checks a sync of [mailbox] runs: one folder, or the Inbox of each account. */
         private fun checkedAccounts(mailbox: Mailbox): Int =
-            if (mailbox is Mailbox.Folder) 1 else state.value.accounts.size.coerceAtLeast(1)
+            if (mailbox is Mailbox.Folder) {
+                1
+            } else {
+                state.value.accounts.size
+                    .coerceAtLeast(1)
+            }
 
         /** Loads the accounts and the first page of the current mailbox again. */
         fun refresh() = load(state.value.mailbox)
