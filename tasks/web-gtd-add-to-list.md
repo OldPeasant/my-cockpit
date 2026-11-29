@@ -27,8 +27,9 @@ web-only. Android gets the same in `and-gtd-add-to-list`.
       filter shows a short "Added, hidden by the filter" notice). Cancel / Escape creates nothing; parts of the form that only
       make sense for an existing task (checklist, reminders, links, delete, convert, complete) are hidden or disabled until saved
   - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> pass: task-detail-create.spec.ts one POST with UUIDv7, same id on retry after network error, Cancel/Escape create nothing, existing-only sections hidden; list-pages/next-view specs: shown without reload + 'Added, hidden by the filter' notice
-- [ ] On those four views the `N` key (not in an input/textarea/contenteditable, no modifier, no dialog open) opens the same
+- [x] On those four views the `N` key (not in an input/textarea/contenteditable, no modifier, no dialog open) opens the same
       form; it is listed where the app documents its hotkeys (if anywhere) and does not clash with existing hotkeys
+  - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> pass: task-create-dialog.spec.ts isAddHotkey ignores inputs/textarea/select/contenteditable/modifiers/open dialog, N listed in ? shortcut overview; page specs N on all 4 views; reviewer confirmed no clash
 - [ ] Keyboard-only and screen reader usable (focus moves to the title on open and back to the button on close; button has an
       accessible name); new strings are in `messages.xlf` and `messages.de.xlf`
 - [ ] Unit tests cover the criteria above (create mode per list, required fields, retry idempotency, cancel, filter notice,
