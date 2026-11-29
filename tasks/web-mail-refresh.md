@@ -1,11 +1,11 @@
 ---
 title: Web mail: Refresh button and automatic check of stale folders
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [mail-folder-sync-now]
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 2026-11-29T17:50:51Z
+lease_until: 
 ---
 ## Goal
 A refresh in the web mail list that makes the server check the shown folder against the mail server now
@@ -30,3 +30,4 @@ A refresh in the web mail list that makes the server check the shown folder agai
 - ASSUMPTION (2026-11-29 18:10+0100 by dell26/agent-1): Automatic stale check also reports failures via the error notification (same as Refresh) and spins the Refresh button while it runs; once per opened list (folder id or All inboxes), re-armed when the user switches lists.
 - ASSUMPTION (2026-11-29 18:10+0100 by dell26/agent-1): All inboxes auto check calls the all-Inboxes sync if at least one account's Inbox is stale (>60 s or never synced); a fresh Inbox is then checked too, since the endpoint syncs all at once. On 202 the list is not refetched (per criterion); the server sends no event when nothing changed.
 - ASSUMPTION (2026-11-29 18:24+0100 by dell26/agent-1): A check that finishes after the user switched lists neither reloads nor reports its errors (no context which folder); Refresh is disabled while search results are shown instead of re-running the search.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 83s on 9f84bf826; criteria verified 4/4
