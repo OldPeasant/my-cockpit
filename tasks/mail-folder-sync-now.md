@@ -1,0 +1,34 @@
+---
+title: Mail API: check a folder against the mail server now
+status: todo
+owner:
+deps: [mail-action-vanished-npe]
+touches: [server/src/main/kotlin/ch/sonensei/cockpit/mail,server/src/test/kotlin/ch/sonensei/cockpit/mail,api/openapi.yaml,web/src/app/api/generated]
+prio: 2
+---
+## Goal
+Let clients force an immediate check of a mail folder against the mail server, so messages deleted or moved
+elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folders are polled every 5 min,
+`MailPushProperties.pollInterval`). Server + regenerated API; the web (web-mail-refresh) and Android
+(and-mail-refresh) use it.
+
+## Acceptance criteria
+- [ ] New endpoint (e.g. `POST /api/v1/mail/folders/{id}/sync`) runs a verified sync of that folder
+      (`MailHeaderSyncService.verifyFolder`: new messages, flag changes, expunged messages by UID set) and
+      answers when it finished (200 with the folder incl. `lastSyncedAt`), or 202 if it did not finish within
+      a bounded wait (e.g. 15 s; the sync continues in the background and the usual `MAIL_FOLDER` change event
+      announces the result). Unknown folder -> 404; non-selectable folder -> 400; mail-server failure -> a
+      Problem Details error with the existing connection error code (`MailConnectionError`), no 500.
+- [ ] A way to check all Inboxes at once for "All inboxes" (e.g. `POST /api/v1/mail/inboxes/sync`, same wait
+      semantics, one account failing does not fail the others; the response says which accounts failed).
+- [ ] Concurrent requests for the same folder (double click, web + phone, a poll or IDLE sync already running)
+      coalesce into one sync instead of queueing several; repeated requests within a few seconds of a finished
+      sync return its result without contacting the mail server again (record the chosen debounce with
+      `tasks.py assume`). It uses the existing pool/locking, so it can't run in parallel with the header sync
+      of the same folder.
+- [ ] `MailFolderResponse` exposes `lastSyncedAt` (if not already), so clients can decide whether a folder
+      is stale (used for the automatic check when a folder is opened).
+- [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`); web still compiles.
+- [ ] Tests (GreenMail or existing sync test setup) cover: a message deleted on the server disappears after the
+      endpoint returns, a new one appears, coalescing of concurrent requests, 404/400, connection failure
+      mapping; `cd server && ./gradlew check` passes.
