@@ -1,11 +1,11 @@
 ---
 title: Android mail: pull-to-refresh and automatic check of stale folders
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [mail-folder-sync-now]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/mail/list]
 prio: 2
-lease_until: 2026-11-29T17:25:39Z
+lease_until: 
 ---
 ## Goal
 Pull-to-refresh on the Android mail list that makes the server check the shown mailbox against the mail server
@@ -31,3 +31,4 @@ now (endpoint from mail-folder-sync-now), plus an automatic check when a stale f
   - verified (2026-11-29 18:05+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug at 684217892 -> BUILD SUCCESSFUL (full Android suite, ktlint, lint); focused mail.list run with coverage: 474 tests in 50 classes pass, changed lines 93.6% covered (reviews/and-mail-refresh/tests.md)
 - ASSUMPTION (2026-11-29 17:33+0100 by dell26/agent-1): The automatic stale check (cache older than 60 s or unknown) runs silently: its failures show nothing, only pull-to-refresh shows the server's reason; it runs after each non-change-event load of a mailbox (opening, resume, Retry), once per load.
 - ASSUMPTION (2026-11-29 17:33+0100 by dell26/agent-1): Sync failures show the raw server errorCode (e.g. AUTH_FAILED), for All inboxes prefixed by the account address; a 502/503 on a single folder is a failure of its account, other 4xx show the generic load error. 202 ends the indicator without a reload (the change event reloads).
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 101s on ff5a64e8e; criteria verified 5/5
