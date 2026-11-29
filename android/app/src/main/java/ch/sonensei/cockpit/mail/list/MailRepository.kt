@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import retrofit2.Response
 import java.io.IOException
 import java.util.UUID
@@ -99,6 +100,37 @@ class MailRepository
          */
         suspend fun loadOlder(folder: Mailbox.Folder): MailResult<Int> =
             mailCall { mailBody(api.loadOlder(folder.folderId.toString(), LOAD_OLDER_LIMIT)).loaded }
+
+        /**
+         * Asks the server to check [mailbox] against the mail server now: one folder, or every account's Inbox for the
+         * unified Inbox. A mail server that could not be reached or refused the login (502/503) is a failure of that
+         * account in the answer, with the server's `errorCode`; no connection to the server is [MailResult.Offline].
+         */
+        suspend fun sync(mailbox: Mailbox): MailResult<MailSync> =
+            mailCall {
+                when (mailbox) {
+                    is Mailbox.Folder -> {
+                        val response = api.syncFolder(mailbox.folderId.toString())
+                        when {
+                            response.isSuccessful -> MailSync(finished = response.code() != ACCEPTED)
+                            response.code() == BAD_GATEWAY || response.code() == SERVICE_UNAVAILABLE ->
+                                MailSync(true, listOf(MailSyncFailure(mailbox.accountId, problemCode(response))))
+                            else -> throw MailHttpFailure(response.code())
+                        }
+                    }
+                    Mailbox.Unified -> {
+                        val response = api.syncInboxes()
+                        val body = mailBody(response)
+                        MailSync(
+                            finished = response.code() != ACCEPTED && body.pending.isEmpty(),
+                            failures =
+                                body.failures.map { f ->
+                                    MailSyncFailure(f.accountId?.let { runCatching { UUID.fromString(it) }.getOrNull() }, f.errorCode)
+                                },
+                        )
+                    }
+                }
+            }
 
         /** The newest [wanted] mails of [mailbox] (fewer if it has fewer), read page by page, with the cursor after them. */
         suspend fun messagesUpTo(
@@ -209,6 +241,10 @@ class MailRepository
         internal companion object {
             const val PAGE_SIZE = 50
 
+            private const val ACCEPTED = 202
+            private const val BAD_GATEWAY = 502
+            private const val SERVICE_UNAVAILABLE = 503
+
             /** The largest page the server returns. */
             const val MAX_PAGE_SIZE = 200
 
@@ -247,6 +283,14 @@ private fun etag(version: Long) = "\"$version\""
 internal class MailHttpFailure(
     val status: Int,
 ) : Exception("HTTP $status")
+
+private val problemJson = Json { ignoreUnknownKeys = true }
+
+/** The `errorCode` of a Problem Details answer; `null` when it has none or cannot be read. Only the code is read. */
+private fun problemCode(response: Response<*>): String? =
+    runCatching {
+        response.errorBody()?.string()?.let { problemJson.decodeFromString<MailProblemDto>(it).errorCode }
+    }.getOrNull()?.takeIf { it.isNotBlank() }
 
 internal fun <T> mailBody(response: Response<T>): T {
     val body = response.body()

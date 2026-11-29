@@ -68,6 +68,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -168,6 +169,8 @@ fun MailRoute(
     }
     // While shown, new mail synced on the server reloads the current mailbox (SPEC.md §2: SSE in the foreground).
     FollowMailChanges(viewModel) { viewModel.followMailChanges() }
+    // A mailbox opened while its cache is older than a minute is checked against the mail server in the background.
+    FollowMailChanges(viewModel) { viewModel.checkStaleOnOpen() }
     val current = open?.let(UUID::fromString)
     val compose = composing?.let(ComposeMode::parse)
     if (compose != null) {
@@ -185,6 +188,7 @@ fun MailRoute(
                     loadMore = viewModel::loadMore,
                     loadOlder = viewModel::loadOlder,
                     retry = viewModel::refresh,
+                    refresh = viewModel::pullRefresh,
                     compose = { composing = ComposeMode.New(state.folder?.accountId).encode() },
                     search =
                         SearchCallbacks(
@@ -259,6 +263,8 @@ data class MailListCallbacks(
     /** "Load older from server" at the end of a folder. */
     val loadOlder: () -> Unit = {},
     val retry: () -> Unit = {},
+    /** Pull-to-refresh (or its accessibility action): check the mailbox against the mail server now. */
+    val refresh: () -> Unit = {},
     val compose: () -> Unit = {},
     val folders: FolderCallbacks = FolderCallbacks(),
     val search: SearchCallbacks = SearchCallbacks(),
@@ -311,6 +317,8 @@ internal object MailListTags {
     const val EMPTY = "mail-empty"
     const val MESSAGE = "mail-message"
     const val RETRY = "mail-retry"
+    const val REFRESH = "mail-refresh"
+    const val SYNC_FAILURES = "mail-sync-failures"
     const val LOADING_MORE = "mail-loading-more"
     const val LOAD_OLDER = "mail-load-older"
     const val LOADING_OLDER = "mail-loading-older"
@@ -500,21 +508,72 @@ private fun MailboxContent(
                 }
             }
         }
-        state.message?.let { ListMessage(it, callbacks.retry) }
-        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth()) else Spacer(Modifier.height(4.dp))
-        when {
-            state.loaded && state.messages.isEmpty() ->
-                Column {
-                    Text(
-                        stringResource(if (state.accounts.isEmpty()) R.string.mail_no_accounts else R.string.mail_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(24.dp).testTag(MailListTags.EMPTY),
-                    )
-                    if (state.canLoadOlder) LoadOlder(state, callbacks.loadOlder)
-                }
-            else -> Messages(state, callbacks, listState, clock)
+        when (val message = state.message) {
+            null -> Unit
+            MailListMessage.SYNC_FAILED -> SyncFailureMessage(state, callbacks.refresh)
+            else -> ListMessage(message, callbacks.retry)
         }
+        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth()) else Spacer(Modifier.height(4.dp))
+        val refreshLabel = stringResource(R.string.mail_refresh)
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = callbacks.refresh,
+            // TalkBack users get "Refresh" without the gesture.
+            modifier =
+                Modifier.fillMaxSize().testTag(MailListTags.REFRESH).semantics {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(refreshLabel) {
+                                callbacks.refresh()
+                                true
+                            },
+                        )
+                },
+        ) {
+            when {
+                state.loaded && state.messages.isEmpty() ->
+                    // Scrollable, so the pull gesture also works on an empty mailbox.
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        item {
+                            Text(
+                                stringResource(if (state.accounts.isEmpty()) R.string.mail_no_accounts else R.string.mail_empty),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(24.dp).testTag(MailListTags.EMPTY),
+                            )
+                        }
+                        if (state.canLoadOlder) item { LoadOlder(state, callbacks.loadOlder) }
+                    }
+                else -> Messages(state, callbacks, listState, clock)
+            }
+        }
+    }
+}
+
+/**
+ * Why "Refresh" could not check the mail server: the server's reason, and for the unified Inbox which accounts failed
+ * ("me@example.org: AUTH_FAILED"). The list below stays as it was.
+ */
+@Composable
+private fun SyncFailureMessage(
+    state: MailListUiState,
+    retry: () -> Unit,
+) {
+    val unknown = stringResource(R.string.mail_sync_reason_unknown)
+    val reasons =
+        state.syncFailures.joinToString("; ") { f ->
+            val reason = f.errorCode ?: unknown
+            val account = state.account(f.accountId)?.label
+            if (state.mailbox == Mailbox.Unified && account != null) "$account: $reason" else reason
+        }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.mail_sync_failed_reasons, reasons),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f).testTag(MailListTags.SYNC_FAILURES),
+        )
+        TextButton(onClick = retry, modifier = Modifier.testTag(MailListTags.RETRY)) { Text(stringResource(R.string.mail_retry)) }
     }
 }
 
@@ -1259,6 +1318,7 @@ internal fun ListMessage(
             MailListMessage.MARK_FAILED -> R.string.mail_mark_failed
             MailListMessage.UNDO_FAILED -> R.string.mail_undo_failed
             MailListMessage.NEXT_ACTIONS_FAILED -> R.string.mail_next_actions_failed
+            MailListMessage.SYNC_FAILED -> R.string.mail_sync_failed
         }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(

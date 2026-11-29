@@ -1,6 +1,7 @@
 package ch.sonensei.cockpit.mail.list
 
 import ch.sonensei.cockpit.core.network.generated.models.MailFolderResponse
+import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -47,7 +48,15 @@ data class MailFolder(
     val delimiter: String? = null,
     /** Cached mails in it not marked as seen (0 from servers that do not send it). */
     val unreadCount: Int = 0,
+    /** When the server last checked it against the mail server; `null` when unknown (older servers). */
+    val lastSyncedAt: Instant? = null,
 ) {
+    /** Not checked against the mail server within [maxAge] before [now] (or never, as far as is known). */
+    fun isStale(
+        now: Instant,
+        maxAge: Duration,
+    ): Boolean = lastSyncedAt?.let { it.plus(maxAge) < now } ?: true
+
     /**
      * The count its unread badge shows: 0 (no badge) in Sent, Drafts and Trash, where unread mail is no news
      * (web-mail-unread-counts).
@@ -98,6 +107,21 @@ sealed interface Mailbox {
         val folderId: UUID,
     ) : Mailbox
 }
+
+/** Why the mail server of [accountId] could not be checked: the server's `errorCode` (e.g. `AUTH_FAILED`), if any. */
+data class MailSyncFailure(
+    val accountId: UUID?,
+    val errorCode: String?,
+)
+
+/**
+ * The answer of a check against the mail server: [finished] false (202) while a check goes on in the background;
+ * [failures] lists the accounts whose check failed (for one folder, at most its own account).
+ */
+data class MailSync(
+    val finished: Boolean,
+    val failures: List<MailSyncFailure> = emptyList(),
+)
 
 /** A list entry (cached headers). */
 data class MailSummary(
@@ -192,6 +216,7 @@ internal fun MailFolderDto.toFolder(): MailFolder {
         version = version ?: 0,
         delimiter = separator,
         unreadCount = unreadCount,
+        lastSyncedAt = parseDate(lastSyncedAt),
     )
 }
 
@@ -206,6 +231,7 @@ internal fun MailFolderResponse.toFolder() =
         selectable = selectable,
         version = version,
         unreadCount = unreadCount,
+        lastSyncedAt = lastSyncedAt?.toString(),
     ).toFolder()
 
 /** Special folders in [FolderRole] order, then the others by path (so subfolders follow their parent). */

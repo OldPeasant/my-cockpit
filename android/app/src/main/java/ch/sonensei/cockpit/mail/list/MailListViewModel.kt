@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 
@@ -25,6 +28,9 @@ enum class MailListMessage {
     MARK_FAILED,
     UNDO_FAILED,
     NEXT_ACTIONS_FAILED,
+
+    /** "Refresh" could not check the mail server; [MailListUiState.syncFailures] says for which accounts and why. */
+    SYNC_FAILED,
 }
 
 /**
@@ -118,6 +124,10 @@ data class MailListUiState(
     val nextActions: MailNextActionsDone? = null,
     /** "Next action & archive" on the selection is waiting for the server. */
     val makingNextActions: Boolean = false,
+    /** "Refresh" (pull-to-refresh) is checking the mailbox against the mail server and reloading it. */
+    val refreshing: Boolean = false,
+    /** Why the last "Refresh" failed, per account, while [message] is [MailListMessage.SYNC_FAILED]. */
+    val syncFailures: List<MailSyncFailure> = emptyList(),
 ) {
     val selecting: Boolean get() = selected.isNotEmpty()
 
@@ -180,7 +190,23 @@ data class MailListUiState(
                 message != MailListMessage.FAILED
 
     fun account(id: UUID?): MailAccount? = accounts.firstOrNull { it.account.id == id }?.account
+
+    /**
+     * The mailbox shown was not checked against the mail server within [maxAge] before [now]: the folder (when it is
+     * known), or for the unified Inbox any account's Inbox; unknown check times count as stale.
+     */
+    fun isStale(
+        now: Instant,
+        maxAge: Duration = STALE_AFTER,
+    ): Boolean =
+        when (mailbox) {
+            Mailbox.Unified -> accounts.any { a -> a.folders.any { it.role == FolderRole.INBOX && it.isStale(now, maxAge) } }
+            is Mailbox.Folder -> folder?.isStale(now, maxAge) == true
+        }
 }
+
+/** A mailbox not checked against the mail server for this long is checked when it is opened. */
+val STALE_AFTER: Duration = Duration.ofSeconds(60)
 
 /**
  * The unified Inbox or one folder, loaded page by page as it is scrolled, with the swipe actions archive and delete.
@@ -222,6 +248,85 @@ class MailListViewModel
 
         /** Numbers the actions (undos included) as they start; only the newest one's answer may offer its undo. */
         private var actionCount = 0L
+
+        /** The running check against the mail server ("Refresh" or the automatic one). */
+        private var syncJob: Job? = null
+
+        /** Counts the openings of a mailbox (loads not caused by a change event); each one is checked for staleness once. */
+        private val openings = MutableStateFlow<Pair<Long, Mailbox>?>(null)
+        private var openingCount = 0L
+        private var checkedOpening = 0L
+
+        /**
+         * Pull-to-refresh: asks the server to check the mailbox shown against the mail server now, shows the refresh
+         * indicator meanwhile, then reloads the first page. A check still running after the server's wait (202) ends the
+         * indicator; the change event of [followMailChanges] reloads the list when it ends. A failure is shown with the
+         * server's reason, the list stays. Not while a search is shown.
+         */
+        fun pullRefresh() {
+            val current = state.value
+            if (current.search != null || current.refreshing) return
+            state.update { it.copy(refreshing = true) }
+            sync(current.mailbox, manual = true)
+        }
+
+        /**
+         * Checks each opened mailbox (shown or reloaded, not reloaded by a change event) once against the mail server in
+         * the background when it was not checked within [STALE_AFTER] (or the time is unknown), while the cached mail is
+         * shown; not while a search is shown. The screen collects it while shown. Failures are not shown: the list
+         * stays as it is.
+         */
+        suspend fun checkStaleOnOpen(clock: Clock = Clock.systemUTC()) =
+            openings.collect { opening ->
+                val (count, mailbox) = opening ?: return@collect
+                if (count <= checkedOpening) return@collect
+                checkedOpening = count
+                val current = state.value
+                if (current.mailbox != mailbox || current.search != null || syncJob?.isActive == true) return@collect
+                if (current.isStale(clock.instant())) sync(mailbox, manual = false)
+            }
+
+        private fun sync(
+            mailbox: Mailbox,
+            manual: Boolean,
+        ) {
+            syncJob?.cancel()
+            syncJob =
+                viewModelScope.launch {
+                    try {
+                        val result = repository.sync(mailbox)
+                        if (state.value.mailbox != mailbox) return@launch
+                        val sync = (result as? MailResult.Ok)?.value
+                        // A finished check (also one that failed for some of the Inboxes) brings new mail: the list
+                        // reloads before the indicator ends. A check still running reloads by its change event.
+                        if (sync != null && sync.finished && sync.failures.size < checkedAccounts(mailbox)) {
+                            load(mailbox, quiet = true)
+                            firstPageJob?.join()
+                        }
+                        if (!manual) return@launch
+                        state.update { s ->
+                            if (s.mailbox != mailbox) return@update s
+                            when {
+                                result is MailResult.Offline -> s.copy(message = MailListMessage.OFFLINE, syncFailures = emptyList())
+                                result is MailResult.Failed -> s.copy(message = MailListMessage.FAILED, syncFailures = emptyList())
+                                sync != null && sync.failures.isNotEmpty() ->
+                                    s.copy(message = MailListMessage.SYNC_FAILED, syncFailures = sync.failures)
+                                else ->
+                                    s.copy(
+                                        message = s.message.takeUnless { it == MailListMessage.SYNC_FAILED || it in STALE },
+                                        syncFailures = emptyList(),
+                                    )
+                            }
+                        }
+                    } finally {
+                        if (manual) state.update { it.copy(refreshing = false) }
+                    }
+                }
+        }
+
+        /** The checks a sync of [mailbox] runs: one folder, or the Inbox of each account. */
+        private fun checkedAccounts(mailbox: Mailbox): Int =
+            if (mailbox is Mailbox.Folder) 1 else state.value.accounts.size.coerceAtLeast(1)
 
         /** Loads the accounts and the first page of the current mailbox again. */
         fun refresh() = load(state.value.mailbox)
@@ -762,6 +867,7 @@ class MailListViewModel
                     do {
                         reloadPending = false
                         loadFirstPage(next, message.takeUnless { quietly }, quietly)
+                        if (!quietly && state.value.loaded && state.value.mailbox == next) openings.value = ++openingCount to next
                         next = state.value.mailbox
                         quietly = true
                     } while (reloadPending)

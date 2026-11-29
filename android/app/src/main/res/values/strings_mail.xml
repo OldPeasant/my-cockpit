@@ -159,4 +159,8 @@
         <item quantity="one">%1$s, %2$d unread</item>
         <item quantity="other">%1$s, %2$d unread</item>
     </plurals>
+    <string name="mail_refresh">Refresh</string>
+    <string name="mail_sync_failed">Could not check the mail server.</string>
+    <string name="mail_sync_failed_reasons">Could not check the mail server: %1$s</string>
+    <string name="mail_sync_reason_unknown">unknown reason</string>
 </resources>

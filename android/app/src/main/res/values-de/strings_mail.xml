@@ -159,4 +159,8 @@
         <item quantity="one">%1$s, %2$d ungelesen</item>
         <item quantity="other">%1$s, %2$d ungelesen</item>
     </plurals>
+    <string name="mail_refresh">Aktualisieren</string>
+    <string name="mail_sync_failed">Der Mailserver konnte nicht geprüft werden.</string>
+    <string name="mail_sync_failed_reasons">Der Mailserver konnte nicht geprüft werden: %1$s</string>
+    <string name="mail_sync_reason_unknown">unbekannter Grund</string>
 </resources>

@@ -69,6 +69,19 @@ interface MailApi {
         @Query("limit") limit: Int?,
     ): Response<MailLoadOlderDto>
 
+    /**
+     * Checks the folder against the mail server now: 200 when the check finished, 202 when it goes on in the
+     * background (a change event follows when it changes the folder), 502/503 with a Problem Details `errorCode`.
+     */
+    @POST("api/v1/mail/folders/{id}/sync")
+    suspend fun syncFolder(
+        @Path("id") folderId: String,
+    ): Response<MailFolderDto>
+
+    /** Checks the Inbox of every account now ("All inboxes"); 202 while some checks go on ([MailInboxesSyncDto.pending]). */
+    @POST("api/v1/mail/inboxes/sync")
+    suspend fun syncInboxes(): Response<MailInboxesSyncDto>
+
     @POST("api/v1/mail/messages/actions")
     suspend fun act(
         @Body request: MailActionRequestDto,
@@ -143,6 +156,28 @@ data class MailFolderDto(
     val version: Long? = null,
     /** Cached mails not marked as seen; absent from older servers, then 0. */
     val unreadCount: Int = 0,
+    /** When the folder was last checked against the mail server; absent from older servers (then treated as stale). */
+    val lastSyncedAt: String? = null,
+)
+
+@Serializable
+data class MailInboxesSyncDto(
+    val items: List<MailFolderDto> = emptyList(),
+    val failures: List<MailInboxSyncFailureDto> = emptyList(),
+    val pending: List<String> = emptyList(),
+)
+
+@Serializable
+data class MailInboxSyncFailureDto(
+    val accountId: String? = null,
+    val folderId: String? = null,
+    val errorCode: String? = null,
+)
+
+/** The part of a Problem Details answer the sync calls read. */
+@Serializable
+data class MailProblemDto(
+    val errorCode: String? = null,
 )
 
 @Serializable
