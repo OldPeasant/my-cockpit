@@ -148,7 +148,9 @@ test.describe('Phase 5 demo', () => {
 
   test('3. read/unread, flag, move, archive, delete and spam reach GreenMail', async () => {
     await openAccount(page);
-    await accountTree(page).getByRole('link', { name: 'Inbox', exact: true }).click();
+    await accountTree(page)
+      .getByRole('link', { name: unreadName('Inbox') })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     await expect(row(page, SUBJECTS.report)).toHaveClass(/unread/);
 
@@ -349,9 +351,17 @@ function accountTree(page: Page): Locator {
     .getByRole('region', { name: ADDRESS });
 }
 
-/** The account's header disclosure button (the "new folder" button's name only contains it). */
+/**
+ * The account's header disclosure button: named by the address, plus the Inbox's unread count while
+ * it has unread mail (the "new folder" button's name only contains the address).
+ */
 function accountToggle(page: Page): Locator {
-  return accountTree(page).getByRole('button', { name: ADDRESS, exact: true });
+  return accountTree(page).getByRole('button', { name: unreadName(ADDRESS) });
+}
+
+/** A sidebar row's accessible name: the text, then ", N unread" while it has unread mail. */
+function unreadName(name: string): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(, \\d+ unread)?$`);
 }
 
 /** Opens the account's folders; a closed account also shows its Inbox, an open one stays as it is. */

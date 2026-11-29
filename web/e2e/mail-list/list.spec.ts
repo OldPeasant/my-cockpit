@@ -66,7 +66,10 @@ test.describe('Mail list', () => {
       await expect(row(page, subjects.report)).toBeVisible();
       const tree = page.getByRole('navigation', { name: 'Mail folders' });
       const accountTree = tree.getByRole('region', { name: address });
-      const accountToggle = accountTree.getByRole('button', { name: address, exact: true });
+      // Named by the address, plus the Inbox's unread count ("..., 2 unread").
+      const accountToggle = accountTree.getByRole('button', {
+        name: new RegExp(`^${address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(, \\d+ unread)?$`),
+      });
       await expect(accountToggle).toHaveAttribute('aria-expanded', 'false');
       await accountToggle.click();
       await expect(accountToggle).toHaveAttribute('aria-expanded', 'true');
