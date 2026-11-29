@@ -197,7 +197,9 @@ A central `item_ref` concept lets any module reference any other:
 - Web: global hotkey (`Q` when not in an input, plus `Ctrl+Shift+Space`) and a persistent
   "+" button open a capture dialog: one text field, optional notes, optional attachment
   (paste/drop), Enter = save to Inbox. Light syntax parsing (optional, visible preview):
-  `#project`, `@context`, `!today`/`!tomorrow`/`!2026-11-03` (due), `^waiting`.
+  `#project`, `@context`, `!today`/`!tomorrow`/`!2026-11-03` (due), `^waiting`, `>next`
+  (straight to Next Actions, for an action that is already clear; with both `^` and `>next`
+  the first list token wins). Without a list token, capture always goes to the Inbox.
 - Android: share target (text, URLs, images, files), home-screen widget, quick-settings
   tile, persistent-notification action (optional), app shortcut. Works offline (§9.3).
 - Captures from emails ("→ Inbox" button), from the calendar, and from bookmarks also
@@ -284,6 +286,12 @@ Rules:
   marked "New today" (a text label, not color only) and listed first, in their normal order among
   themselves; filters and presets still apply to them. From the next day on they show and sort
   like any other task.
+- **Add directly to a list:** Next Actions, Waiting For, Scheduled and Someday have an "Add"
+  button (web: also the `N` key when not in an input; Android: a FAB) that opens the task form
+  in create mode with that list preset and all fields available (title, notes, contexts,
+  energy, creativity, estimate, project, due, the list's own date/waiting-for field). Saving
+  creates the task there without going through the Inbox; Cancel creates nothing. Project
+  detail keeps its inline "add task" field.
 - **Task edit form:** the list is a choice of `Inbox · Next · Waiting For · Scheduled · Tickler ·
   Someday`. Tickler is no list of its own: it needs a future date and stores `list = INBOX` +
   `ticklerDate` (hidden until then; on that day it comes back to the Inbox). A task with a
