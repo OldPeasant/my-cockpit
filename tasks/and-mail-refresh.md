@@ -24,3 +24,4 @@ now (endpoint from mail-folder-sync-now), plus an automatic check when a stale f
 - [ ] `MailFolderDto` reads `lastSyncedAt` (absent -> treated as stale, so older servers still work).
 - [ ] Unit/Compose tests cover the refresh call per mailbox type, indicator state, reload after success, 202, the
       automatic stale check and errors; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
+- ASSUMPTION (2026-11-29 17:33+0100 by dell26/agent-1): The automatic stale check (cache older than 60 s or unknown) runs silently: its failures show nothing, only pull-to-refresh shows the server's reason; it runs after each non-change-event load of a mailbox (opening, resume, Retry), once per load.
