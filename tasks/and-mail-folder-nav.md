@@ -15,9 +15,10 @@ collapsible, one open at a time, matching the web sidebar (web-mail-folder-nav),
 account does not navigate, because the dropdown closes on every navigation. Android only.
 
 ## Acceptance criteria
-- [ ] Each account in the dropdown is a header row (account label, expand/collapse chevron, the existing
+- [x] Each account in the dropdown is a header row (account label, expand/collapse chevron, the existing
       "new folder" button) that reads as a section header. Its folders are shown only while it is open;
       at most one account is open.
+  - verified (2026-11-29 11:28+0100 by dell26/agent-1): MailboxPickerAccountsTest (header row with label/chevron/new-folder button, heading semantics; folders only for open account, one open) run via ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.mail.list.*' -> 384 passed, 0 failed
 - [ ] Tapping a closed account opens it in place and closes the others; the dropdown stays open and
       nothing is navigated. Tapping the open account closes it. The header row has role/state semantics
       (expanded/collapsed) for TalkBack and a touch target of at least 48dp.
