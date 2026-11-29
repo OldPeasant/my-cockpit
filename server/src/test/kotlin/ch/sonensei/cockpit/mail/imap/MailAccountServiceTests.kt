@@ -325,7 +325,7 @@ class MailAccountServiceTests(
 		every { sessions.checkSmtp(any()) } throws MailConnectionException(MailConnectionError.AUTHENTICATION_FAILED)
 		tester.testConnection(account.id) shouldBe ConnectionTestResult(null, MailConnectionError.AUTHENTICATION_FAILED)
 
-		val response = MailAccountController(tester, mockk()).test(account.id)
+		val response = MailAccountController(tester, mockk(), mockk()).test(account.id)
 		response.imap shouldBe ProtocolTestResponse(ok = true)
 		response.smtp shouldBe
 			ProtocolTestResponse(

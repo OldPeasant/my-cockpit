@@ -54,6 +54,7 @@ import java.util.UUID
 class MailAccountController(
 	private val accounts: MailAccountService,
 	private val folders: MailFolderService,
+	private val unreadCounts: MailFolderUnreadCounts,
 ) {
 	@GetMapping(produces = [MediaType.APPLICATION_JSON_VALUE])
 	@Operation(operationId = "listMailAccounts", summary = "All mail accounts, by display name")
@@ -212,7 +213,7 @@ class MailAccountController(
 	)
 	fun folders(
 		@PathVariable id: UUID,
-	) = MailFolderListResponse(folders.list(id).map { it.toResponse() })
+	) = folders.list(id).toListResponse(id)
 
 	@PostMapping("/{id}/folders/sync", produces = [MediaType.APPLICATION_JSON_VALUE])
 	@Operation(
@@ -235,7 +236,7 @@ class MailAccountController(
 	)
 	fun syncFolders(
 		@PathVariable id: UUID,
-	) = MailFolderListResponse(folders.sync(id).map { it.toResponse() })
+	) = folders.sync(id).toListResponse(id)
 
 	@PatchMapping("/{id}/folders/{folderId}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
 	@Operation(
@@ -301,7 +302,7 @@ class MailAccountController(
 		if (request.changesRole) {
 			folder = folders.overrideRole(id, folderId, request.role, request.automatic ?: false, etag)
 		}
-		return checkNotNull(folder).let { ETags.ok(it.toResponse(), it.version) }
+		return checkNotNull(folder).let { ETags.ok(it.toResponse(unreadCounts.of(it)), it.version) }
 	}
 
 	@PostMapping("/{id}/folders", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -346,7 +347,7 @@ class MailAccountController(
 		return ResponseEntity
 			.status(HttpStatus.CREATED)
 			.eTag(ETags.of(created.version))
-			.body(created.toResponse())
+			.body(created.toResponse(unreadCounts.of(created)))
 	}
 
 	@DeleteMapping("/{id}/folders/{folderId}")
@@ -391,6 +392,12 @@ class MailAccountController(
 		@Parameter(`in` = ParameterIn.HEADER, description = "The folder's ETag", required = true)
 		@RequestHeader(HttpHeaders.IF_MATCH, required = false) ifMatch: String?,
 	) = folders.delete(id, folderId, ifMatch)
+
+	/** One aggregate query for the unread counts of the whole list. */
+	private fun List<MailFolder>.toListResponse(accountId: UUID): MailFolderListResponse {
+		val counts = unreadCounts.of(accountId, this)
+		return MailFolderListResponse(map { it.toResponse(counts[it.id] ?: 0) })
+	}
 
 	companion object {
 		const val BASE = "/api/v1/mail/accounts"
@@ -633,6 +640,13 @@ data class MailFolderResponse(
 	@field:Schema(description = "false for folders that only group children", requiredMode = RequiredMode.REQUIRED)
 	val selectable: Boolean,
 	val lastSyncedAt: Instant?,
+	@field:Schema(
+		description =
+			"Cached messages in this folder not marked as seen; 0 for empty folders and folders that cannot hold " +
+				"messages. Counts the local cache only (the synced window), not the whole mailbox on the server.",
+		requiredMode = RequiredMode.REQUIRED,
+	)
+	val unreadCount: Int,
 	@field:Schema(description = "The ETag value for If-Match", requiredMode = RequiredMode.REQUIRED)
 	val version: Long,
 )
@@ -664,7 +678,7 @@ private fun MailAccount.toResponse() =
 		version = version,
 	)
 
-private fun MailFolder.toResponse() =
+private fun MailFolder.toResponse(unreadCount: Int) =
 	MailFolderResponse(
 		id = id,
 		accountId = accountId,
@@ -675,5 +689,6 @@ private fun MailFolder.toResponse() =
 		roleOverridden = roleOverridden,
 		selectable = selectable,
 		lastSyncedAt = lastSyncedAt,
+		unreadCount = unreadCount,
 		version = version,
 	)

@@ -29,7 +29,28 @@ interface MailFolderRepository : JpaRepository<MailFolder, UUID> {
 	): MailFolder?
 }
 
+/** Unread located messages of one folder, see [MailMessageRepository.countUnreadByFolder]. */
+interface FolderUnreadCount {
+	val folderId: UUID
+	val unread: Long
+}
+
 interface MailMessageRepository : JpaRepository<MailMessage, UUID> {
+	/** Unread (`seen = false`) located messages per folder of an account, in one aggregate query; folders without any are absent. */
+	@Query(
+		"""
+		select m.folderId as folderId, count(m) as unread from MailMessage m
+		where m.accountId = :accountId and m.folderId is not null and m.uid is not null and m.seen = false
+		group by m.folderId
+		""",
+	)
+	fun countUnreadByFolder(
+		@Param("accountId") accountId: UUID,
+	): List<FolderUnreadCount>
+
+	/** Unread (`seen = false`) located messages in one folder. */
+	fun countByFolderIdAndUidIsNotNullAndSeenFalse(folderId: UUID): Long
+
 	fun findByFolderIdAndUid(
 		folderId: UUID,
 		uid: Long,
