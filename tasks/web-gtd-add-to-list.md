@@ -30,8 +30,9 @@ web-only. Android gets the same in `and-gtd-add-to-list`.
 - [x] On those four views the `N` key (not in an input/textarea/contenteditable, no modifier, no dialog open) opens the same
       form; it is listed where the app documents its hotkeys (if anywhere) and does not clash with existing hotkeys
   - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> pass: task-create-dialog.spec.ts isAddHotkey ignores inputs/textarea/select/contenteditable/modifiers/open dialog, N listed in ? shortcut overview; page specs N on all 4 views; reviewer confirmed no clash
-- [ ] Keyboard-only and screen reader usable (focus moves to the title on open and back to the button on close; button has an
+- [x] Keyboard-only and screen reader usable (focus moves to the title on open and back to the button on close; button has an
       accessible name); new strings are in `messages.xlf` and `messages.de.xlf`
+  - verified (2026-11-29 09:31+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/gtd -> pass: focus to #td-title on open (dialog autoFocus false), back to button on close, accessible names; 14 new strings present in messages.xlf and messages.de.xlf (code-reviewer checked)
 - [ ] Unit tests cover the criteria above (create mode per list, required fields, retry idempotency, cancel, filter notice,
       hotkey); `cd web && npm run check` passes
 - ASSUMPTION (2026-11-29 09:15+0100 by dell26/agent-1): Create mode does not offer Tickler in the List selector (POST /tasks has no ticklerDate; Tickler needs a move of a saved task); the Waiting For contact picker is not added because the edit form only has the waiting-for text
