@@ -1,11 +1,13 @@
 ---
 title: Web: add a task directly to Next/Waiting/Scheduled/Someday
-status: in_progress
-owner: dell26/agent-1
+status: todo
+owner: 
 deps: []
 touches: [web/src/app/features/gtd/task-detail,web/src/app/features/gtd/next,web/src/app/features/gtd/lists,web/src/locale]
 prio: 1
-lease_until: 2026-11-29T08:36:45Z
+lease_until: 
+releases: 1
+extended: 
 ---
 ## Goal
 The owner wants to add an action that is already clear straight to Next Actions (or Waiting For, Scheduled, Someday),
@@ -31,3 +33,4 @@ web-only. Android gets the same in `and-gtd-add-to-list`.
       hotkey); `cd web && npm run check` passes
 - ASSUMPTION (2026-11-29 09:15+0100 by dell26/agent-1): Create mode does not offer Tickler in the List selector (POST /tasks has no ticklerDate; Tickler needs a move of a saved task); the Waiting For contact picker is not added because the edit form only has the waiting-for text
 - ASSUMPTION (2026-11-29 09:15+0100 by dell26/agent-1): Added a one-line public TaskStore.added(task) in features/gtd/data (outside touches) so the view shows the created task without a reload; New project... in create mode only assigns the project, the task is created by Add task
+- release by dell26/agent-1: Implemented (commits on wip): TaskDetail create mode (createIn input, created output, POST with client uuidv7 kept across retries, Escape/Cancel close, checklist/reminders/links/header actions hidden, Tickler hidden), task-create-dialog.ts (TaskCreateDialog, openTaskCreate, AddTaskButton with N hotkey + PageShortcuts entry + 'Added, hidden by the filter' notice), buttons on Next/Waiting/Scheduled/Someday, TaskStore.added, en+de i18n. Existing gtd unit tests pass (1023). Left: new unit tests (create mode per list, required fields, retry idempotency, cancel, filter notice, hotkey), npm run check, verify criteria, quality helpers (test-writer, code-reviewer), quality.json, done.
