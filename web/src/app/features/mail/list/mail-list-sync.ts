@@ -26,18 +26,31 @@ export class MailListSync {
   readonly running = signal(false);
   /** The list the automatic check was done for (folder id, `''` for "All inboxes"), else null. */
   private autoChecked: string | null = null;
+  /**
+   * The shown list whose automatic check waits for the running check of another list; started
+   * when that one ends. Dropped when the user opens another list or searches.
+   */
+  private pending: { folderId: string | null } | null = null;
+  /** The list the running check is for, else undefined. */
+  private runningFor: string | null | undefined = undefined;
 
-  /** Checks `folderId` (null: "All inboxes") now, then reloads the list. */
+  /**
+   * Checks `folderId` (null: "All inboxes") now, then reloads the list. A result for a list that is
+   * no longer shown neither reloads nor reports anything: the user would not know what it was about.
+   */
   async refresh(folderId: string | null): Promise<void> {
     if (this.running()) return;
     this.running.set(true);
+    this.runningFor = folderId;
     try {
       const result = folderId
         ? await this.mail.syncFolder(folderId)
         : await this.mail.syncInboxes();
+      if (!this.shows(folderId)) return;
       if (result.failures.length) this.notifications.error(this.failureMessage(result));
-      if (result.done && this.store.scope().folderId === folderId) await this.store.refresh();
+      if (result.done && !this.store.scope().search) await this.reloadList();
     } catch (error) {
+      if (!this.shows(folderId)) return;
       this.notifications.error(
         error instanceof ApiError
           ? error.userMessage
@@ -45,17 +58,26 @@ export class MailListSync {
       );
     } finally {
       this.running.set(false);
+      this.runningFor = undefined;
+      const next = this.pending;
+      this.pending = null;
+      if (next) void this.refresh(next.folderId);
     }
   }
 
   /**
    * Called whenever the shown list or the folders change: once per opened list, checks it when it
    * was last checked more than {@link MAIL_STALE_AFTER_MS} ago (or never). Waits for the folders;
-   * a shown search is never checked.
+   * a shown search is never checked. While another check runs, the check waits for it.
    */
   checkIfStale(folderId: string | null, searching: boolean): void {
     const key = folderId ?? '';
     if (this.autoChecked !== null && this.autoChecked !== key) this.autoChecked = null;
+    if (this.pending && (searching || (this.pending.folderId ?? '') !== key)) {
+      // The waiting check is no longer wanted now; decide again when the list is shown unsearched.
+      this.pending = null;
+      if (this.autoChecked === key) this.autoChecked = null;
+    }
     if (searching || this.autoChecked === key) return;
     const trees = this.folders.trees();
     if (!trees) return;
@@ -65,7 +87,21 @@ export class MailListSync {
     const known = checked.filter((folder): folder is MailFolderResponse => !!folder);
     this.autoChecked = key;
     if (!known.length || !known.some(isStale)) return;
-    untracked(() => void this.refresh(folderId));
+    if (this.runningFor === folderId) return;
+    if (untracked(() => this.running())) this.pending = { folderId };
+    else untracked(() => void this.refresh(folderId));
+  }
+
+  /** Whether `folderId` (null: "All inboxes") is the shown list. */
+  private shows(folderId: string | null): boolean {
+    return this.store.scope().folderId === folderId;
+  }
+
+  /** Reloads the shown list in place; a list that has not loaded (or failed to) loads anew. */
+  private reloadList(): Promise<void> {
+    return this.store.items() === null || this.store.loadError() !== null
+      ? this.store.reload()
+      : this.store.refresh();
   }
 
   /** "All inboxes": which accounts could not be checked, and why. */

@@ -318,8 +318,12 @@ export default class MailListPage {
     this.showSearch(null);
   }
 
-  /** Refresh: checks the shown folder (or every Inbox) against the mail server, then reloads. */
+  /**
+   * Refresh: checks the shown folder (or every Inbox) against the mail server, then reloads. Does
+   * nothing while a check runs (the button stays focusable then) or a search is shown.
+   */
   protected refresh(): void {
+    if (this.sync.running() || this.search() !== null) return;
     void this.sync.refresh(this.folderId());
   }
 

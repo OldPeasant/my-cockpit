@@ -1694,6 +1694,12 @@ describe('MailListPage', () => {
     const refreshButton = () => el().querySelector<HTMLButtonElement>('.toolbar button.refresh')!;
     const subjects = () => rows().map((row) => row.querySelector('.subject')?.textContent);
     const syncedIds = () => mail.syncs.map((call) => call.folderId);
+    /** Busy: announced as disabled, but kept focusable (no native `disabled`). */
+    const busy = () => {
+      const button = refreshButton();
+      expect(button.disabled).toBe(false);
+      return button.getAttribute('aria-disabled') === 'true';
+    };
     const done = { done: true, failures: [] };
 
     /** Sets when folders were last checked (by id); the others keep theirs (none: unknown). */
@@ -1742,16 +1748,17 @@ describe('MailListPage', () => {
         expect(refresh.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
         expect(refresh.textContent?.trim()).toBe('');
         expect(refresh.disabled).toBe(false);
+        expect(refresh.getAttribute('aria-disabled')).not.toBe('true');
         expect(refresh.classList).not.toContain('spinning');
         expect(refresh.getAttribute('aria-busy')).toBe('false');
         expect(mail.syncs).toEqual([]);
       });
 
-      it('is disabled and spinning while the check runs, and enabled again after it', async () => {
+      it('is busy (aria-disabled, still focusable) and spinning while the check runs, and enabled again after it', async () => {
         await create('inbox-1', { setup: allFresh() });
         await settle();
         await clickRefresh();
-        expect(refreshButton().disabled).toBe(true);
+        expect(busy()).toBe(true);
         expect(refreshButton().classList).toContain('spinning');
         expect(refreshButton().getAttribute('aria-busy')).toBe('true');
         // A second click while it runs starts no second check.
@@ -1762,12 +1769,43 @@ describe('MailListPage', () => {
         mail.syncs[0].resolve(done);
         await settle();
         // Still busy while the list reloads.
-        expect(refreshButton().disabled).toBe(true);
+        expect(busy()).toBe(true);
         mail.lists[1].resolve({ items: [summary('a')], nextCursor: null });
         await settle();
-        expect(refreshButton().disabled).toBe(false);
+        expect(busy()).toBe(false);
         expect(refreshButton().classList).not.toContain('spinning');
         expect(refreshButton().getAttribute('aria-busy')).toBe('false');
+      });
+
+      it('keeps the keyboard focus on the button while the check runs', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        refreshButton().focus();
+        await clickRefresh();
+        expect(busy()).toBe(true);
+        expect(document.activeElement).toBe(refreshButton());
+        mail.syncs[0].resolve({ done: false, failures: [] });
+        await settle();
+        expect(document.activeElement).toBe(refreshButton());
+      });
+
+      it('is disabled while a search is shown, and enabled again once it is cleared', async () => {
+        await create('inbox-1', {
+          setup: allFresh(),
+          queryParams: { q: 'report' },
+          firstPage: 'pending',
+        });
+        await settle();
+        expect(refreshButton().disabled).toBe(true);
+        refreshButton().click();
+        await flush();
+        expect(mail.syncs).toEqual([]);
+
+        query.next(convertToParamMap({}));
+        await settle();
+        expect(refreshButton().disabled).toBe(false);
+        await clickRefresh();
+        expect(syncedIds()).toEqual(['inbox-1']);
       });
     });
 
@@ -1863,7 +1901,7 @@ describe('MailListPage', () => {
         await settle();
         expect(mail.lists).toHaveLength(1);
         expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
-        expect(refreshButton().disabled).toBe(false);
+        expect(busy()).toBe(false);
         expect(errors).toEqual([]);
 
         vi.useFakeTimers();
@@ -1891,6 +1929,27 @@ describe('MailListPage', () => {
         await settle();
         expect(mail.lists).toHaveLength(2);
       });
+
+      it('loads a list that could not be loaded anew after the check', async () => {
+        await create('inbox-1', {
+          setup: allFresh(),
+          firstPage: new ApiError(503, 'Service Unavailable'),
+        });
+        await settle();
+        expect(listStore().loadError()).not.toBeNull();
+        await clickRefresh();
+        mail.syncs[0].resolve(done);
+        await settle();
+        expect(mail.lists).toHaveLength(2);
+        expect(mail.lists[1]).toMatchObject({
+          scope: { folderId: 'inbox-1', threaded: false },
+          cursor: undefined,
+        });
+        mail.lists[1].resolve({ items: [summary('a', { subject: 'Report' })], nextCursor: null });
+        await settle();
+        expect(listStore().loadError()).toBeNull();
+        expect(subjects()).toEqual(['Report']);
+      });
     });
 
     describe('failures', () => {
@@ -1903,7 +1962,7 @@ describe('MailListPage', () => {
         expect(errors).toEqual(['Mail server unreachable']);
         expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
         expect(mail.lists).toHaveLength(1);
-        expect(refreshButton().disabled).toBe(false);
+        expect(busy()).toBe(false);
         expect(refreshButton().classList).not.toContain('spinning');
       });
 
@@ -1982,7 +2041,7 @@ describe('MailListPage', () => {
           expect(syncedIds()).toEqual(['proj-1']);
           // The cached messages show while the check runs; the button shows it runs.
           expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
-          expect(refreshButton().disabled).toBe(true);
+          expect(busy()).toBe(true);
           expect(refreshButton().classList).toContain('spinning');
 
           // A reload of the folders (e.g. a folder event) does not start it again.
@@ -2003,7 +2062,7 @@ describe('MailListPage', () => {
         await create('proj-1', { setup: syncedAt({ 'proj-1': secondsAgo(30) }) });
         await settle();
         expect(mail.syncs).toEqual([]);
-        expect(refreshButton().disabled).toBe(false);
+        expect(busy()).toBe(false);
       });
 
       it('checks again when another folder is opened, and when the first is opened again', async () => {
@@ -2038,6 +2097,33 @@ describe('MailListPage', () => {
         await settle();
         // Opening the stale Archive must check it once, now or as soon as the running check ends.
         expect(syncedIds()).toEqual(['proj-1', 'arch-1']);
+      });
+
+      it('does not report the failure of a check for a list no longer shown', async () => {
+        await create('proj-1', { setup: syncedAt({ 'arch-1': secondsAgo(5) }) });
+        await settle();
+        params.next(convertToParamMap({ folderId: 'arch-1' }));
+        await settle();
+        mail.syncs[0].reject(
+          new ApiError(504, 'Gateway Timeout', 'The mail server did not answer'),
+        );
+        await settle();
+        expect(errors).toEqual([]);
+        expect(syncedIds()).toEqual(['proj-1']);
+        expect(busy()).toBe(false);
+      });
+
+      it('drops the waiting check of a list left before the running check ended', async () => {
+        await create('proj-1', { setup: syncedAt({ 'inbox-1': secondsAgo(5) }) });
+        await settle();
+        params.next(convertToParamMap({ folderId: 'arch-1' }));
+        await settle();
+        params.next(convertToParamMap({ folderId: 'inbox-1' }));
+        await settle();
+        mail.syncs[0].resolve(done);
+        await settle();
+        expect(syncedIds()).toEqual(['proj-1']);
+        expect(busy()).toBe(false);
       });
 
       it('"All inboxes": checks when some Inbox is stale', async () => {

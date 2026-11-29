@@ -48,6 +48,9 @@ describe('MailListSync', () => {
   let folders: MailFoldersStore;
   let scope: ReturnType<typeof signal<MailScope>>;
   let refresh: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  let reload: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  let items: ReturnType<typeof signal<unknown[] | null>>;
+  let loadError: ReturnType<typeof signal<string | null>>;
   let errors: string[];
 
   beforeEach(() => {
@@ -56,13 +59,16 @@ describe('MailListSync', () => {
     errors = [];
     scope = signal<MailScope>({ folderId: 'f-1', threaded: false });
     refresh = vi.fn(() => Promise.resolve());
+    reload = vi.fn(() => Promise.resolve());
+    items = signal<unknown[] | null>([]);
+    loadError = signal<string | null>(null);
     TestBed.configureTestingModule({
       providers: [
         MailListSync,
         MailFoldersStore,
         { provide: MailService, useValue: mail },
         { provide: ChangeEventsService, useValue: new FakeEvents() },
-        { provide: MailListStore, useValue: { scope, refresh } },
+        { provide: MailListStore, useValue: { scope, refresh, reload, items, loadError } },
         {
           provide: NotificationService,
           useValue: { error: (message: string) => errors.push(message), info: () => undefined },
@@ -140,6 +146,48 @@ describe('MailListSync', () => {
       expect(mail.syncs.map((call) => call.folderId)).toEqual([null]);
     });
 
+    it('a stale list opened while another check runs is checked when that one ends', async () => {
+      showFolders({});
+      sync.checkIfStale('f-1', false);
+      scope.set({ folderId: null, threaded: false });
+      sync.checkIfStale(null, false);
+      sync.checkIfStale(null, false);
+      expect(mail.syncs.map((call) => call.folderId)).toEqual(['f-1']);
+      mail.syncs[0].resolve({ done: true, failures: [] });
+      await flush();
+      expect(mail.syncs.map((call) => call.folderId)).toEqual(['f-1', null]);
+      expect(sync.running()).toBe(true);
+      // The result of f-1 is not for the shown list: no reload of it.
+      expect(refresh).not.toHaveBeenCalled();
+      mail.syncs[1].resolve({ done: true, failures: [] });
+      await flush();
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(sync.running()).toBe(false);
+    });
+
+    it('drops the waiting check when a search is shown, and decides again once it ends', async () => {
+      showFolders({});
+      sync.checkIfStale('f-1', false);
+      sync.checkIfStale(null, false);
+      sync.checkIfStale(null, true);
+      mail.syncs[0].resolve({ done: false, failures: [] });
+      await flush();
+      expect(mail.syncs).toHaveLength(1);
+      sync.checkIfStale(null, false);
+      expect(mail.syncs.map((call) => call.folderId)).toEqual(['f-1', null]);
+    });
+
+    it('does not check a list again that is reopened while its own check runs', async () => {
+      showFolders({});
+      sync.checkIfStale('f-1', false);
+      sync.checkIfStale(null, false);
+      sync.checkIfStale('f-1', false);
+      mail.syncs[0].resolve({ done: true, failures: [] });
+      await flush();
+      expect(mail.syncs).toHaveLength(1);
+      expect(sync.running()).toBe(false);
+    });
+
     it('"All inboxes": no check when every Inbox is fresh, or without accounts', () => {
       showFolders({ inbox1: ago(1000), inbox2: ago(2000) });
       sync.checkIfStale(null, false);
@@ -172,6 +220,48 @@ describe('MailListSync', () => {
       await moved;
       expect(refresh).not.toHaveBeenCalled();
       expect(errors).toEqual([]);
+    });
+
+    it.each([
+      ['has not loaded yet', null, null],
+      ['could not be loaded', null, 'The messages could not be loaded.'],
+      ['shows an error after a later failure', [], 'The messages could not be loaded.'],
+    ])('loads the list anew after the check when it %s', async (_, shown, error) => {
+      showFolders({});
+      items.set(shown);
+      loadError.set(error);
+      const pending = sync.refresh('f-1');
+      mail.syncs[0].resolve({ done: true, failures: [] });
+      await pending;
+      expect(reload).toHaveBeenCalledOnce();
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('does not reload a search shown when the check ends', async () => {
+      showFolders({});
+      const pending = sync.refresh('f-1');
+      scope.set({ folderId: 'f-1', threaded: false, search: { query: 'x', server: false } });
+      mail.syncs[0].resolve({ done: true, failures: [] });
+      await pending;
+      expect(refresh).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('reports no failure of a check for a list no longer shown', async () => {
+      showFolders({});
+      const first = sync.refresh('f-1');
+      scope.set({ folderId: 'f-2', threaded: false });
+      mail.syncs[0].reject(new ApiError(404, 'Not Found', 'Folder no longer exists'));
+      await first;
+      scope.set({ folderId: 'f-1', threaded: false });
+      const second = sync.refresh(null);
+      mail.syncs[1].resolve({
+        done: true,
+        failures: [{ accountId: 'acc-2', folderId: 'inbox-2', errorCode: 'TIMEOUT', detail: 'x' }],
+      });
+      await second;
+      expect(errors).toEqual([]);
+      expect(sync.running()).toBe(false);
     });
 
     it('ignores a second refresh while one runs', async () => {

@@ -2,13 +2,18 @@
   display: block;
 }
 
+.refresh[aria-disabled='true'] {
+  cursor: default;
+}
+
 .refresh.spinning svg {
   animation: mail-refresh-spin 1s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .refresh.spinning svg {
-    animation-duration: 3s;
+    animation: none;
+    opacity: 0.5;
   }
 }
 
