@@ -155,4 +155,8 @@
     <string name="mail_subject_not_archived">„%1$s“ konnte nicht archiviert werden.</string>
     <string name="mail_open_next_actions">Nächste Aktionen öffnen</string>
     <string name="mail_next_actions_failed">Die nächsten Aktionen konnten nicht erstellt werden; die Mails bleiben, wo sie sind.</string>
+    <plurals name="mail_unread_label">
+        <item quantity="one">%1$s, %2$d ungelesen</item>
+        <item quantity="other">%1$s, %2$d ungelesen</item>
+    </plurals>
 </resources>

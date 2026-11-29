@@ -141,6 +141,8 @@ data class MailFolderDto(
     val selectable: Boolean = true,
     /** The ETag value for If-Match. */
     val version: Long? = null,
+    /** Cached mails not marked as seen; absent from older servers, then 0. */
+    val unreadCount: Int = 0,
 )
 
 @Serializable

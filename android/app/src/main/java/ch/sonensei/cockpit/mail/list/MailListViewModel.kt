@@ -156,6 +156,9 @@ data class MailListUiState(
                 }
             }
 
+    /** The unread count of the mailbox shown: the folder's badge count, or the sum of all Inboxes. */
+    val shownUnread: Int get() = if (mailbox == Mailbox.Unified) accounts.unifiedUnread else folder?.badgeCount ?: 0
+
     /** Archiving a mail that is already in the Archive does nothing: the swipe is not offered there. */
     val canArchive: Boolean get() = folder?.role != FolderRole.ARCHIVE
 
@@ -416,6 +419,7 @@ class MailListViewModel
                     val messages = s.messages.changed(done, inverse).changed(failed, undo.action)
                     s.copy(messages = messages, message = if (failed.isEmpty()) s.message else MailListMessage.UNDO_FAILED)
                 }
+                if (done.isNotEmpty()) reloadFolders()
             }
         }
 
@@ -466,6 +470,8 @@ class MailListViewModel
                         undo = undo?.copy(id = ++undoCount) ?: s.undo,
                     )
                 }
+                // The unread counts in the mailbox picker follow what the server did.
+                if (done.isNotEmpty()) reloadFolders()
             }
         }
 
@@ -529,25 +535,30 @@ class MailListViewModel
                     search = s.search?.let { q -> q.copy(results = q.results.map { if (it.id == id) action.applyTo(it) else it }) },
                 )
             }
+            reloadFolders()
         }
 
         /** The read view opened [id] (and marks it read on the server). */
-        fun markSeen(id: UUID) =
+        fun markSeen(id: UUID) {
             state.update { s ->
                 s.copy(
                     messages = s.messages.map { if (it.id == id) it.copy(seen = true) else it },
                     search = s.search?.let { q -> q.copy(results = q.results.map { if (it.id == id) it.copy(seen = true) else it }) },
                 )
             }
+            reloadFolders()
+        }
 
         /** The read view archived or deleted [id]. */
-        fun removed(id: UUID) =
+        fun removed(id: UUID) {
             state.update { s ->
                 s.copy(
                     messages = s.messages.filterNot { it.id == id },
                     search = s.search?.let { q -> q.copy(results = q.results.filterNot { it.id == id }) },
                 )
             }
+            reloadFolders()
+        }
 
         /** Opens the search box for the mailbox shown; an open search stays as it is. */
         fun openSearch() {

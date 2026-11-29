@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -88,6 +89,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -96,6 +98,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -332,6 +335,12 @@ internal object MailListTags {
     fun newFolder(accountId: UUID) = "mail-folder-new:$accountId"
 
     fun folderActions(id: UUID) = "mail-folder-actions:$id"
+
+    /** The unread badge of a folder, or of an account label (by the account id). */
+    fun unread(id: UUID) = "mail-unread:$id"
+
+    const val UNREAD_UNIFIED = "mail-unread-unified"
+    const val UNREAD_SHOWN = "mail-unread-shown"
 
     const val FOLDER_NEW_SUB = "mail-folder-new-sub"
     const val FOLDER_RENAME = "mail-folder-rename"
@@ -891,6 +900,10 @@ private fun MailboxPicker(
     var lastOpened by rememberSaveable { mutableStateOf<UUID?>(null) }
     val title = state.folder?.let { folderLabel(it) } ?: stringResource(R.string.mail_unified)
     val choose = stringResource(R.string.mail_choose_mailbox)
+    val shownUnread = state.shownUnread
+    val titleDescription = unreadLabel(title, shownUnread)
+    val unifiedLabel = stringResource(R.string.mail_unified)
+    val unifiedUnread = state.accounts.unifiedUnread
     Box(Modifier.padding(horizontal = 8.dp)) {
         TextButton(
             onClick = {
@@ -899,25 +912,39 @@ private fun MailboxPicker(
                 openAccount = shown ?: lastOpened
                 expanded = true
             },
-            modifier = Modifier.testTag(MailListTags.MAILBOX).semantics { contentDescription = "$choose: $title" },
+            modifier = Modifier.testTag(MailListTags.MAILBOX).semantics { contentDescription = "$choose: $titleDescription" },
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            UnreadBadge(shownUnread, titleDescription, MailListTags.UNREAD_SHOWN, Modifier.padding(start = 6.dp))
             Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.mail_unified)) },
+                text = { UnreadLabel(unifiedLabel, unifiedUnread, MailListTags.UNREAD_UNIFIED) },
                 onClick = {
                     expanded = false
                     select(Mailbox.Unified)
                 },
                 modifier = Modifier.testTag(MailListTags.UNIFIED),
             )
-            state.accounts.forEach { (account, folders) ->
+            state.accounts.forEach { accountFolders ->
+                val (account, folders) = accountFolders
                 HorizontalDivider()
                 val isOpen = openAccount == account.id
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AccountHeader(account.label, isOpen, Modifier.weight(1f).testTag(MailListTags.account(account.id))) {
+                    AccountHeader(
+                        account.label,
+                        account.id,
+                        accountFolders.inboxUnread,
+                        isOpen,
+                        Modifier.weight(1f).testTag(MailListTags.account(account.id)),
+                    ) {
                         openAccount = if (isOpen) null else account.id
                         if (!isOpen) lastOpened = account.id
                     }
@@ -940,7 +967,14 @@ private fun MailboxPicker(
                         // The actions sit beside the row, not in it, so a tap on the row always opens the folder.
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             DropdownMenuItem(
-                                text = { Text(label, modifier = Modifier.padding(start = (folder.depth * 12).dp)) },
+                                text = {
+                                    UnreadLabel(
+                                        label,
+                                        folder.badgeCount,
+                                        MailListTags.unread(folder.id),
+                                        Modifier.padding(start = (folder.depth * 12).dp),
+                                    )
+                                },
                                 onClick = {
                                     expanded = false
                                     select(Mailbox.Folder(account.id, folder.id))
@@ -963,6 +997,8 @@ private fun MailboxPicker(
 @Composable
 private fun AccountHeader(
     label: String,
+    accountId: UUID,
+    unread: Int,
     open: Boolean,
     modifier: Modifier,
     toggle: () -> Unit,
@@ -992,6 +1028,7 @@ private fun AccountHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
+        UnreadBadge(unread, unreadLabel(label, unread), MailListTags.unread(accountId), Modifier.padding(start = 6.dp))
         Icon(
             if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
             contentDescription = null,
@@ -1135,6 +1172,61 @@ private fun folderErrorText(error: FolderEditError): Int =
         FolderEditError.CANNOT_DELETE -> R.string.mail_folder_error_cannot_delete
         FolderEditError.FAILED -> R.string.mail_folder_error_failed
     }
+
+/** "[name], [count] unread" for TalkBack, or just [name] without unread mail. */
+@Composable
+private fun unreadLabel(
+    name: String,
+    count: Int,
+): String = if (count > 0) pluralStringResource(R.plurals.mail_unread_label, count, name, count) else name
+
+/** A mailbox name in the picker: bold with its unread badge at the row's end while it has unread mail. */
+@Composable
+private fun UnreadLabel(
+    name: String,
+    count: Int,
+    badgeTag: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Text(
+            name,
+            fontWeight = if (count > 0) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        UnreadBadge(count, unreadLabel(name, count), badgeTag, Modifier.padding(start = 12.dp))
+    }
+}
+
+/**
+ * A compact pill with [count] ("999+" above 999), hidden at 0. Its colors are the theme's primary container pair, so
+ * it stays readable in light and dark theme; TalkBack reads [description] ("Inbox, 3 unread").
+ */
+@Composable
+private fun UnreadBadge(
+    count: Int,
+    description: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+) {
+    val text = unreadBadgeText(count) ?: return
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        maxLines = 1,
+        modifier =
+            modifier
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    testTag = tag
+                }.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
 
 /** Special folders by their role (servers name them in many ways), the others by name. */
 @Composable

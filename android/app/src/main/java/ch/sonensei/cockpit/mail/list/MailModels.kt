@@ -45,7 +45,15 @@ data class MailFolder(
     val version: Long = 0,
     /** The server's hierarchy delimiter; `null` for a flat namespace. */
     val delimiter: String? = null,
+    /** Cached mails in it not marked as seen (0 from servers that do not send it). */
+    val unreadCount: Int = 0,
 ) {
+    /**
+     * The count its unread badge shows: 0 (no badge) in Sent, Drafts and Trash, where unread mail is no news
+     * (web-mail-unread-counts).
+     */
+    val badgeCount: Int get() = if (role in NO_BADGE_ROLES) 0 else unreadCount.coerceAtLeast(0)
+
     /** INBOX keeps its name; the server refuses to rename it. */
     val canRename: Boolean get() = role != FolderRole.INBOX
 
@@ -60,7 +68,26 @@ data class MailFolder(
 data class MailAccountFolders(
     val account: MailAccount,
     val folders: List<MailFolder>,
-)
+) {
+    /** The unread count of the account's Inbox: what its label in the mailbox picker shows. */
+    val inboxUnread: Int get() = folders.firstOrNull { it.role == FolderRole.INBOX }?.badgeCount ?: 0
+}
+
+/** The roles whose folders show no unread badge. */
+private val NO_BADGE_ROLES = setOf(FolderRole.SENT, FolderRole.DRAFTS, FolderRole.TRASH)
+
+/** The unread count of "All inboxes": the sum of every account's Inbox count. */
+val List<MailAccountFolders>.unifiedUnread: Int get() = sumOf { it.inboxUnread }
+
+/** The text of an unread badge: `null` (no badge) at 0, "999+" above 999. */
+fun unreadBadgeText(count: Int): String? =
+    when {
+        count <= 0 -> null
+        count > MAX_BADGE_COUNT -> "$MAX_BADGE_COUNT+"
+        else -> count.toString()
+    }
+
+private const val MAX_BADGE_COUNT = 999
 
 /** What the list shows: the unified Inbox of all accounts, or one folder. */
 sealed interface Mailbox {
@@ -164,6 +191,7 @@ internal fun MailFolderDto.toFolder(): MailFolder {
         depth = separator?.let { folderPath.split(it).size - 1 } ?: 0,
         version = version ?: 0,
         delimiter = separator,
+        unreadCount = unreadCount,
     )
 }
 
@@ -177,6 +205,7 @@ internal fun MailFolderResponse.toFolder() =
         role = role?.value,
         selectable = selectable,
         version = version,
+        unreadCount = unreadCount,
     ).toFolder()
 
 /** Special folders in [FolderRole] order, then the others by path (so subfolders follow their parent). */
