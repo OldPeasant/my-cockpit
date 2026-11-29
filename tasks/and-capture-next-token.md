@@ -18,6 +18,7 @@ parses the text again on upload, so queued captures go to NEXT anyway; this task
   - verified (2026-11-29 10:59+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest --tests '*CaptureSyntaxTest' -> 30 tests, 0 failures; 4 new cases mirror server CaptureParserTests >next cases (case-insensitive, >Next. punctuation, a > b/->/>>/>nextweek/x>next/>next-thing stay text, ^ vs >next first wins, later lines)
 - [ ] The capture sheet shows a "Next" / "Nächste" chip instead of the Inbox chip; the "Saved" toast names Next Actions;
       offline capture with `>next` is queued and lands in NEXT after sync (queue test with a fake server/MockWebServer)
-- [ ] Any in-app syntax hint lists `>next`; new strings in `res/values/` + `res/values-de/`
+- [x] Any in-app syntax hint lists `>next`; new strings in `res/values/` + `res/values-de/`
+  - verified (2026-11-29 10:59+0100 by dell26/agent-1): grep res/values*: android has no capture syntax hint (only placeholder); new strings share_heading_next/share_save_next/share_saved_next/share_preview_next in values/ and values-de/strings_share.xml; CaptureNextTokenSheetTest German qualifier test passes
 - [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-11-29 10:59+0100 by dell26/agent-1): Android had no in-app capture syntax hint, so none was added; >next shows as a Next heading (Inbox heading/segment relabelled, Checklist icon like the Next nav item), a Next preview chip, 'Save to Next Actions' button and 'Saved to Next Actions' toast; read-later ignores the token
