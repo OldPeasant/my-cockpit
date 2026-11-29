@@ -26,7 +26,8 @@ Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updat
       is kept. Back / Cancel creates nothing; parts that need an existing task (checklist, reminders, links, delete, convert,
       complete) are hidden until saved
   - verified (2026-11-29 09:40+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest at 0219b67ce -> pass; TaskCreateViewModelTest: save posts exactly one POST /api/v1/tasks with UUIDv7 id and refreshes, offline keeps input + CreateOffline message and retry reuses the same id, cancel creates nothing; TaskCreateContentTest: offline snackbar text, checklist/reminders/links/delete/convert/complete hidden in create mode -> pass
-- [ ] New strings are in English and German (`res/values/` + `res/values-de/`)
+- [x] New strings are in English and German (`res/values/` + `res/values-de/`)
+  - verified (2026-11-29 09:40+0100 by dell26/agent-1): res/values/strings_task_create.xml + res/values-de/strings_task_create.xml (9 lines each); TaskCreateStringsTest (en/de) in ./gradlew testDebugUnitTest -> pass; lintDebug (MissingTranslation) -> pass
 - [ ] ViewModel + Robolectric/Compose UI tests cover the criteria above; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug`
       and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The create form opens as a full-screen dialog above the list (gtd/task/TaskCreate.kt) rather than a new nav route, because CockpitShell is outside the task's touches; it reuses TaskDetailContent's EditForm and TaskDetailViewModel.
