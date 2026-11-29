@@ -16,10 +16,11 @@ small grey email address, and the sidebar scrolls away with the page: after pick
 the message list is out of view. Web only; no server or API change.
 
 ## Acceptance criteria
-- [ ] Accounts are collapsible, one open at a time: each account header is a disclosure button (chevron,
+- [x] Accounts are collapsible, one open at a time: each account header is a disclosure button (chevron,
       `aria-expanded`, keyboard operable) showing the account's email address; its "new folder" button stays.
       Clicking a closed account opens it, closes the others and navigates to that account's Inbox
       (role INBOX). Clicking the open account's header only toggles it, without navigating.
+  - verified (2026-11-29 10:37+0100 by dell26/agent-1): cd web && npx ng test (mail-folder-tree.spec.ts: disclosure button, aria-expanded, keyboard Enter/Space, one open at a time, closed account click -> Inbox navigation, open account toggle-only) -> pass, part of npm run check 5139 tests passed; e2e phase5 demo (account expanded before folder links) -> 7 passed
 - [ ] The account of the shown folder is always open, also when the folder is reached by URL, search
       result, back/forward or folder create/rename. With "All inboxes" shown, the last opened account
       stays open (none on first load). "All inboxes" stays visible at the top.
