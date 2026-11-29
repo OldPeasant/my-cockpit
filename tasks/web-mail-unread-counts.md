@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [mail-folder-unread-api,web-mail-folder-nav]
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 2026-11-29T11:33:16Z
+lease_until: 2026-11-29T11:33:18Z
 releases: 1
 extended: 
 ---
