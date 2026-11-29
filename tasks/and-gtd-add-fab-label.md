@@ -30,7 +30,8 @@ Add button becomes the only FAB, with a visible label.
   - verified (2026-11-29 14:15+0100 by dell26/agent-1): AddFabClearance removed (grep finds none); ./gradlew testDebugUnitTest --tests '*FabClearanceTest' --tests '*TaskCreateContentTest' -> passed: content gets 72dp (one FAB), Undo snackbar and last row of Next/Someday lie above the Add FAB bounds
 - [x] Other screens are unchanged (Inbox, Dashboard etc. still show the capture FAB).
   - verified (2026-11-29 14:15+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests '*CaptureButtonTest' --tests '*AddToListFabInAppTest' -> passed: every other destination (Inbox, Dashboard, ...) shows exactly one capture FAB and no app-bar capture, Waiting->Dashboard restores the FAB
-- [ ] Compose/unit tests cover: on each of the four lists exactly one FAB (the labelled Add button) and
+- [x] Compose/unit tests cover: on each of the four lists exactly one FAB (the labelled Add button) and
       the capture action in the app bar; on another screen the capture FAB as before;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
+  - verified (2026-11-29 14:39+0100 by dell26/agent-1): test-writer round 2 on HEAD 30fa98ea0: cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug createDebugUnitTestCoverageReport -> exit 0, 5893 tests 0 failures (AddToListFabInAppTest 4: four real lists have one labelled Add FAB, no capture FAB, app-bar capture action; Inbox/Dashboard keep capture FAB), lint 0 errors 0 warnings
 - ASSUMPTION (2026-11-29 14:03+0100 by dell26/agent-1): Add FAB stays extended (no collapse on scroll): Notes and Contacts extended FABs never collapse, so per the criterion the lists match them. Labels: Next action/Waiting for/Scheduled/Someday, de: Nächste Aktion/Warten auf/Geplant/Irgendwann.
