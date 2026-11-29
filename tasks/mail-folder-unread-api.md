@@ -13,10 +13,11 @@ counts in the folder sidebar (web task web-mail-unread-counts). Server only, plu
 `api/openapi.yaml`.
 
 ## Acceptance criteria
-- [ ] `MailFolderResponse` (GET `/api/mail/accounts/{id}/folders` and every other endpoint returning it)
+- [x] `MailFolderResponse` (GET `/api/mail/accounts/{id}/folders` and every other endpoint returning it)
       gets a required `unreadCount: Int`: the number of cached messages in that folder with `seen = false`.
       It is computed with one aggregate query per account's folder list (no N+1, no IMAP round trip);
       folders without messages and non-selectable folders report 0.
+  - verified (2026-11-29 10:02+0100 by dell26/agent-1): ./gradlew test --tests '*MailFolderUnreadCountWebTests' -> 7 passed: GET folders reports unread per folder (3 unread/2 read -> 3), empty and non-selectable -> 0, PATCH returns own count; Hibernate statistics: same statement count for 1 and 7 folders (one aggregate query, no IMAP); sync/create also map via MailFolderUnreadCounts
 - [x] The count follows changes: after marking read/unread, moving, deleting, archiving or spam-marking
       messages, and after a sync brings new or changed messages, the next folder list returns the new
       count, and a `MAIL_FOLDER` change event is published for each affected folder (reuse existing events
