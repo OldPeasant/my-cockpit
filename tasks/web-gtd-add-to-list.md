@@ -30,3 +30,4 @@ web-only. Android gets the same in `and-gtd-add-to-list`.
 - [ ] Unit tests cover the criteria above (create mode per list, required fields, retry idempotency, cancel, filter notice,
       hotkey); `cd web && npm run check` passes
 - ASSUMPTION (2026-11-29 09:15+0100 by dell26/agent-1): Create mode does not offer Tickler in the List selector (POST /tasks has no ticklerDate; Tickler needs a move of a saved task); the Waiting For contact picker is not added because the edit form only has the waiting-for text
+- ASSUMPTION (2026-11-29 09:15+0100 by dell26/agent-1): Added a one-line public TaskStore.added(task) in features/gtd/data (outside touches) so the view shows the created task without a reload; New project... in create mode only assigns the project, the task is created by Add task
