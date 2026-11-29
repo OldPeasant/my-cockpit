@@ -17,5 +17,6 @@ preview, so the user sees before saving that the task goes to Next Actions, not 
   - verified (2026-11-29 12:00+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include src/app/features/capture/capture-dialog.spec.ts -> 75 passed, incl. 'shows a Next chip instead of Inbox for a >next token' (preview NEXT -> text chip 'Next', DE target 'Nächste') and 'names Next Actions in the saved feedback' (task list NEXT -> 'Captured to Next Actions: Call plumber'); the server sets the list (gtd-capture-next-token)
 - [x] Wherever the dialog or docs explain the syntax (hint, placeholder, help), `>next` is listed next to `^waiting`
   - verified (2026-11-29 12:00+0100 by dell26/agent-1): grep of web/src, docs, SPEC.md for the syntax explanation: only the capture dialog syntax hint (placeholder has no syntax); hint now lists ^name for waiting and >next for Next Actions, unit test 'lists >next next to ^name in the syntax hint' passes; SPEC §4.5 already lists >next
-- [ ] New strings are in `messages.xlf` and `messages.de.xlf`; unit tests cover the chip and the saved-to text;
+- [x] New strings are in `messages.xlf` and `messages.de.xlf`; unit tests cover the chip and the saved-to text;
       `cd web && npm run check` passes
+  - verified (2026-11-29 12:00+0100 by dell26/agent-1): capture.next, capture.savedNext, capture.savedWaiting and updated capture.syntaxHint in messages.xlf (ng extract-i18n) and messages.de.xlf (1987 units each); cd web && npm run check -> lint ok, 202 test files passed, build ok (only pre-existing budget warnings)
