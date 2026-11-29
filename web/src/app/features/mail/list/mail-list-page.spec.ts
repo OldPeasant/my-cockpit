@@ -12,6 +12,7 @@ import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
 import { ChangeEvent, MailAccountResponse, MailFolderResponse } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { NotificationService } from '../../../core/http';
+import { MailFoldersStore } from './mail-folders-store';
 import MailListPage, { senderName, THREADED_KEY } from './mail-list-page';
 import { FakeEvents, FakeMail, summary, toTaskResult } from './mail-testing';
 import { ApiError } from '../../../core/http';
@@ -36,7 +37,13 @@ function account(id: string, displayName: string): MailAccountResponse {
   return { id, displayName, emailAddress: `${id}@example.test` } as MailAccountResponse;
 }
 
-function folder(id: string, accountId: string, path: string, role?: MailFolderResponse['role']) {
+function folder(
+  id: string,
+  accountId: string,
+  path: string,
+  role?: MailFolderResponse['role'],
+  lastSyncedAt?: string,
+) {
   return {
     id,
     accountId,
@@ -48,8 +55,12 @@ function folder(id: string, accountId: string, path: string, role?: MailFolderRe
     selectable: true,
     unreadCount: 0,
     version: 0,
+    lastSyncedAt,
   } satisfies MailFolderResponse;
 }
+
+/** An ISO-8601 time `seconds` ago. */
+const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
 
 describe('MailListPage', () => {
   let fixture: ComponentFixture<MailListPage>;
@@ -1676,6 +1687,407 @@ describe('MailListPage', () => {
       }
       expect(mail.lists).toHaveLength(1);
       expect(mail.searches).toHaveLength(1);
+    });
+  });
+
+  describe('refresh (checking against the mail server)', () => {
+    const refreshButton = () => el().querySelector<HTMLButtonElement>('.toolbar button.refresh')!;
+    const subjects = () => rows().map((row) => row.querySelector('.subject')?.textContent);
+    const syncedIds = () => mail.syncs.map((call) => call.folderId);
+    const done = { done: true, failures: [] };
+
+    /** Sets when folders were last checked (by id); the others keep theirs (none: unknown). */
+    const syncedAt =
+      (times: Record<string, string | undefined>) =>
+      (fake: FakeMail): void => {
+        const original = fake.folders;
+        fake.folders = async (accountId: string) =>
+          (await original(accountId)).map((f) =>
+            f.id in times ? { ...f, lastSyncedAt: times[f.id] } : f,
+          );
+      };
+    /** Every folder was checked 5 s ago: no automatic check. */
+    const allFresh = () =>
+      syncedAt({
+        'inbox-1': secondsAgo(5),
+        'arch-1': secondsAgo(5),
+        'proj-1': secondsAgo(5),
+        'inbox-2': secondsAgo(5),
+      });
+
+    async function settle() {
+      await flush();
+      fixture.detectChanges();
+      await flush();
+      fixture.detectChanges();
+    }
+
+    async function clickRefresh() {
+      refreshButton().click();
+      fixture.detectChanges();
+      await flush();
+      fixture.detectChanges();
+    }
+
+    afterEach(() => vi.useRealTimers());
+
+    describe('the button', () => {
+      it('is an icon button named and titled "Refresh", enabled while nothing is checked', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        const refresh = refreshButton();
+        expect(refresh).not.toBeNull();
+        expect(refresh.getAttribute('aria-label')).toBe('Refresh');
+        expect(refresh.getAttribute('title')).toBe('Refresh');
+        expect(refresh.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+        expect(refresh.textContent?.trim()).toBe('');
+        expect(refresh.disabled).toBe(false);
+        expect(refresh.classList).not.toContain('spinning');
+        expect(refresh.getAttribute('aria-busy')).toBe('false');
+        expect(mail.syncs).toEqual([]);
+      });
+
+      it('is disabled and spinning while the check runs, and enabled again after it', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        expect(refreshButton().disabled).toBe(true);
+        expect(refreshButton().classList).toContain('spinning');
+        expect(refreshButton().getAttribute('aria-busy')).toBe('true');
+        // A second click while it runs starts no second check.
+        refreshButton().click();
+        await flush();
+        expect(syncedIds()).toEqual(['inbox-1']);
+
+        mail.syncs[0].resolve(done);
+        await settle();
+        // Still busy while the list reloads.
+        expect(refreshButton().disabled).toBe(true);
+        mail.lists[1].resolve({ items: [summary('a')], nextCursor: null });
+        await settle();
+        expect(refreshButton().disabled).toBe(false);
+        expect(refreshButton().classList).not.toContain('spinning');
+        expect(refreshButton().getAttribute('aria-busy')).toBe('false');
+      });
+    });
+
+    describe('the sync call per mailbox type', () => {
+      it.each(['inbox-1', 'proj-1'])('checks folder %s with the folder sync', async (id) => {
+        await create(id, { setup: allFresh() });
+        await settle();
+        const folderSync = vi.spyOn(mail, 'syncFolder');
+        const inboxesSync = vi.spyOn(mail, 'syncInboxes');
+        await clickRefresh();
+        expect(folderSync).toHaveBeenCalledExactlyOnceWith(id);
+        expect(inboxesSync).not.toHaveBeenCalled();
+      });
+
+      it('checks every Inbox at once for "All inboxes"', async () => {
+        await create(null, { setup: allFresh() });
+        await settle();
+        const folderSync = vi.spyOn(mail, 'syncFolder');
+        const inboxesSync = vi.spyOn(mail, 'syncInboxes');
+        await clickRefresh();
+        expect(inboxesSync).toHaveBeenCalledOnce();
+        expect(folderSync).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('after the check', () => {
+      beforeEach(() => {
+        Object.defineProperty(document.body, 'scrollTop', {
+          value: 0,
+          writable: true,
+          configurable: true,
+        });
+      });
+      afterEach(() => {
+        delete (document.body as { scrollTop?: number }).scrollTop;
+      });
+
+      it('reloads the list keeping the cursor, the selection where it still exists and the scroll position', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        press('j');
+        listStore().toggleSelected('a');
+        listStore().toggleSelected('c');
+        fixture.detectChanges();
+        document.body.scrollTop = 300;
+        await clickRefresh();
+        expect(mail.lists).toHaveLength(1);
+
+        mail.syncs[0].resolve(done);
+        await flush();
+        expect(mail.lists).toHaveLength(2);
+        expect(mail.lists[1]).toMatchObject({
+          scope: { folderId: 'inbox-1', threaded: false },
+          cursor: undefined,
+        });
+        mail.lists[1].resolve({
+          items: [
+            summary('new', { subject: 'Late arrival' }),
+            summary('a', { subject: 'Report' }),
+            summary('b', { subject: 'Lunch', seen: true }),
+          ],
+          nextCursor: null,
+        });
+        await settle();
+        expect(subjects()).toEqual(['Late arrival', 'Report', 'Lunch']);
+        expect(listStore().cursorId()).toBe('b');
+        expect(rows()[2].getAttribute('aria-current')).toBe('true');
+        // "c" is gone from the server: only "a" stays selected.
+        expect(
+          listStore()
+            .selection()
+            .map((item) => item.id),
+        ).toEqual(['a']);
+        expect(document.body.scrollTop).toBe(300);
+        expect(errors).toEqual([]);
+      });
+
+      it('reloads "All inboxes" after the check', async () => {
+        await create(null, { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        mail.syncs[0].resolve(done);
+        await flush();
+        expect(mail.lists).toHaveLength(2);
+        expect(mail.lists[1].scope).toEqual({ folderId: null, threaded: false });
+      });
+
+      it('202 (still running): shows the list as it is, and the change event reloads it', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        mail.syncs[0].resolve({ done: false, failures: [] });
+        await settle();
+        expect(mail.lists).toHaveLength(1);
+        expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
+        expect(refreshButton().disabled).toBe(false);
+        expect(errors).toEqual([]);
+
+        vi.useFakeTimers();
+        events.changes.next({
+          at: '2026-10-21T08:00:00Z',
+          op: 'UPDATED',
+          id: 'inbox-1',
+          type: MAIL_FOLDER_EVENT,
+        });
+        await vi.advanceTimersByTimeAsync(REFRESH_DEBOUNCE_MS);
+        expect(mail.lists).toHaveLength(2);
+        expect(mail.lists[1].scope).toEqual({ folderId: 'inbox-1', threaded: false });
+      });
+
+      it('does not reload the list of another folder opened meanwhile', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        params.next(convertToParamMap({ folderId: 'proj-1' }));
+        await settle();
+        expect(mail.lists).toHaveLength(2);
+        mail.lists[1].resolve({ items: [summary('p', { folderId: 'proj-1' })], nextCursor: null });
+        await settle();
+        mail.syncs[0].resolve(done);
+        await settle();
+        expect(mail.lists).toHaveLength(2);
+      });
+    });
+
+    describe('failures', () => {
+      it('shows the server reason and keeps the cached list', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        mail.syncs[0].reject(new ApiError(503, 'Service Unavailable', 'Mail server unreachable'));
+        await settle();
+        expect(errors).toEqual(['Mail server unreachable']);
+        expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
+        expect(mail.lists).toHaveLength(1);
+        expect(refreshButton().disabled).toBe(false);
+        expect(refreshButton().classList).not.toContain('spinning');
+      });
+
+      it('says the folder could not be checked on an error without a server reason', async () => {
+        await create('inbox-1', { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        mail.syncs[0].reject(new TypeError('Failed to fetch'));
+        await settle();
+        expect(errors).toEqual(['The folder could not be checked.']);
+        expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
+      });
+
+      it('"All inboxes": names the accounts that failed by email address, with the reason', async () => {
+        await create(null, { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        mail.syncs[0].resolve({
+          done: true,
+          failures: [
+            {
+              accountId: 'acc-1',
+              folderId: 'inbox-1',
+              errorCode: 'TIMEOUT',
+              detail: 'Timed out',
+            },
+            {
+              accountId: 'acc-2',
+              folderId: 'inbox-2',
+              errorCode: 'AUTHENTICATION_FAILED',
+              detail: 'Login rejected',
+            },
+          ],
+        });
+        await flush();
+        expect(errors).toEqual([
+          'Not every Inbox could be checked: acc-1@example.test (Timed out), acc-2@example.test (Login rejected)',
+        ]);
+        // The list stays and shows what the other checks found.
+        expect(mail.lists).toHaveLength(2);
+        mail.lists[1].reject(new ApiError(503, 'Service Unavailable'));
+        await settle();
+        expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
+      });
+
+      it('"All inboxes": reports failed accounts also while other checks still run (202)', async () => {
+        await create(null, { setup: allFresh() });
+        await settle();
+        await clickRefresh();
+        mail.syncs[0].resolve({
+          done: false,
+          failures: [
+            {
+              accountId: 'acc-2',
+              folderId: 'inbox-2',
+              errorCode: 'TLS_FAILED',
+              detail: 'Bad cert',
+            },
+          ],
+        });
+        await settle();
+        expect(errors).toEqual(['Not every Inbox could be checked: acc-2@example.test (Bad cert)']);
+        expect(mail.lists).toHaveLength(1);
+      });
+    });
+
+    describe('the automatic check when a list is opened', () => {
+      it.each([
+        ['checked 2 minutes ago', secondsAgo(120)],
+        ['never checked', undefined],
+      ])(
+        'checks a folder %s once, in the background, showing the cached list meanwhile',
+        async (_, lastSyncedAt) => {
+          await create('proj-1', { setup: syncedAt({ 'proj-1': lastSyncedAt }) });
+          await settle();
+          expect(syncedIds()).toEqual(['proj-1']);
+          // The cached messages show while the check runs; the button shows it runs.
+          expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
+          expect(refreshButton().disabled).toBe(true);
+          expect(refreshButton().classList).toContain('spinning');
+
+          // A reload of the folders (e.g. a folder event) does not start it again.
+          await fixture.debugElement.injector.get(MailFoldersStore).load();
+          await settle();
+          mail.syncs[0].resolve(done);
+          await settle();
+          expect(mail.lists).toHaveLength(2);
+          mail.lists[1].resolve({ items: [summary('a')], nextCursor: null });
+          await settle();
+          await fixture.debugElement.injector.get(MailFoldersStore).load();
+          await settle();
+          expect(syncedIds()).toEqual(['proj-1']);
+        },
+      );
+
+      it('does not check a folder checked less than 60 s ago', async () => {
+        await create('proj-1', { setup: syncedAt({ 'proj-1': secondsAgo(30) }) });
+        await settle();
+        expect(mail.syncs).toEqual([]);
+        expect(refreshButton().disabled).toBe(false);
+      });
+
+      it('checks again when another folder is opened, and when the first is opened again', async () => {
+        const reloaded = async () => {
+          mail.lists.at(-1)!.resolve({ items: [summary('a')], nextCursor: null });
+          await settle();
+        };
+        await create('proj-1');
+        await settle();
+        mail.syncs[0].resolve(done);
+        await settle();
+        await reloaded();
+        params.next(convertToParamMap({ folderId: 'arch-1' }));
+        await settle();
+        await reloaded();
+        expect(syncedIds()).toEqual(['proj-1', 'arch-1']);
+        mail.syncs[1].resolve(done);
+        await settle();
+        await reloaded();
+        params.next(convertToParamMap({ folderId: 'proj-1' }));
+        await settle();
+        expect(syncedIds()).toEqual(['proj-1', 'arch-1', 'proj-1']);
+      });
+
+      it('checks a stale folder opened while the check of the previous one still runs', async () => {
+        await create('proj-1');
+        await settle();
+        expect(syncedIds()).toEqual(['proj-1']);
+        params.next(convertToParamMap({ folderId: 'arch-1' }));
+        await settle();
+        mail.syncs[0].resolve(done);
+        await settle();
+        // Opening the stale Archive must check it once, now or as soon as the running check ends.
+        expect(syncedIds()).toEqual(['proj-1', 'arch-1']);
+      });
+
+      it('"All inboxes": checks when some Inbox is stale', async () => {
+        await create(null, {
+          setup: syncedAt({ 'inbox-1': secondsAgo(5), 'inbox-2': secondsAgo(300) }),
+        });
+        await settle();
+        expect(syncedIds()).toEqual([null]);
+      });
+
+      it('"All inboxes": no check when every Inbox is fresh, however old the other folders are', async () => {
+        await create(null, {
+          setup: syncedAt({
+            'inbox-1': secondsAgo(5),
+            'inbox-2': secondsAgo(10),
+            'arch-1': secondsAgo(3600),
+          }),
+        });
+        await settle();
+        expect(mail.syncs).toEqual([]);
+      });
+
+      it('an Inbox (live via IDLE) is checked only when it is stale too', async () => {
+        await create('inbox-1', { setup: syncedAt({ 'inbox-1': secondsAgo(20) }) });
+        await settle();
+        expect(mail.syncs).toEqual([]);
+      });
+
+      it('no check while a search is shown; it runs once the search is cleared', async () => {
+        await create('proj-1', { queryParams: { q: 'report' }, firstPage: 'pending' });
+        await settle();
+        expect(mail.searches).toHaveLength(1);
+        expect(mail.syncs).toEqual([]);
+
+        query.next(convertToParamMap({}));
+        await settle();
+        expect(syncedIds()).toEqual(['proj-1']);
+      });
+
+      it('shows the server reason when it fails and keeps the cached list', async () => {
+        await create('proj-1');
+        await settle();
+        mail.syncs[0].reject(
+          new ApiError(504, 'Gateway Timeout', 'The mail server did not answer'),
+        );
+        await settle();
+        expect(errors).toEqual(['The mail server did not answer']);
+        expect(subjects()).toEqual(['Report', 'Lunch', 'Invoice']);
+        expect(mail.lists).toHaveLength(1);
+      });
     });
   });
 

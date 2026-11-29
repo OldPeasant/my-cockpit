@@ -290,6 +290,94 @@ describe('MailService', () => {
     });
   });
 
+  describe('checking folders against the mail server', () => {
+    const inbox = {
+      id: 'inbox-1',
+      accountId: 'acc-1',
+      path: 'INBOX',
+      name: 'INBOX',
+      delimiter: '/',
+      roleOverridden: false,
+      selectable: true,
+      unreadCount: 0,
+      version: 1,
+      lastSyncedAt: '2026-11-02T09:00:00Z',
+    };
+    const failure = {
+      accountId: 'acc-2',
+      folderId: 'inbox-2',
+      errorCode: 'AUTHENTICATION_FAILED',
+      detail: 'Login rejected',
+    };
+
+    it('posts the folder sync silently: 200 is done', async () => {
+      const result = service.syncFolder('inbox-1');
+      const req = await request('/api/v1/mail/folders/inbox-1/sync');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.context.get(SILENT_ERRORS)).toBe(true);
+      req.flush(inbox);
+      expect(await result).toEqual({ done: true, failures: [] });
+    });
+
+    it('reads a 202 of the folder sync as still running', async () => {
+      const result = service.syncFolder('inbox-1');
+      const req = await request('/api/v1/mail/folders/inbox-1/sync');
+      req.flush(inbox, { status: 202, statusText: 'Accepted' });
+      expect(await result).toEqual({ done: false, failures: [] });
+    });
+
+    it('rejects a failed folder sync with the ApiError, without a toast', async () => {
+      const result = service.syncFolder('inbox-1');
+      const req = await request('/api/v1/mail/folders/inbox-1/sync');
+      req.flush(
+        { status: 503, title: 'Service Unavailable', detail: 'Mail server unreachable' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+      const error = await result.catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).userMessage).toBe('Mail server unreachable');
+      expect(notifications.error).not.toHaveBeenCalled();
+    });
+
+    it('posts the all-Inboxes sync silently and returns its failures: 200 is done', async () => {
+      const result = service.syncInboxes();
+      const req = await request('/api/v1/mail/inboxes/sync');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.context.get(SILENT_ERRORS)).toBe(true);
+      req.flush({ items: [inbox], failures: [failure] });
+      expect(await result).toEqual({ done: true, failures: [failure] });
+    });
+
+    it('reads a 202 of the all-Inboxes sync as still running, keeping its failures', async () => {
+      const result = service.syncInboxes();
+      const req = await request('/api/v1/mail/inboxes/sync');
+      req.flush({ items: [inbox], failures: [failure] }, { status: 202, statusText: 'Accepted' });
+      expect(await result).toEqual({ done: false, failures: [failure] });
+    });
+
+    it('reads a response without failures (or without a body) as none failed', async () => {
+      const first = service.syncInboxes();
+      (await request('/api/v1/mail/inboxes/sync')).flush({ items: [] });
+      expect(await first).toEqual({ done: true, failures: [] });
+      const second = service.syncInboxes();
+      (await request('/api/v1/mail/inboxes/sync')).flush(null);
+      expect(await second).toEqual({ done: true, failures: [] });
+    });
+
+    it('rejects a failed all-Inboxes sync with the ApiError, without a toast', async () => {
+      const result = service.syncInboxes();
+      const req = await request('/api/v1/mail/inboxes/sync');
+      req.flush(
+        { status: 500, title: 'Internal Server Error' },
+        { status: 500, statusText: 'Internal Server Error' },
+      );
+      const error = await result.catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).status).toBe(500);
+      expect(notifications.error).not.toHaveBeenCalled();
+    });
+  });
+
   describe('next action & archive', () => {
     const result = (id: string, archived = true) => ({
       id,
