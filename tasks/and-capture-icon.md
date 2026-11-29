@@ -1,10 +1,11 @@
 ---
 title: Android: tray-with-arrow icon for the Capture button
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/capture]
 prio: 2
+lease_until: 2026-11-29T13:05:58Z
 ---
 ## Goal
 Make the Android Capture button recognisable on every screen. Today it shows a plain "+" (both as the
