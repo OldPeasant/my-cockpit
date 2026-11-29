@@ -307,6 +307,26 @@ class CaptureSyntaxTest {
     }
 
     @Test
+    fun `next splits on ASCII whitespace only, a bare greater-than sign is text, and next combines with other tokens`() {
+        // The device's regex engine counts U+00A0 as whitespace, the server's does not: the port must not see a token.
+        val noBreak = "Call the plumber >next"
+        assertEquals(CapturePreview(noBreak), parse(noBreak))
+        parse("Call the plumber\t>next").let {
+            assertTrue(it.next)
+            assertEquals("Call the plumber", it.title)
+        }
+        assertEquals(CapturePreview("Hm > >. >!"), parse("Hm > >. >!"))
+        assertEquals(
+            CapturePreview(title = "Plant tulips!", project = garden, contexts = listOf(home), dueDate = today, next = true),
+            parse("#garden Plant tulips >next! @home !today"),
+        )
+        parse(">next").let {
+            assertEquals("", it.title)
+            assertTrue(it.hasTokens)
+        }
+    }
+
+    @Test
     fun `next on later lines is not parsed, a title line of only tokens takes the next line`() {
         parse("Read article\n>next").let {
             assertFalse(it.next)
