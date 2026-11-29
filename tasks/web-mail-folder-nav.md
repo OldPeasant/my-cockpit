@@ -21,9 +21,10 @@ the message list is out of view. Web only; no server or API change.
       Clicking a closed account opens it, closes the others and navigates to that account's Inbox
       (role INBOX). Clicking the open account's header only toggles it, without navigating.
   - verified (2026-11-29 10:37+0100 by dell26/agent-1): cd web && npx ng test (mail-folder-tree.spec.ts: disclosure button, aria-expanded, keyboard Enter/Space, one open at a time, closed account click -> Inbox navigation, open account toggle-only) -> pass, part of npm run check 5139 tests passed; e2e phase5 demo (account expanded before folder links) -> 7 passed
-- [ ] The account of the shown folder is always open, also when the folder is reached by URL, search
+- [x] The account of the shown folder is always open, also when the folder is reached by URL, search
       result, back/forward or folder create/rename. With "All inboxes" shown, the last opened account
       stays open (none on first load). "All inboxes" stays visible at the top.
+  - verified (2026-11-29 10:37+0100 by dell26/agent-1): cd web && npm run check -> pass (5139 tests); mail-folder-tree.spec.ts covers auto-open of the shown folder's account on URL/route change, back/forward, create/rename, All inboxes keeps last opened (none on first load), All inboxes stays at top -> pass
 - [ ] Account headers read as section headers (stronger type, background or divider between accounts),
       so it is obvious where one account's folders end and the next account starts, in light and dark theme.
 - [ ] On wide layouts the sidebar stays in view while the message list scrolls (sticky, with its own
