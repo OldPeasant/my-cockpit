@@ -1,11 +1,11 @@
 ---
 title: Web capture: preview the >next token
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-capture-next-token,web-gtd-add-to-list]
 touches: [web/src/app/features/capture,web/src/locale]
 prio: 2
-lease_until: 2026-11-29T11:23:15Z
+lease_until: 
 ---
 ## Goal
 The web capture dialog shows the new `>next` token of `gtd-capture-next-token` (SPEC.md §4.5, already updated) in its live
@@ -21,3 +21,4 @@ preview, so the user sees before saving that the task goes to Next Actions, not 
 - [x] New strings are in `messages.xlf` and `messages.de.xlf`; unit tests cover the chip and the saved-to text;
       `cd web && npm run check` passes
   - verified (2026-11-29 12:00+0100 by dell26/agent-1): capture.next, capture.savedNext, capture.savedWaiting and updated capture.syntaxHint in messages.xlf (ng extract-i18n) and messages.de.xlf (1987 units each); cd web && npm run check -> lint ok, 202 test files passed, build ok (only pre-existing budget warnings)
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 76s on 0923cd3d2; criteria verified 3/3
