@@ -3,6 +3,7 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -1037,6 +1038,115 @@ describe('NextView', () => {
 
       expect(shownTitles()).toEqual(['Water the plants']);
       expect(root.querySelectorAll('.preset')).toHaveLength(0);
+    });
+  });
+
+  describe('Add directly to Next (SPEC.md §5.3)', () => {
+    /** The task forms opened, each answered by the test through its subject. */
+    let forms: { list: string; closed: Subject<TaskResponse | undefined> }[];
+
+    beforeEach(() => {
+      forms = [];
+      TestBed.overrideProvider(MatDialog, {
+        useValue: {
+          openDialogs: [],
+          open: (_component: unknown, config: { data: { list: string } }) => {
+            const closed = new Subject<TaskResponse | undefined>();
+            forms.push({ list: config.data.list, closed });
+            return { afterClosed: () => closed };
+          },
+        },
+      });
+    });
+
+    const addButton = () => root.querySelector<HTMLButtonElement>('button.add-task')!;
+    const notice = () => root.querySelector('.add-notice')?.textContent?.trim();
+
+    async function addTask(result: TaskResponse | undefined): Promise<void> {
+      await click(addButton());
+      forms.at(-1)!.closed.next(result);
+      forms.at(-1)!.closed.complete();
+      await stable();
+    }
+
+    it('has a "+ Next action" button with an accessible name that opens the form on Next', async () => {
+      serverTasks = [WATER_PLANTS];
+      await open('/next');
+
+      expect(addButton().textContent?.trim()).toBe('+ Next action');
+      expect(addButton().getAttribute('aria-label')).toBe('Add a next action');
+      await click(addButton());
+      expect(forms.map((form) => form.list)).toEqual(['NEXT']);
+    });
+
+    it('N opens the form on Next', async () => {
+      await open('/next');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+      );
+      await stable();
+
+      expect(forms.map((form) => form.list)).toEqual(['NEXT']);
+    });
+
+    it('shows the new task without a reload', async () => {
+      serverTasks = [WATER_PLANTS];
+      await open('/next');
+      const loads = taskCalls.length;
+
+      await addTask(task('t-new', 'Buy light bulbs', { position: 9 }));
+
+      expect(shownTitles()).toEqual(['Water the plants', 'Buy light bulbs']);
+      expect(taskCalls).toHaveLength(loads);
+      expect(text()).toContain('2 actions');
+      expect(notice()).toBe('');
+    });
+
+    it('a new task that matches the active filter shows, without a notice', async () => {
+      serverTasks = [CALL_PLUMBER];
+      await open(`/next?context=${PHONE.id}`);
+
+      await addTask(task('t-new', 'Call the bank', { contextIds: [PHONE.id], position: 9 }));
+
+      expect(shownTitles()).toEqual(['Call the plumber', 'Call the bank']);
+      expect(notice()).toBe('');
+    });
+
+    it('a new task the context filter hides says "Added, hidden by the filter."', async () => {
+      serverTasks = [CALL_PLUMBER];
+      await open(`/next?context=${PHONE.id}`);
+
+      await addTask(task('t-new', 'Sort the shed', { contextIds: [HOME.id], position: 9 }));
+
+      expect(shownTitles()).toEqual(['Call the plumber']);
+      expect(notice()).toBe('Added, hidden by the filter.');
+    });
+
+    it('a new task the area filter hides says so too', async () => {
+      serverTasks = [CALL_PLUMBER];
+      await open(`/next?area=${HOUSE.id}`);
+
+      await addTask(task('t-new', 'Book the venue', { projectId: REPORT.id, position: 9 }));
+
+      expect(shownTitles()).toEqual(['Call the plumber']);
+      expect(notice()).toBe('Added, hidden by the filter.');
+    });
+
+    it('a new task saved to another list does not show on Next', async () => {
+      await open('/next');
+      await addTask(task('t-new', 'Learn the cello', { list: 'SOMEDAY' }));
+
+      expect(shownTitles()).toEqual([]);
+      expect(notice()).toBe('Added, hidden by the filter.');
+    });
+
+    it('cancelling the form changes nothing', async () => {
+      serverTasks = [WATER_PLANTS];
+      await open('/next');
+      await addTask(undefined);
+
+      expect(shownTitles()).toEqual(['Water the plants']);
+      expect(notice()).toBe('');
     });
   });
 });

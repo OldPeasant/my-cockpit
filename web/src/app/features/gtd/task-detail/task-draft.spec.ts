@@ -1,6 +1,8 @@
 import { TaskResponse } from '../../../api/generated';
 import {
+  blankTask,
   chooseList,
+  createRequest,
   draftOf,
   draftRule,
   effectiveList,
@@ -332,5 +334,145 @@ describe('listChoice / effectiveList', () => {
     const back = { ...draft, ...chooseList(t, 'SCHEDULED') };
     expect(moveFor(t, back)).toBeUndefined();
     expect(hasChanges(t, back)).toBe(false);
+  });
+});
+
+describe('blankTask (create mode)', () => {
+  const ID = '01890a5d-ac96-774b-bcce-b302099a8057';
+
+  it('starts untitled on the list, version 0, without fields of other lists', () => {
+    for (const list of ['INBOX', 'NEXT', 'SCHEDULED', 'SOMEDAY'] as const) {
+      const blank = blankTask(ID, list, TODAY);
+      expect(blank).toMatchObject({ id: ID, title: '', list, contextIds: [], version: 0 });
+      expect(blank.waitingSince).toBeUndefined();
+      expect(blank.scheduledDate).toBeUndefined();
+      expect(blank.ticklerDate).toBeUndefined();
+    }
+  });
+
+  it('a Waiting For task waits since today', () => {
+    expect(blankTask(ID, 'WAITING', TODAY).waitingSince).toBe(TODAY);
+    expect(draftOf(blankTask(ID, 'WAITING', TODAY)).waitingSince).toBe(TODAY);
+  });
+
+  it('an untouched blank form has no changes and needs a title', () => {
+    const blank = blankTask(ID, 'NEXT', TODAY);
+    const draft = draftOf(blank);
+    expect(hasChanges(blank, draft)).toBe(false);
+    expect(validateDraft(blank, draft, TODAY).title).toBe('Give the task a title.');
+  });
+
+  it('a blank Scheduled task needs a scheduled date', () => {
+    const blank = blankTask(ID, 'SCHEDULED', TODAY);
+    const draft = edited(blank, { title: 'Renew the passport' });
+    expect(validateDraft(blank, draft, TODAY)).toEqual({
+      scheduledDate: 'Scheduled tasks need a date.',
+    });
+    expect(validateDraft(blank, { ...draft, scheduledDate: '2026-11-02' }, TODAY)).toEqual({});
+  });
+});
+
+describe('createRequest', () => {
+  const ID = '01890a5d-ac96-774b-bcce-b302099a8057';
+  const draftOn = (list: 'NEXT' | 'WAITING' | 'SCHEDULED' | 'SOMEDAY', change = {}) =>
+    edited(blankTask(ID, list, TODAY), change);
+
+  it('sends the client id, the trimmed title and the list, nothing empty', () => {
+    expect(createRequest(ID, draftOn('NEXT', { title: '  Call the plumber  ' }))).toEqual({
+      id: ID,
+      title: 'Call the plumber',
+      list: 'NEXT',
+    });
+    expect(createRequest(ID, draftOn('SOMEDAY', { title: 'Learn the cello' }))).toEqual({
+      id: ID,
+      title: 'Learn the cello',
+      list: 'SOMEDAY',
+    });
+  });
+
+  it('sends every field of the form that is set', () => {
+    const body = createRequest(
+      ID,
+      draftOn('NEXT', {
+        title: 'Paint the fence',
+        notesMd: 'White, *two* coats',
+        projectId: 'p1',
+        contextIds: ['c1', 'c2'],
+        energy: 'HIGH',
+        creativity: 'LOW',
+        estimate: ' 45 ',
+        dueDate: '2026-11-03',
+        dueTime: '17:30',
+        repeat: 'weekly',
+        repeatMode: 'AFTER_COMPLETION',
+      }),
+    );
+    expect(body).toEqual({
+      id: ID,
+      title: 'Paint the fence',
+      list: 'NEXT',
+      notesMd: 'White, *two* coats',
+      projectId: 'p1',
+      contextIds: ['c1', 'c2'],
+      energy: 'HIGH',
+      creativity: 'LOW',
+      timeEstimateMin: 45,
+      dueDate: '2026-11-03',
+      dueTime: '17:30',
+      recurrenceRule: body.recurrenceRule,
+      recurrenceMode: 'AFTER_COMPLETION',
+    });
+    expect(body.recurrenceRule).toMatch(/^FREQ=WEEKLY/);
+  });
+
+  it('drops a due time without a due date', () => {
+    const body = createRequest(ID, draftOn('NEXT', { title: 'Call Ben', dueTime: '09:00' }));
+    expect(body.dueTime).toBeUndefined();
+  });
+
+  it('Scheduled sends the scheduled date', () => {
+    const body = createRequest(
+      ID,
+      draftOn('SCHEDULED', { title: 'Renew the passport', scheduledDate: '2026-11-02' }),
+    );
+    expect(body).toEqual({
+      id: ID,
+      title: 'Renew the passport',
+      list: 'SCHEDULED',
+      scheduledDate: '2026-11-02',
+    });
+  });
+
+  it('Waiting For sends the trimmed waiting-for text and waiting since today', () => {
+    const body = createRequest(
+      ID,
+      draftOn('WAITING', { title: 'Quote for the roof', waitingForText: '  Roofer Ltd ' }),
+    );
+    expect(body).toEqual({
+      id: ID,
+      title: 'Quote for the roof',
+      list: 'WAITING',
+      waitingForText: 'Roofer Ltd',
+      waitingSince: TODAY,
+    });
+  });
+
+  it('list-bound fields of another list are not sent after the list was changed', () => {
+    // Started on Scheduled with a date, then switched to Someday in the form.
+    const draft = {
+      ...draftOn('SCHEDULED', { title: 'Renew the passport', scheduledDate: '2026-11-02' }),
+      list: 'SOMEDAY' as const,
+    };
+    expect(createRequest(ID, draft)).toEqual({
+      id: ID,
+      title: 'Renew the passport',
+      list: 'SOMEDAY',
+    });
+    // Started on Waiting For, then switched to Next.
+    const waiting = {
+      ...draftOn('WAITING', { title: 'Quote', waitingForText: 'Roofer Ltd' }),
+      list: 'NEXT' as const,
+    };
+    expect(createRequest(ID, waiting)).toEqual({ id: ID, title: 'Quote', list: 'NEXT' });
   });
 });

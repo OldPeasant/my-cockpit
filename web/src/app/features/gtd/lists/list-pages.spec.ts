@@ -1,5 +1,6 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import {
@@ -681,6 +682,102 @@ describe('GTD list pages', () => {
       expect(element.querySelector('[role=alert]')).toBeNull();
       expect(titles()).toEqual(['Fictional item']);
       expect(callsOf(listTasks)).toHaveLength(2);
+    });
+  });
+
+  describe('Add directly to the list (SPEC.md §5.3)', () => {
+    /** The task forms opened, each answered by the test through its subject. */
+    let forms: { list: string; closed: Subject<TaskResponse | undefined> }[];
+
+    beforeEach(() => {
+      forms = [];
+      TestBed.overrideProvider(MatDialog, {
+        useValue: {
+          openDialogs: [],
+          open: (_component: unknown, config: { data: { list: string } }) => {
+            const closed = new Subject<TaskResponse | undefined>();
+            forms.push({ list: config.data.list, closed });
+            return { afterClosed: () => closed };
+          },
+        },
+      });
+    });
+
+    async function answer(result: TaskResponse | undefined): Promise<void> {
+      forms[0].closed.next(result);
+      forms[0].closed.complete();
+      await refresh();
+    }
+
+    const notice = () => element.querySelector('.add-notice')?.textContent?.trim();
+
+    const pages = [
+      { name: 'Waiting For', page: WaitingPage, list: 'WAITING', label: '+ Waiting for' },
+      { name: 'Scheduled', page: ScheduledPage, list: 'SCHEDULED', label: '+ Scheduled' },
+      { name: 'Someday', page: SomedayPage, list: 'SOMEDAY', label: '+ Someday' },
+    ] as const;
+
+    for (const { name, page, list, label } of pages) {
+      describe(name, () => {
+        const fields: Partial<TaskResponse> =
+          list === 'SCHEDULED' ? { list, scheduledDate: addDays(today, 3) } : { list };
+
+        it(`has a named "${label}" button that opens the form on ${list}`, async () => {
+          await render(page, [task('t1', { title: 'Fictional item', ...fields })]);
+          const add = element.querySelector<HTMLButtonElement>('button.add-task')!;
+          expect(add.textContent?.trim()).toBe(label);
+          expect(add.getAttribute('aria-label')).toBeTruthy();
+
+          await click(add);
+
+          expect(forms.map((form) => form.list)).toEqual([list]);
+        });
+
+        it('N opens the form on the list', async () => {
+          await render(page, []);
+          document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+          );
+          await refresh();
+
+          expect(forms.map((form) => form.list)).toEqual([list]);
+        });
+
+        it('shows the created task without a reload', async () => {
+          await render(page, [task('t1', { title: 'Fictional item', ...fields })]);
+          await click(element.querySelector<HTMLButtonElement>('button.add-task')!);
+          await answer(task('t9', { title: 'Freshly added', ...fields }));
+
+          expect(titles()).toContain('Freshly added');
+          expect(titles()).toContain('Fictional item');
+          expect(callsOf(listTasks)).toHaveLength(1);
+          expect(notice()).toBe('');
+        });
+
+        it('a task saved to another list in the form is not shown here, and says so', async () => {
+          await render(page, []);
+          await click(element.querySelector<HTMLButtonElement>('button.add-task')!);
+          await answer(task('t9', { title: 'Moved elsewhere', list: 'INBOX' }));
+
+          expect(titles()).not.toContain('Moved elsewhere');
+          expect(notice()).toBe('Added, hidden by the filter.');
+        });
+
+        it('cancelling the form changes nothing', async () => {
+          await render(page, []);
+          await click(element.querySelector<HTMLButtonElement>('button.add-task')!);
+          await answer(undefined);
+
+          expect(titles()).toEqual([]);
+          expect(callsOf(createTask)).toHaveLength(0);
+          expect(notice()).toBe('');
+        });
+      });
+    }
+
+    it('the Logbook has no Add button', async () => {
+      await render(LogbookPage, []);
+      expect(element.querySelector('app-add-task-button')).toBeNull();
     });
   });
 });
