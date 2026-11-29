@@ -21,8 +21,9 @@ elsewhere (or new ones) show up now instead of at the next poll (non-Inbox folde
       announces the result). Unknown folder -> 404; non-selectable folder -> 400; mail-server failure -> a
       Problem Details error with the existing connection error code (`MailConnectionError`), no 500.
   - verified (2026-11-29 17:23+0100 by dell26/agent-1): MailFolderSyncNowGreenMailTests via server/gradlew -p server integrationTest (GreenMail; 200 with lastSyncedAt after verified sync, 404 unknown, 400 Noselect, 502 CONNECTION_FAILED with GreenMail stopped) + MailFolderSyncNowTests/ControllerTests (202 after 15 s wait, 503 POOL_EXHAUSTED) via gradlew test --tests 'ch.sonensei.cockpit.mail.*' -> 6 + 1546 passed
-- [ ] A way to check all Inboxes at once for "All inboxes" (e.g. `POST /api/v1/mail/inboxes/sync`, same wait
+- [x] A way to check all Inboxes at once for "All inboxes" (e.g. `POST /api/v1/mail/inboxes/sync`, same wait
       semantics, one account failing does not fail the others; the response says which accounts failed).
+  - verified (2026-11-29 17:23+0100 by dell26/agent-1): MailFolderSyncControllerTests + GreenMail tests for POST /mail/inboxes/sync (unreachable account listed in failures, others succeed, 202 when pending) via gradlew test/integrationTest -> passed
 - [ ] Concurrent requests for the same folder (double click, web + phone, a poll or IDLE sync already running)
       coalesce into one sync instead of queueing several; repeated requests within a few seconds of a finished
       sync return its result without contacting the mail server again (record the chosen debounce with
