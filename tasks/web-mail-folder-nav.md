@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 2026-11-29T09:50:27Z
+lease_until: 2026-11-29T09:52:20Z
 releases: 1
 extended: 
 ---
