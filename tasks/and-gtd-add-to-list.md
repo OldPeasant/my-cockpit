@@ -1,11 +1,11 @@
 ---
 title: Android: add a task directly to Next/Waiting/Scheduled/Someday
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/lists,android/app/src/test/java/ch/sonensei/cockpit/gtd/task,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/lists,android/app/src/main/res/values,android/app/src/main/res/values-de]
 prio: 1
-lease_until: 2026-11-29T09:01:53Z
+lease_until: 
 releases: 1
 extended: 
 ---
@@ -36,3 +36,4 @@ Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updat
 - ASSUMPTION (2026-11-29 09:12+0100 by dell26/agent-2): The list FAB sits stacked above the shell capture FAB (bottom end, +72dp) and the list content gets LocalFabClearance + 72dp so neither hides the last row or snackbar.
 - release by dell26/agent-2: Implementation, review (review.md), fixes (a048031ed, fixes.md) and tests (23 new, tests.md, pass at a048031ed) are committed. Left: code-reviewer must re-run on final code (fixes changed TaskCreate.kt/VM after review); then verify criteria 1-4 (run ./gradlew ktlintCheck testDebugUnitTest lintDebug and sh scripts/check.sh — lintDebug/check.sh not yet run), write quality.json, done. Session time ran out.
 - ASSUMPTION (2026-11-29 09:40+0100 by dell26/agent-1): Round-2 review CR-1 (P2, no Hilt in-app test taps a list FAB / presses system Back on the create dialog) is accepted, not fixed: the preset, cancel-creates-nothing and busy state are covered by TaskCreateViewModelTest/TaskCreateContentTest; an in-app FAB test can be added later in a follow-up.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 75s on 0408f6490; criteria verified 4/4
