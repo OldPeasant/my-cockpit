@@ -136,6 +136,41 @@ class CaptureButtonTest {
     }
 
     @Test
+    fun `in the real shell every screen's capture button draws the move-to-inbox icon`() {
+        lateinit var navController: NavHostController
+        composeRule.setContent {
+            navController = rememberNavController()
+            CockpitTheme { CockpitShell(navController) }
+        }
+        val inbox = SemanticsMatcher.expectValue(CaptureIconKey, Icons.Outlined.MoveToInbox)
+        CockpitDestination.entries.forEach { destination ->
+            composeRule.runOnUiThread { navController.navigate(destination.route) }
+            composeRule.waitForIdle()
+            val button = if (destination in OWN_FAB) CaptureButtonTags.ACTION else CaptureButtonTags.FAB
+            val icons = composeRule.onAllNodes(hasTestTag(CaptureButtonTags.ICON) and hasAnyAncestor(hasTestTag(button)), true)
+            icons.assertCountEquals(1)
+            icons[0].assert(inbox)
+            // No capture icon outside the one capture button (e.g. a stale FAB left behind by the previous screen).
+            composeRule.onAllNodesWithTag(CaptureButtonTags.ICON, useUnmergedTree = true).assertCountEquals(1)
+        }
+    }
+
+    @Test
+    fun `the icon change keeps the badge and the description in both placements`() {
+        composeRule.setContent {
+            CockpitTheme {
+                CaptureButtonContent(CaptureButtonPlacement.Fab, 0, onClick = {})
+                CaptureButtonContent(CaptureButtonPlacement.AppBarAction, 5, onClick = {})
+            }
+        }
+        composeRule.onNodeWithTag(CaptureButtonTags.FAB).assertContentDescriptionEquals("Capture to Inbox")
+        composeRule.onNodeWithTag(CaptureButtonTags.ACTION).assertContentDescriptionEquals("Capture to Inbox, 5 to sync")
+        val actionBadge = hasTestTag(CaptureButtonTags.BADGE) and hasAnyAncestor(hasTestTag(CaptureButtonTags.ACTION))
+        composeRule.onAllNodes(actionBadge, useUnmergedTree = true).assertCountEquals(1)
+        composeRule.onAllNodesWithTag(CaptureButtonTags.BADGE, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
     fun `tapping the button opens the capture sheet in the app's task`() {
         composeRule.setContent { CockpitTheme { CockpitShell() } }
         composeRule.onNodeWithTag(CaptureButtonTags.FAB).performClick()
