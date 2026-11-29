@@ -123,6 +123,8 @@ export type { MailFolderResponse } from './models/mail-folder-response';
 export type { MailGtdItemResponse } from './models/mail-gtd-item-response';
 export type { MailIdentityListResponse } from './models/mail-identity-list-response';
 export type { MailIdentityResponse } from './models/mail-identity-response';
+export type { MailInboxesSyncResponse } from './models/mail-inboxes-sync-response';
+export type { MailInboxSyncFailure } from './models/mail-inbox-sync-failure';
 export type { MailLoadOlderResponse } from './models/mail-load-older-response';
 export type { MailMessageListResponse } from './models/mail-message-list-response';
 export type { MailMessageResponse } from './models/mail-message-response';

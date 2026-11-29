@@ -5654,6 +5654,64 @@ paths:
       summary: Load older messages of a folder from the server
       tags:
       - Mail messages
+  /api/v1/mail/folders/{id}/sync:
+    post:
+      description: "Syncs the folder's cached headers with the server: new messages,\
+        \ flag changes and messages deleted or moved elsewhere. Answers 200 with the\
+        \ folder once the check finished, or 202 with the folder as it is if the check\
+        \ did not finish within 15 s; it then continues in the background and the\
+        \ usual `MAIL_FOLDER` change event announces the result. Requests for a folder\
+        \ whose check is running join it; a folder synced within the last 5 s is not\
+        \ checked again."
+      operationId: syncMailFolder
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailFolderResponse"
+          description: The check finished; the folder with its new `lastSyncedAt`
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailFolderResponse"
+          description: The check continues in the background; the folder as it is
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Malformed id, or the folder cannot hold messages"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such folder, or it is no longer on the server"
+        "502":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The mail server could not be reached or rejected the login;
+            `errorCode` says why
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The account's connections are busy (`errorCode` `POOL_EXHAUSTED`)
+      summary: Check a folder against the mail server now
+      tags:
+      - Mail messages
   /api/v1/mail/image-proxy:
     get:
       description: "Fetches an `http`/`https` raster image (no SVG) for \"load images\"\
@@ -5695,6 +5753,29 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: The image server did not answer in time
       summary: Load a remote image of a mail through the server
+      tags:
+      - Mail messages
+  /api/v1/mail/inboxes/sync:
+    post:
+      description: "Like `POST /folders/{id}/sync` for the Inboxes of all accounts\
+        \ at once (\"All inboxes\"), within one wait of 15 s. An account that fails\
+        \ does not fail the others: it is listed in `failures`. Answers 202 when a\
+        \ check is still running (listed in `pending`), else 200."
+      operationId: syncMailInboxes
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailInboxesSyncResponse"
+          description: Every check finished or failed
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailInboxesSyncResponse"
+          description: Some checks continue in the background
+      summary: Check the Inbox of every account against the mail server now
       tags:
       - Mail messages
   /api/v1/mail/messages:
@@ -12875,6 +12956,49 @@ components:
       - position
       - updatedAt
       - version
+    MailInboxSyncFailure:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        detail:
+          type: string
+        errorCode:
+          type: string
+          description: "A `MailConnectionError` name, `FOLDER_GONE` (no longer on\
+            \ the server) or `SYNC_FAILED`"
+        folderId:
+          type: string
+          format: uuid
+      required:
+      - accountId
+      - detail
+      - errorCode
+      - folderId
+    MailInboxesSyncResponse:
+      type: object
+      properties:
+        failures:
+          type: array
+          description: Accounts whose check failed
+          items:
+            $ref: "#/components/schemas/MailInboxSyncFailure"
+        items:
+          type: array
+          description: "The Inbox of every account, after its check (or as it is)"
+          items:
+            $ref: "#/components/schemas/MailFolderResponse"
+        pending:
+          type: array
+          description: Accounts whose check continues in the background
+          items:
+            type: string
+            format: uuid
+      required:
+      - failures
+      - items
+      - pending
     MailLoadOlderResponse:
       type: object
       properties:

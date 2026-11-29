@@ -291,8 +291,12 @@ export type { ReplyAllToMailMessage$Params as ReplyAllToMailMessage$Params } fro
 export { replyAllToMailMessage as replyAllToMailMessage } from './fn/mail-compose/reply-all-to-mail-message';
 export type { LoadOlderMail$Params as LoadOlderMail$Params } from './fn/mail-messages/load-older-mail';
 export { loadOlderMail as loadOlderMail } from './fn/mail-messages/load-older-mail';
+export type { SyncMailFolder$Params as SyncMailFolder$Params } from './fn/mail-messages/sync-mail-folder';
+export { syncMailFolder as syncMailFolder } from './fn/mail-messages/sync-mail-folder';
 export type { ProxyMailImage$Params as ProxyMailImage$Params } from './fn/mail-messages/proxy-mail-image';
 export { proxyMailImage as proxyMailImage } from './fn/mail-messages/proxy-mail-image';
+export type { SyncMailInboxes$Params as SyncMailInboxes$Params } from './fn/mail-messages/sync-mail-inboxes';
+export { syncMailInboxes as syncMailInboxes } from './fn/mail-messages/sync-mail-inboxes';
 export type { ListMailMessages$Params as ListMailMessages$Params } from './fn/mail-messages/list-mail-messages';
 export { listMailMessages as listMailMessages } from './fn/mail-messages/list-mail-messages';
 export type { ApplyMailAction$Params as ApplyMailAction$Params } from './fn/mail-messages/apply-mail-action';
