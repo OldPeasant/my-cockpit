@@ -3,6 +3,7 @@ package ch.sonensei.cockpit.mail.sync
 import ch.sonensei.cockpit.mail.imap.MailConnectionException
 import ch.sonensei.cockpit.mail.imap.MailImapProperties
 import ch.sonensei.cockpit.mail.imap.MailSessions
+import ch.sonensei.cockpit.mail.imap.VanishedSafeImapStore
 import ch.sonensei.cockpit.mail.model.MailAccount
 import ch.sonensei.cockpit.mail.model.MailSecurity
 import jakarta.mail.Folder
@@ -76,7 +77,7 @@ class ImapIdleConnector(
 						.toString(),
 				)
 			}
-		val store = Session.getInstance(properties).getStore(protocol) as IMAPStore
+		val store: IMAPStore = VanishedSafeImapStore.of(Session.getInstance(properties), protocol)
 		try {
 			store.connect(account.imapHost, account.imapPort, credentials.username, credentials.secret)
 			if (!store.hasCapability("IDLE")) throw IdleNotSupportedException()

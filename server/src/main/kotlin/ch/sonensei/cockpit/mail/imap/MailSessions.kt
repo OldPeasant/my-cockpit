@@ -112,7 +112,7 @@ class MailSessions(
 		val credentials = credentials(account)
 		val protocol = if (account.imapSecurity == MailSecurity.SSL_TLS) "imaps" else "imap"
 		val session = Session.getInstance(imapProperties(account, credentials.xoauth2))
-		val store = session.getStore(protocol) as IMAPStore
+		val store: IMAPStore = VanishedSafeImapStore.of(session, protocol)
 		try {
 			store.connect(account.imapHost, account.imapPort, credentials.username, credentials.secret)
 		} catch (e: MessagingException) {
