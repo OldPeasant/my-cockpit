@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "task": "gtd-capture-next-token",
+  "reviewed_revision": "d60bfb35be983a4b1be6965ef3fb6852a745b08f",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/gtd-capture-next-token/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/gtd-capture-next-token/review.md"},
+    "fixer":         {"status": "not_required", "reason": "code-reviewer reported no findings and test-writer found no production bugs"}
+  },
+  "fixes_required": false,
+  "findings": [],
+  "validation": [
+    {"command": "cd server && ./gradlew check jacocoTestReport", "result": "pass"},
+    {"command": "cd server && ./gradlew test --tests '*Capture*'", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
