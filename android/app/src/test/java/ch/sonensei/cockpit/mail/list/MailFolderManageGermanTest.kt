@@ -1,5 +1,8 @@
 package ch.sonensei.cockpit.mail.list
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -38,6 +41,15 @@ class MailFolderManageGermanTest {
         show(base)
         composeRule.onNodeWithTag(MailListTags.MAILBOX).performClick()
         composeRule.waitForIdle()
+        composeRule
+            .onNodeWithTag(
+                MailListTags.account(account.id),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Eingeklappt"))
+            .performClick()
+        composeRule
+            .onNodeWithTag(
+                MailListTags.account(account.id),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ausgeklappt"))
 
         composeRule.onNodeWithContentDescription("Neuer Ordner in ich@example.org").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Ordneraktionen: Projekte").performClick()

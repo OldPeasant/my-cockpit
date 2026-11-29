@@ -136,6 +136,7 @@ class MailListScreenTest {
         composeRule.onNodeWithTag(MailListTags.MAILBOX).assertTextContains("All inboxes", substring = true).performClick()
         composeRule.onNodeWithTag(MailListTags.account(work.id)).assertTextContains("me@example.org")
         composeRule.onNodeWithTag(MailListTags.account(home.id)).assertTextContains("me@example.net")
+        composeRule.onNodeWithTag(MailListTags.account(work.id)).performClick()
         composeRule.onNodeWithTag(MailListTags.folder(workInbox.id)).assertTextContains("Inbox")
         composeRule.onNodeWithTag(MailListTags.folder(projects.id)).performClick()
         composeRule.onNodeWithTag(MailListTags.MAILBOX).performClick()

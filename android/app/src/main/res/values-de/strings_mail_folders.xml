@@ -21,4 +21,6 @@
     <string name="mail_folder_error_cannot_delete">Dieser Ordner kann nicht gelöscht werden: Er enthält einen Spezialordner.</string>
     <string name="mail_folder_error_failed">Das hat nicht geklappt. Versuche es noch einmal.</string>
     <string name="mail_folder_changed">Der Ordner wurde anderswo geändert. Die Ordner wurden neu geladen.</string>
+    <string name="mail_account_expanded">Ausgeklappt</string>
+    <string name="mail_account_collapsed">Eingeklappt</string>
 </resources>

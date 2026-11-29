@@ -21,4 +21,6 @@
     <string name="mail_folder_error_cannot_delete">This folder can\'t be deleted: it holds a special folder.</string>
     <string name="mail_folder_error_failed">That did not work. Try again.</string>
     <string name="mail_folder_changed">The folder was changed elsewhere. The folders were reloaded.</string>
+    <string name="mail_account_expanded">Expanded</string>
+    <string name="mail_account_collapsed">Collapsed</string>
 </resources>

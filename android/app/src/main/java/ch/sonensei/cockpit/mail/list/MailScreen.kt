@@ -3,6 +3,7 @@ package ch.sonensei.cockpit.mail.list
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +36,8 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.MarkEmailRead
@@ -83,10 +87,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -877,11 +886,19 @@ private fun MailboxPicker(
     folderActions: FolderCallbacks,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // One account is open at a time (web-mail-folder-nav); [lastOpened] is reopened when "All inboxes" is shown.
+    var openAccount by rememberSaveable { mutableStateOf<UUID?>(null) }
+    var lastOpened by rememberSaveable { mutableStateOf<UUID?>(null) }
     val title = state.folder?.let { folderLabel(it) } ?: stringResource(R.string.mail_unified)
     val choose = stringResource(R.string.mail_choose_mailbox)
     Box(Modifier.padding(horizontal = 8.dp)) {
         TextButton(
-            onClick = { expanded = true },
+            onClick = {
+                val shown = state.folder?.accountId
+                if (shown != null) lastOpened = shown
+                openAccount = shown ?: lastOpened
+                expanded = true
+            },
             modifier = Modifier.testTag(MailListTags.MAILBOX).semantics { contentDescription = "$choose: $title" },
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -898,17 +915,12 @@ private fun MailboxPicker(
             )
             state.accounts.forEach { (account, folders) ->
                 HorizontalDivider()
+                val isOpen = openAccount == account.id
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        account.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                                .testTag(MailListTags.account(account.id)),
-                    )
+                    AccountHeader(account.label, isOpen, Modifier.weight(1f).testTag(MailListTags.account(account.id))) {
+                        openAccount = if (isOpen) null else account.id
+                        if (!isOpen) lastOpened = account.id
+                    }
                     IconButton(
                         onClick = {
                             expanded = false
@@ -922,23 +934,70 @@ private fun MailboxPicker(
                         )
                     }
                 }
-                folders.forEach { folder ->
-                    val label = folderLabel(folder)
-                    // The actions sit beside the row, not in it, so a tap on the row always opens the folder.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DropdownMenuItem(
-                            text = { Text(label, modifier = Modifier.padding(start = (folder.depth * 12).dp)) },
-                            onClick = {
-                                expanded = false
-                                select(Mailbox.Folder(account.id, folder.id))
-                            },
-                            modifier = Modifier.weight(1f).testTag(MailListTags.folder(folder.id)),
-                        )
-                        FolderMenu(folder, label, folderActions) { expanded = false }
+                if (isOpen) {
+                    folders.forEach { folder ->
+                        val label = folderLabel(folder)
+                        // The actions sit beside the row, not in it, so a tap on the row always opens the folder.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DropdownMenuItem(
+                                text = { Text(label, modifier = Modifier.padding(start = (folder.depth * 12).dp)) },
+                                onClick = {
+                                    expanded = false
+                                    select(Mailbox.Folder(account.id, folder.id))
+                                },
+                                modifier = Modifier.weight(1f).testTag(MailListTags.folder(folder.id)),
+                            )
+                            FolderMenu(folder, label, folderActions) { expanded = false }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * The section header of one account in the mailbox picker: a tap opens or closes its folders in place and never
+ * navigates, so the picker stays open. TalkBack hears it as an expandable heading with its state.
+ */
+@Composable
+private fun AccountHeader(
+    label: String,
+    open: Boolean,
+    modifier: Modifier,
+    toggle: () -> Unit,
+) {
+    val state = stringResource(if (open) R.string.mail_account_expanded else R.string.mail_account_collapsed)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = toggle)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    stateDescription = state
+                    if (open) {
+                        collapse { toggle().let { true } }
+                    } else {
+                        expand { toggle().let { true } }
+                    }
+                }.padding(start = 12.dp, end = 4.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Icon(
+            if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
     }
 }
 

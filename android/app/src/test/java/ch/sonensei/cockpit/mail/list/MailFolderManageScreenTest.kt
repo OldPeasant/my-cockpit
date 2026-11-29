@@ -1,6 +1,8 @@
 package ch.sonensei.cockpit.mail.list
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -77,6 +79,12 @@ class MailFolderManageScreenTest {
     private fun openPicker() {
         composeRule.onNodeWithTag(MailListTags.MAILBOX).performClick()
         composeRule.waitForIdle()
+        // With "All inboxes" shown the account is collapsed at first: open it to reach its folders.
+        val header = composeRule.onNodeWithTag(MailListTags.account(account.id))
+        if (header.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == "Collapsed") {
+            header.performClick()
+            composeRule.waitForIdle()
+        }
     }
 
     private fun openFolderMenu(folder: MailFolder) {
