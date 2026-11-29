@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/mail/list]
 prio: 2
-lease_until: 2026-11-29T09:37:15Z
+lease_until: 2026-11-29T09:42:16Z
 ---
 ## Goal
 Make the mail folder sidebar (`web/src/app/features/mail/list/mail-folder-tree.ts`) usable with several
