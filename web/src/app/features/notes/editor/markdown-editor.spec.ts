@@ -136,6 +136,13 @@ describe('MarkdownEditor', () => {
     expect(host.changes).toEqual(['Intro!']);
   });
 
+  it("draws the caret in the accent color, outweighing CodeMirror's black base-theme caret", async () => {
+    await create();
+    const caret = getComputedStyle(view().contentDOM).caretColor;
+    expect(caret).not.toMatch(/^(black|#000(000)?|rgb\(0, 0, 0\))$/);
+    expect(caret).toBe('var(--app-accent)');
+  });
+
   it('uploads a pasted image and replaces its placeholder with the Markdown', async () => {
     let resolve!: (markdown: string) => void;
     const upload = vi.fn(() => new Promise<string>((r) => (resolve = r)));

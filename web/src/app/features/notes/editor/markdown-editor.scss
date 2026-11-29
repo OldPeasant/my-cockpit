@@ -23,6 +23,11 @@ app-markdown-editor {
 
   .cm-content {
     padding: var(--app-space-3) 0;
+  }
+
+  // `.cm-editor` outweighs CodeMirror's base theme (`.ͼ2 .cm-content { caret-color: black }`, invisible in the dark
+  // theme: the editor always runs in CodeMirror's light mode).
+  .cm-editor .cm-content {
     caret-color: var(--app-accent);
   }
 
