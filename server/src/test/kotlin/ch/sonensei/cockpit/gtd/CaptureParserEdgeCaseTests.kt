@@ -249,4 +249,117 @@ class CaptureParserEdgeCaseTests {
 	fun `an empty text has an empty title`() {
 		parse("") shouldBe ParsedCapture("")
 	}
+
+	// gtd-capture-next-token: the `>next` token.
+
+	@Test
+	fun `next mid-sentence leaves its punctuation in its place`() {
+		parse("Call >next, then pay").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call, then pay"
+		}
+		parse("Call the plumber >nExT?!").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call the plumber?!"
+		}
+	}
+
+	@Test
+	fun `next after a tab or leading whitespace is a token`() {
+		parse("  Call\t>next\tnow ").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call now"
+		}
+		parse("\t>NEXT Call").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call"
+		}
+	}
+
+	@Test
+	fun `bare greater-than signs, punctuation only and near misses of next stay as text`() {
+		val text = "Odd > >. >! >>next >next> >nexts >nex >next_ >next-up >next:x (>next) >ne"
+		parse(text) shouldBe ParsedCapture(text)
+	}
+
+	@Test
+	fun `an unrecognized greater-than token before next does not block it`() {
+		parse(">nextweek Plan >next").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe ">nextweek Plan"
+		}
+	}
+
+	@Test
+	fun `waiting without a name before next still wins and next stays text`() {
+		parse("^waiting >next Quote").let {
+			it.list shouldBe TaskList.WAITING
+			it.waitingFor shouldBe null
+			it.title shouldBe ">next Quote"
+		}
+	}
+
+	@Test
+	fun `next before a waiting name keeps the name as text in the title`() {
+		parse(">NEXT ^Anna Quote").let {
+			it.list shouldBe TaskList.NEXT
+			it.waitingFor shouldBe null
+			it.title shouldBe "^Anna Quote"
+		}
+	}
+
+	@Test
+	fun `next combines with project, contexts and due date`() {
+		parse(">next #garden @home !today Plant @phone").let {
+			it.list shouldBe TaskList.NEXT
+			it.project shouldBe garden
+			it.contexts shouldBe listOf(home, phone)
+			it.dueDate shouldBe today
+			it.waitingFor shouldBe null
+			it.title shouldBe "Plant"
+		}
+	}
+
+	@Test
+	fun `a title line of next and a waiting token that stays text is not skipped`() {
+		// `^Anna` stays text after `>next`, so the line is not "only recognized tokens" and keeps being the title.
+		parse(">next ^Anna\nPlant tulips").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "^Anna"
+			it.extraNotes shouldBe "Plant tulips"
+		}
+	}
+
+	@Test
+	fun `a title line of only next with no further line leaves an empty title on the next list`() {
+		parse("  >next  \n\n").let {
+			it.title shouldBe ""
+			it.extraNotes shouldBe null
+			it.list shouldBe TaskList.NEXT
+		}
+	}
+
+	@Test
+	fun `next after a blank first line is still on the title line`() {
+		parse("\n\n  Call mom >next\nlater >next").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "Call mom"
+			it.extraNotes shouldBe "later >next"
+		}
+	}
+
+	@Test
+	fun `a cut title on the next list keeps the cleaned line without next in the notes`() {
+		val words = "w".repeat(CaptureParser.MAX_TITLE_LENGTH + 1)
+		parse("$words >next").let {
+			it.list shouldBe TaskList.NEXT
+			it.title shouldBe "w".repeat(CaptureParser.MAX_TITLE_LENGTH - 1) + "…"
+			it.extraNotes shouldBe words
+		}
+	}
+
+	@Test
+	fun `plain never parses next`() {
+		CaptureParser.plain(">next Call mom") shouldBe ParsedCapture(">next Call mom")
+	}
 }

@@ -369,6 +369,65 @@ class CaptureEdgeCaseWebTests(
 		taskCount() shouldBe 0
 	}
 
+	// gtd-capture-next-token: the `>next` token through the API.
+
+	@Test
+	fun `next with project and due date creates a next action that is not waiting`() {
+		val garden = projects.save(Project("Garden"))
+		capture("""{"text":"#garden Plant tulips >NEXT !today"}""").andExpect {
+			status { isCreated() }
+			jsonPath("$.list") { value("NEXT") }
+			jsonPath("$.title") { value("Plant tulips") }
+			jsonPath("$.projectId") { value(garden.id.toString()) }
+			jsonPath("$.dueDate") { value("2026-03-01") }
+			jsonPath("$.waitingForText") { doesNotExist() }
+			jsonPath("$.waitingSince") { doesNotExist() }
+		}
+	}
+
+	@Test
+	fun `next is plain text when the syntax is not parsed`() {
+		captureJson("text" to ">next Call mom", "parse" to false).andExpect {
+			status { isCreated() }
+			jsonPath("$.list") { value("INBOX") }
+			jsonPath("$.title") { value(">next Call mom") }
+		}
+	}
+
+	@Test
+	fun `next alone has no title, capture is rejected and preview shows the next list`() {
+		preview("""{"text":">next"}""").andExpect {
+			status { isOk() }
+			jsonPath("$.title") { value("") }
+			jsonPath("$.list") { value("NEXT") }
+		}
+		capture("""{"text":"  >next  "}""").isProblem(400, "text")
+		taskCount() shouldBe 0
+	}
+
+	@Test
+	fun `preview with next and waiting shows the first list token and keeps the other as text`() {
+		preview("""{"text":"Quote >next ^Anna"}""").andExpect {
+			status { isOk() }
+			jsonPath("$.list") { value("NEXT") }
+			jsonPath("$.title") { value("Quote ^Anna") }
+		}
+		preview("""{"text":"Quote ^Anna >next"}""").andExpect {
+			status { isOk() }
+			jsonPath("$.list") { value("WAITING") }
+			jsonPath("$.title") { value("Quote >next") }
+		}
+	}
+
+	@Test
+	fun `a greater-than sign that is not next keeps the capture in the inbox`() {
+		capture("""{"text":"Plan >nextweek a -> b"}""").andExpect {
+			status { isCreated() }
+			jsonPath("$.list") { value("INBOX") }
+			jsonPath("$.title") { value("Plan >nextweek a -> b") }
+		}
+	}
+
 	@Test
 	@WithAnonymousUser
 	fun `preview needs a login`() {
