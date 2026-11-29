@@ -32,3 +32,4 @@ counts in the folder sidebar (web task web-mail-unread-counts). Server only, plu
   are not counted. Record this as an assumption; an IMAP `STATUS (UNSEEN)` count is a possible later step.
 - Android does not need to change; the new field is additive.
 - ASSUMPTION (2026-11-29 09:50+0100 by dell26/agent-1): unreadCount counts only the local cache (located rows with seen=false, i.e. the synced window), not the whole server mailbox; an IMAP STATUS (UNSEEN) count is a possible later step
+- ASSUMPTION (2026-11-29 09:50+0100 by dell26/agent-1): No new MAIL_FOLDER events were added: MailActionService (read/unread, move, delete, archive, spam, GTD archive) and MailHeaderSyncService (new/changed/removed rows incl. seen flag changes) already publish one per affected folder
