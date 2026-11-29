@@ -28,3 +28,4 @@ same display rules as the web (web-mail-unread-counts). Android only.
 - [ ] Unit/Compose tests cover DTO parsing (with and without `unreadCount`), badge rules, the account and
       "All inboxes" sums, and the reload on change events;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
+- ASSUMPTION (2026-11-29 11:34+0100 by dell26/agent-1): Web display rules (web-mail-unread-counts) not implemented yet; Android follows the task text: pill badge in primaryContainer colors, bold name, account label shows Inbox count, picker reloads folders after list actions and read-view mark/seen/remove; the 999+ badge's TalkBack text keeps the exact number.
