@@ -28,7 +28,8 @@ Add button becomes the only FAB, with a visible label.
 - [x] The extra stacking clearance (`AddFabClearance`) is removed: list content and snackbars use the
       normal FAB clearance, so the last row and snackbars are not hidden behind the FAB.
   - verified (2026-11-29 14:15+0100 by dell26/agent-1): AddFabClearance removed (grep finds none); ./gradlew testDebugUnitTest --tests '*FabClearanceTest' --tests '*TaskCreateContentTest' -> passed: content gets 72dp (one FAB), Undo snackbar and last row of Next/Someday lie above the Add FAB bounds
-- [ ] Other screens are unchanged (Inbox, Dashboard etc. still show the capture FAB).
+- [x] Other screens are unchanged (Inbox, Dashboard etc. still show the capture FAB).
+  - verified (2026-11-29 14:15+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests '*CaptureButtonTest' --tests '*AddToListFabInAppTest' -> passed: every other destination (Inbox, Dashboard, ...) shows exactly one capture FAB and no app-bar capture, Waiting->Dashboard restores the FAB
 - [ ] Compose/unit tests cover: on each of the four lists exactly one FAB (the labelled Add button) and
       the capture action in the app bar; on another screen the capture FAB as before;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
