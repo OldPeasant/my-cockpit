@@ -678,7 +678,7 @@ private fun MailAccount.toResponse() =
 		version = version,
 	)
 
-private fun MailFolder.toResponse(unreadCount: Int) =
+internal fun MailFolder.toResponse(unreadCount: Int) =
 	MailFolderResponse(
 		id = id,
 		accountId = accountId,

@@ -115,6 +115,20 @@ class MailHeaderSyncService(
 	 */
 	fun verifyFolder(folderId: UUID): FolderSyncResult = sync(folderId, verifyUids = true)
 
+	/**
+	 * Like [verifyFolder], unless a sync of the folder finished at or after [since] (checked once the folder's sync lock
+	 * is held): then the server is not contacted and `null` is returned. A sync that was already running (a poll, IDLE)
+	 * when this was called is waited for and counts, so it is not followed by a second one.
+	 */
+	fun verifyFolderUnlessSyncedSince(
+		folderId: UUID,
+		since: Instant,
+	): FolderSyncResult? =
+		lock(folderId).withLock {
+			val synced = folder(folderId).lastSyncedAt
+			if (synced != null && !synced.isBefore(since)) null else sync(folderId, verifyUids = true)
+		}
+
 	private fun sync(
 		folderId: UUID,
 		verifyUids: Boolean,
