@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "task": "mail-folder-sync-now",
+  "reviewed_revision": "5d254de86bb259d74c19e3b07d827dbb09d74502",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/mail-folder-sync-now/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/mail-folder-sync-now/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/mail-folder-sync-now/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: run() removes the future in finally and completes it for any Throwable; round 2 test gap closed by test-writer, confirmed in round 3"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "syncMailFolder description says MAIL_FOLDER event only on content change; openapi.yaml regenerated"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "background check failures logged once in logFailure (INFO code / WARN class / DEBUG cause)"}
+  ],
+  "validation": [
+    {"command": "sh scripts/check.sh", "result": "pass"},
+    {"command": "server/gradlew -p server test --tests 'ch.sonensei.cockpit.mail.*' jacocoTestReport ktlintCheck", "result": "pass"},
+    {"command": "server/gradlew -p server integrationTest --tests 'ch.sonensei.cockpit.mail.api.MailFolderSyncNowGreenMailTests'", "result": "pass"}
+  ]
+}
