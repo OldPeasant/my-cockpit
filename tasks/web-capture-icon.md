@@ -1,0 +1,23 @@
+---
+title: Web: tray-with-arrow icon for the Capture button
+status: todo
+owner:
+deps: []
+touches: [web/src/app/shell,web/src/app/features/new]
+prio: 2
+---
+## Goal
+Use the same, recognisable Capture icon on the web as on Android (and-capture-icon). The top-bar
+"Capture" button (`web/src/app/shell/shell.html`) shows a plain "+" today. Decision by the owner
+(2026-11-29): Material "Move to inbox" (tray with arrow) as the capture icon; the button's place, label
+and `Q` hint stay.
+
+## Acceptance criteria
+- [ ] The top-bar Capture button shows the Material "move_to_inbox" icon (inline SVG like the current
+      one, `aria-hidden`, sized and colored as now) instead of the "+"; the text "Capture" and the `Q`
+      hint stay; it still looks right in light and dark theme and on narrow screens (where only the icon
+      may show, it still has an accessible name).
+- [ ] Any other place in the web app that opens the capture dialog with a "+" (e.g. the New page or
+      dashboard, if they have one) uses the same icon; Add buttons of features keep their "+".
+- [ ] A Vitest test asserts the shell's Capture button renders the new icon and keeps its accessible
+      name; `cd web && npm run check` passes.
