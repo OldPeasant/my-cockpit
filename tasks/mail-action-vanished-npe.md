@@ -41,10 +41,11 @@ applied the command. One message works (slot 0 is filled), which is why it shows
       Angus does not dispatch `VANISHED` to the folder's broken handler and handle VANISHED/COPYUID ourselves.
       A blanket catch of NullPointerException is not acceptable as the only fix; if a defensive guard is added
       on top, it must treat the command as applied only when it really was.
-- [ ] Every other place that can receive an unsolicited `VANISHED` with 2+ UIDs on a QRESYNC connection is
+- [x] Every other place that can receive an unsolicited `VANISHED` with 2+ UIDs on a QRESYNC connection is
       checked and fixed the same way, in particular the Inbox IDLE watcher (`mail/sync/InboxWatcher.kt`,
       `ImapIdleConnector.kt`) and the header sync while a folder is open; none may crash or drop into a
       reconnect loop because of it.
+  - verified (2026-11-29 16:19+0100 by dell26/agent-1): grep for IMAPStore creation/ResyncData in server/.../mail: only MailSessions.connectImap (pool: actions + header sync, which opens with QRESYNC) and ImapIdleConnector create stores; both use VanishedSafeImapStore.of, so every unsolicited VANISHED is split before IMAPFolder.handleResponse. ImapIdleConnector never opens with ResyncData, so the IDLE connection never ENABLEs QRESYNC (covered by the safe store anyway). VanishedSafeImapStoreTests (split + NPE repro) pass -> no crash path left
 - [ ] A regression test reproduces the bug before the fix: an IMAP server (scripted socket server or a
       test double that speaks enough IMAP, since GreenMail lacks QRESYNC) that advertises QRESYNC/MOVE/UIDPLUS
       and answers a `UID MOVE` of 3 messages with `VANISHED <uid-set>` + `COPYUID`; the action returns ok for all
