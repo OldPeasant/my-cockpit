@@ -28,11 +28,12 @@ the message list is out of view. Web only; no server or API change.
 - [~] Account headers read as section headers (stronger type, background or divider between accounts),
       so it is obvious where one account's folders end and the next account starts, in light and dark theme.
   - skipped (2026-11-29 10:37+0100 by dell26/agent-1): visual light/dark check of account section headers not done: no interactive browser/screenshot review in this session; styling uses Material tokens only (code review round 2 checked both themes' tokens)
-- [ ] On wide layouts the sidebar stays in view while the message list scrolls (sticky, with its own
+- [~] On wide layouts the sidebar stays in view while the message list scrolls (sticky, with its own
       vertical scroll when taller than the viewport, respecting the app shell's top bar); the message list
       keeps using page scroll, so infinite "load more", j/k cursor scrolling and keyboard shortcuts work
       unchanged. Switching folders scrolls the message list back to its top. The single-column (narrow)
       layout keeps working without a horizontal scroll.
+  - skipped (2026-11-29 10:38+0100 by dell26/agent-1): sticky pane/own scroll/narrow layout not visually inspected in a browser; seen: npm run e2e -- --project=chromium --no-deps e2e/mail-list e2e/mail-read e2e/mail-compose -> 3 passed, full npm run e2e phase5 mail demo -> 6 passed (page scroll, list, keyboard flows unchanged), unit tests for scroll-to-top on folder switch pass; full e2e phase1 demo step 5 (GTD tickler, not touched) failed
 - [x] Vitest component tests cover expand/collapse, account-click → Inbox navigation, auto-open of the
       current folder's account, and the toggle-only behavior of the open account; `cd web && npm run check`
       passes.
