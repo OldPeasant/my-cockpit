@@ -25,3 +25,4 @@ the folder API (mail-folder-unread-api). Web only.
       and dark theme.
 - [ ] Vitest tests cover badge display rules, account and "All inboxes" sums, and the refresh on change
       events; `cd web && npm run check` passes.
+- ASSUMPTION (2026-11-29 12:09+0100 by dell26/agent-1): The folder store now reloads the whole folder list (debounced 300 ms) on every MAIL_FOLDER event instead of only unknown/created/deleted folders, because the server signals unread-count changes only via MAIL_FOLDER UPDATED; no separate count endpoint.
