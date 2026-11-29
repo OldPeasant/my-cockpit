@@ -4,13 +4,21 @@ Date: 2026-11-29
 
 Task: mail-folder-unread-api - Mail API: unread count per folder
 
-Scope: base 23228630f5f524ec992db7ec613cab149b6a5ef0 to HEAD 59543d0d8a33575d031ebda0a8faafa9512d458e (branch main).
-Task-owned code commits: 728610355 (server: unreadCount per folder) and 3bbf6adde (openapi.yaml and web client
-regeneration, web fixtures). The parent named them 2e63ac320 and 73c038df9; those are the pre-rebase hashes, the
-diffs are the same task changes. HEAD 59543d0d8 only adds `reviews/mail-folder-unread-api/review.md`. The other
-commits in the range touch only `tasks/`. Uncommitted inputs: the two test files listed below (mine). An unrelated
-modification of `android/app/src/test/java/ch/sonensei/cockpit/mail/list/MailFolderManageModelsTest.kt` was present
-in the working tree; it is not mine and not part of this measurement (server only).
+Scope (round 2, final revision): base 2cf51bbf832ab6c1558ebe574f190617930bf93b to HEAD
+8ccb82b9b63cf1042af64931cee0fcbf2925c7bc (branch main). Task-owned commits in `git log 2cf51bbf8..8ccb82b9b`:
+6700f088f (server: unreadCount per folder), 10851a5dd (openapi.yaml and web client regeneration, web fixtures),
+61cc89474 (review report only), 6cbff56f9 (round-1 tests and this report), 8ccb82b9b (fix CR-1: `unreadCount` in the
+Android test fixtures `MailFolderManageModelsTest.kt` and `MailFolderManageRepositoryTest.kt`, plus `fixes.md`).
+`git diff --quiet 8ccb82b9b -- server android web api` is clean; the only uncommitted change in the working tree is
+`tasks/mail-folder-unread-api.md` (task state, not code).
+
+Round 1 measured base 23228630f / HEAD 59543d0d8 with task commits 728610355 and 3bbf6adde; those are pre-rebase
+hashes of 6700f088f and 10851a5dd. The round-1 note about an unrelated working-tree change in
+`MailFolderManageModelsTest.kt` was the fixer's in-progress CR-1 fix, now committed as 8ccb82b9b.
+
+Round 2 delta: 8ccb82b9b changes only Android test fixtures (a required constructor argument and a JSON key added,
+no assertion changed). No production file changed since round 1 (sha256 identical, see Coverage). No new tests were
+added in round 2; the focused server and Android suites were rerun on 8ccb82b9b.
 
 Requirements:
 - `tasks/mail-folder-unread-api.md` acceptance criteria and recorded assumptions
@@ -19,12 +27,19 @@ Requirements:
 
 ## Test files changed
 
+By this helper (round 1):
 - `server/src/test/kotlin/ch/sonensei/cockpit/mail/imap/MailFolderUnreadCountWebTests.kt` (extended)
 - `server/src/test/kotlin/ch/sonensei/cockpit/mail/imap/MailFolderUnreadCountGreenMailTests.kt` (new, `@ExternalTest`)
 
+By the fixer (8ccb82b9b, CR-1, fixture updates only, verified here):
+- `android/app/src/test/java/ch/sonensei/cockpit/mail/list/MailFolderManageModelsTest.kt`
+- `android/app/src/test/java/ch/sonensei/cockpit/mail/list/MailFolderManageRepositoryTest.kt`
+
+Round 2: no test files changed by this helper.
+
 ## Tests added or updated
 
-Count: 7 (2 in MailFolderUnreadCountWebTests, 5 in MailFolderUnreadCountGreenMailTests)
+Count: 7 by this helper (2 in MailFolderUnreadCountWebTests, 5 in MailFolderUnreadCountGreenMailTests); 0 in round 2.
 
 MailFolderUnreadCountWebTests (Spring + Postgres Testcontainer, part of `test`/`check`):
 - `the folder list needs the same number of queries for one folder as for many`: enables Hibernate statistics at
@@ -56,9 +71,36 @@ MailFolderUnreadCountGreenMailTests (GreenMail IMAP, real MailActionService via 
 | AC2: count follows a sync with new or changed messages, with event | `a sync that brings new messages or a seen flag set by another client changes the count` | same | Pass |
 | AC2: explicit MOVE action | not separately tested; MOVE shares the move path used by ARCHIVE/SPAM/DELETE (MailActionService `Operation.Move`) | n/a | Not run: covered through ARCHIVE/SPAM/DELETE |
 | AC3: openapi.yaml and web client regenerated, web check passes | outside this helper's server scope | n/a | Not run: parent verifies with `cd web && npm run check` |
+| AC3 consequence (CR-1): clients generated from the regenerated openapi.yaml still compile and decode folder responses on Android | all `*MailFolder*` Android unit tests, incl. MailFolderManageModelsTest (12) and MailFolderManageRepositoryTest (9) | `cd android && ./gradlew testDebugUnitTest --tests '*MailFolder*'` (round 2, on 8ccb82b9b) | Pass (71 tests, 8 classes) |
 | AC4: tests cover the count (mix, empty folder, several folders and accounts) and its change after read/unread; `./gradlew check` passes | all of the above plus `counts are per account`, `the count follows a changed seen flag` | `cd server && ./gradlew check jacocoTestReport` | Pass |
 
 ## Focused test execution
+
+Round 2, final revision 8ccb82b9b (run one after another, not in parallel):
+
+Command:
+
+`cd server && ./gradlew test --tests '*MailFolderUnreadCount*'`
+
+Result:
+
+Pass: BUILD SUCCESSFUL in 17s (2026-11-29T10:02:03+01:00 to 10:02:20+01:00), test task executed.
+MailFolderUnreadCountWebTests 7 tests, 0 failures, 0 errors, 0 skipped. MailFolderUnreadCountGreenMailTests is tagged
+`external` and therefore excluded from `test` by design; it ran (5 passed) in `integrationTest` in round 1, and
+neither it nor any production file changed since.
+
+Command:
+
+`cd android && ./gradlew testDebugUnitTest --tests '*MailFolder*'`
+
+Result:
+
+Pass: BUILD SUCCESSFUL in 16s (2026-11-29T10:02:25+01:00 to 10:02:42+01:00), testDebugUnitTest executed.
+71 tests, 0 failures, 0 errors, 0 skipped: MailFolderManageModelsTest 12, MailFolderManageRepositoryTest 9,
+MailFolderManageViewModelTest 19, MailFolderManageViewModelEdgeCasesTest 9, MailFolderManageScreenTest 9,
+MailFolderManageScreenEdgeCasesTest 6, MailFolderManageGermanTest 5, MailFolderManageReloadRaceTest 2.
+
+Round 1:
 
 Command:
 
@@ -87,6 +129,8 @@ Result:
 
 Pass: BUILD SUCCESSFUL in 4m 33s, 5350 tests, 0 failures, 0 skipped; ktlint main and test source sets clean.
 `integrationTest` was run only for the new class (the full external suite is not part of `check`).
+This round-1 run predates 8ccb82b9b. 8ccb82b9b changes only Android test files, so the server result still applies;
+the full Android suite and `.taskcheck` were not rerun in round 2 (the parent runs `.taskcheck` before `done`).
 
 ## .taskcheck
 
@@ -97,7 +141,8 @@ this server-only change does not touch, and the parent runs `.taskcheck` before 
 
 ## Bugs found
 
-None. All new tests pass against the current implementation.
+None found by this helper. All new tests pass against the implementation. (CR-1, the Android fixture compile and
+decode failure, was a code-review finding; its fix is confirmed by the round-2 Android run above.)
 
 ## Coverage
 
@@ -131,6 +176,13 @@ Evidence:
 - Final run after latest test additions and production fixes: yes for the `test`-task tests; the last GreenMail test
   added afterwards is not part of the JaCoCo `test` run (verified separately in `integrationTest`). No production
   fixes were made.
+- Round 2 applicability to final revision 8ccb82b9b: the JaCoCo run above is from round 1 (pre-rebase HEAD
+  59543d0d8). It was not rerun, because the measured inputs are unchanged at 8ccb82b9b: sha256 on 2026-11-29 10:01
+  is identical for all three production files (MailFolderUnreadCounts.kt 34d87832f8da..., MailAccountController.kt
+  6739ac276a6d..., MailRepositories.kt d10d6cd345f5...) and for MailFolderUnreadCountWebTests.kt (68d9da8e0a47...) and
+  MailFolderUnreadCountGreenMailTests.kt (3fec44d0ce52...). The only code change since, 8ccb82b9b, touches Android
+  test files, which are outside the server coverage scope. No production file of the task lives in `android/`, so
+  there is no Android coverage scope.
 
 Values below use covered/total (percentage); zero-denominator or unsupported metrics are N/A.
 "Statements" are JaCoCo instructions.
@@ -164,3 +216,5 @@ MailRepositories.kt is not included (no counters). Most of the controller's miss
 ## Summary
 
 Tests added and all validation passed. Tests and task-scoped coverage are sufficient; no production defects found.
+Round 2 on final revision 8ccb82b9b: no further tests were necessary; the focused server (7 passed) and Android
+(71 passed) suites pass, confirming the CR-1 fixture fix.
