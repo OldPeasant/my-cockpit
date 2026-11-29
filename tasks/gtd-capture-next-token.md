@@ -23,5 +23,6 @@ Android offline parser follow in `web-capture-next-token` and `and-capture-next-
       returns `list = NEXT`; OpenAPI descriptions name the new token and value, `api/openapi.yaml` and
       `web/src/app/api/generated/` are regenerated (see `api/README.md`)
   - verified (2026-11-29 09:07+0100 by dell26/agent-1): cd server && ./gradlew check -> BUILD SUCCESSFUL; CaptureWebTests (40, incl. 'next creates the task in next actions, idempotently, and preview shows it': preview list=NEXT, POST /api/v1/capture with id twice -> list NEXT, DB row NEXT) + CaptureEdgeCaseWebTests (24) pass; OpenApiContractTest (UPDATE_OPENAPI drift check) passes with the committed api/openapi.yaml naming >next/NEXT; npm --prefix web run api:gen -> git status clean (generated client current)
-- [ ] Unit tests in `CaptureParserTests` for the cases above plus a controller/service test for create and preview;
+- [x] Unit tests in `CaptureParserTests` for the cases above plus a controller/service test for create and preview;
       `cd server && ./gradlew check` and `sh scripts/check.sh` pass
+  - verified (2026-11-29 09:09+0100 by dell26/agent-1): CaptureParserTests has the >next cases, CaptureWebTests covers create (idempotent by id) and preview; cd server && ./gradlew check -> BUILD SUCCESSFUL; sh scripts/check.sh -> all checks passed (tfp, server, web 5023 tests, android)
