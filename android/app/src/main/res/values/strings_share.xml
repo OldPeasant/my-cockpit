@@ -33,4 +33,8 @@
     <string name="share_preview_due">Due %1$s</string>
     <string name="share_preview_waiting">Waiting</string>
     <string name="share_preview_waiting_for">Waiting for %1$s</string>
+    <string name="share_heading_next">Next</string>
+    <string name="share_save_next">Save to Next Actions</string>
+    <string name="share_saved_next">Saved to Next Actions</string>
+    <string name="share_preview_next">Next</string>
 </resources>

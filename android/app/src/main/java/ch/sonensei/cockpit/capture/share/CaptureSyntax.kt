@@ -39,9 +39,11 @@ data class CapturePreview(
     val waiting: Boolean = false,
     /** Who it waits for: `^name`; null for `^waiting`. */
     val waitingFor: String? = null,
+    /** A `>next` token was recognized: the task goes straight to Next Actions. */
+    val next: Boolean = false,
 ) {
     /** Whether any token was recognized, i.e. whether there is anything to show. */
-    val hasTokens: Boolean get() = project != null || contexts.isNotEmpty() || dueDate != null || waiting
+    val hasTokens: Boolean get() = project != null || contexts.isNotEmpty() || dueDate != null || waiting || next
 }
 
 /**
@@ -51,17 +53,19 @@ data class CapturePreview(
  * beginning of the line or after whitespace and runs to the next whitespace; trailing punctuation (`.,;:!?)`) is not part
  * of its value. `#project` names a project by title (case-insensitive, `-`/`_` stand for spaces), `@context` a context
  * by name (with or without its `@`), `!today`/`!tomorrow`/`!YYYY-MM-DD` the due date, `^waiting` or `^name` the Waiting
- * list. The first recognized `#`, `!` and `^` wins; contexts accumulate; unknown names stay text.
+ * list, `>next` (case-insensitive; `>` followed by anything else is text) the Next list. The first recognized `#`, `!`
+ * and list token (`^` or `>next`) wins; contexts accumulate; unknown names stay text.
  */
 object CaptureSyntax {
     // Explicit ASCII whitespace instead of \s/\S: Android's ICU regex also counts Unicode spaces (e.g. U+00A0) as \s,
     // the server's java.util.regex does not, and the preview must split tokens exactly like the server.
-    private val TOKEN = Regex("""(^|[ \t\n\u000B\f\r])([#@!^])([^ \t\n\u000B\f\r]+)""")
+    private val TOKEN = Regex("""(^|[ \t\n\u000B\f\r])([#@!^>])([^ \t\n\u000B\f\r]+)""")
     private val SPACES = Regex("""[ \t]+""")
     private val WHITESPACE = Regex("""[ \t\n\u000B\f\r]+""")
     private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
     private const val TRAILING_PUNCTUATION = ".,;:!?)"
     private const val WAITING_KEYWORD = "waiting"
+    private const val NEXT_KEYWORD = "next"
 
     fun parse(
         text: String,
@@ -71,6 +75,7 @@ object CaptureSyntax {
         var project: SyntaxProject? = null
         var dueDate: LocalDate? = null
         var waiting = false
+        var next = false
         var waitingFor: String? = null
         val contexts = linkedMapOf<String, SyntaxContext>()
 
@@ -86,8 +91,11 @@ object CaptureSyntax {
                             "#" -> project == null && findProject(value, vocabulary.projects)?.also { project = it } != null
                             "@" -> findContext(value, vocabulary.contexts)?.also { contexts.putIfAbsent(it.id, it) } != null
                             "!" -> dueDate == null && parseDue(value, today)?.also { dueDate = it } != null
+                            ">" ->
+                                (!waiting && !next && value.equals(NEXT_KEYWORD, ignoreCase = true))
+                                    .also { if (it) next = true }
                             else -> {
-                                val first = !waiting
+                                val first = !waiting && !next
                                 if (first) {
                                     waiting = true
                                     if (!value.equals(WAITING_KEYWORD, ignoreCase = true)) waitingFor = value
@@ -105,7 +113,7 @@ object CaptureSyntax {
         var title = normalizeLine(cleaned)
         // A title line of tokens only: the next line is the title, as on the server.
         if (title.isEmpty() && cleaned != titleLine) title = normalizeLine(splitLines(rest).first)
-        return CapturePreview(title, project, contexts.values.toList(), dueDate, waiting, waitingFor)
+        return CapturePreview(title, project, contexts.values.toList(), dueDate, waiting, waitingFor, next)
     }
 
     private fun splitLines(text: String): Pair<String, String> {

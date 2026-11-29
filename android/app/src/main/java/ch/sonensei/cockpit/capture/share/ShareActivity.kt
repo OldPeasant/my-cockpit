@@ -45,7 +45,7 @@ class ShareActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.saved) {
                     if (state.saved) {
-                        val saved = if (state.readLater) R.string.share_saved_read_later else R.string.share_saved
+                        val saved = savedMessage(state.readLater, state.toNext)
                         Toast.makeText(this@ShareActivity, saved, Toast.LENGTH_SHORT).show()
                         finish()
                     }
@@ -79,7 +79,7 @@ fun SavedAndClearedToast(state: ShareUiState) {
     LaunchedEffect(state.savedAndCleared) {
         if (state.savedAndCleared > shown) {
             shown = state.savedAndCleared
-            val saved = if (state.lastSavedReadLater) R.string.share_saved_read_later else R.string.share_saved
+            val saved = savedMessage(state.lastSavedReadLater, state.lastSavedNext)
             Toast.makeText(context, saved, Toast.LENGTH_SHORT).show()
         }
     }

@@ -33,4 +33,8 @@
     <string name="share_preview_due">Fällig %1$s</string>
     <string name="share_preview_waiting">Wartet</string>
     <string name="share_preview_waiting_for">Wartet auf %1$s</string>
+    <string name="share_heading_next">Nächste</string>
+    <string name="share_save_next">In Nächste Aktionen speichern</string>
+    <string name="share_saved_next">In Nächste Aktionen gespeichert</string>
+    <string name="share_preview_next">Nächste</string>
 </resources>

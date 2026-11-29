@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.HourglassEmpty
@@ -96,6 +97,8 @@ object ShareTags {
     const val PREVIEW_CONTEXT = "share:preview:context"
     const val PREVIEW_DUE = "share:preview:due"
     const val PREVIEW_WAITING = "share:preview:waiting"
+    const val PREVIEW_NEXT = "share:preview:next"
+    const val HEADING = "share:heading"
 }
 
 /** The system picker's MIME filter: any file, photos included. */
@@ -155,7 +158,7 @@ fun CaptureSheet(
                 if (state.offersReadLater) {
                     DestinationChoice(state, onDestinationChange)
                 } else {
-                    Heading()
+                    Heading(state.toNext)
                 }
                 TextField(
                     value = state.text,
@@ -245,7 +248,7 @@ fun CaptureSheet(
                                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.size(8.dp))
                             }
-                            Text(stringResource(if (state.readLater) R.string.share_save_read_later else R.string.share_save))
+                            Text(stringResource(saveLabel(state)))
                         }
                     }
                 }
@@ -325,6 +328,7 @@ private fun SyntaxPreview(preview: CapturePreview) {
                     liveRegion = LiveRegionMode.Polite
                 }.testTag(ShareTags.PREVIEW),
     ) {
+        if (preview.next) TokenChip(Icons.Outlined.Checklist, stringResource(R.string.share_preview_next), ShareTags.PREVIEW_NEXT)
         if (preview.waiting) {
             val text =
                 preview.waitingFor?.let { stringResource(R.string.share_preview_waiting_for, it) }
@@ -376,16 +380,16 @@ private fun TokenChip(
 }
 
 @Composable
-private fun Heading() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Heading(toNext: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag(ShareTags.HEADING)) {
         Icon(
-            Icons.Outlined.Inbox,
+            if (toNext) Icons.Outlined.Checklist else Icons.Outlined.Inbox,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp),
         )
         Text(
-            stringResource(R.string.share_heading),
+            stringResource(if (toNext) R.string.share_heading_next else R.string.share_heading),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp),
@@ -407,13 +411,19 @@ private fun DestinationChoice(
             .semantics { contentDescription = label },
     ) {
         DESTINATIONS.forEachIndexed { index, (destination, text, icon) ->
+            // With `>next` the task skips the Inbox: the Inbox choice names Next Actions instead.
+            val toNext = destination == ShareDestination.INBOX && state.toNext
             SegmentedButton(
                 selected = state.destination == destination,
                 onClick = { onDestinationChange(destination) },
                 shape = SegmentedButtonDefaults.itemShape(index, DESTINATIONS.size),
                 enabled = !state.saving,
-                icon = { SegmentedButtonDefaults.Icon(state.destination == destination) { Icon(icon, null, Modifier.size(18.dp)) } },
-                label = { Text(stringResource(text)) },
+                icon = {
+                    SegmentedButtonDefaults.Icon(state.destination == destination) {
+                        Icon(if (toNext) Icons.Outlined.Checklist else icon, null, Modifier.size(18.dp))
+                    }
+                },
+                label = { Text(stringResource(if (toNext) R.string.share_heading_next else text)) },
                 modifier =
                     Modifier.testTag(
                         if (destination ==
@@ -428,6 +438,25 @@ private fun DestinationChoice(
         }
     }
 }
+
+/** The save button's text: where the capture goes. */
+private fun saveLabel(state: ShareUiState): Int =
+    when {
+        state.readLater -> R.string.share_save_read_later
+        state.toNext -> R.string.share_save_next
+        else -> R.string.share_save
+    }
+
+/** The "saved" toast's text: where the capture went. */
+fun savedMessage(
+    readLater: Boolean,
+    toNext: Boolean,
+): Int =
+    when {
+        readLater -> R.string.share_saved_read_later
+        toNext -> R.string.share_saved_next
+        else -> R.string.share_saved
+    }
 
 private val DESTINATIONS =
     listOf(

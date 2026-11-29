@@ -53,11 +53,16 @@ data class ShareUiState(
     val savedAndCleared: Int = 0,
     /** Whether the capture counted last by [savedAndCleared] went to the read-later list. */
     val lastSavedReadLater: Boolean = false,
+    /** Whether the capture counted last by [savedAndCleared] had a `>next` token, i.e. went to Next Actions. */
+    val lastSavedNext: Boolean = false,
 ) {
     /** A shared web page can go to the read-later list, unless files were attached: files cannot become a bookmark. */
     val offersReadLater: Boolean get() = url != null && files.isEmpty()
 
     val readLater: Boolean get() = offersReadLater && destination == ShareDestination.READ_LATER
+
+    /** The task goes straight to Next Actions instead of the Inbox: the title has a `>next` token (SPEC.md §4.5). */
+    val toNext: Boolean get() = !readLater && preview?.next == true
 
     /** A read-later bookmark needs no title: the server takes the page's one. */
     val canSave: Boolean get() = !loadingFiles && !saving && !saved && (readLater || text.isNotBlank())
@@ -225,7 +230,8 @@ class ShareViewModel internal constructor(
     ) = state.update {
         when {
             error != null -> it.copy(saving = false, error = error)
-            addAnother -> ShareUiState(savedAndCleared = it.savedAndCleared + 1, lastSavedReadLater = it.readLater)
+            addAnother ->
+                ShareUiState(savedAndCleared = it.savedAndCleared + 1, lastSavedReadLater = it.readLater, lastSavedNext = it.toNext)
             else -> it.copy(saving = false, saved = true)
         }
     }

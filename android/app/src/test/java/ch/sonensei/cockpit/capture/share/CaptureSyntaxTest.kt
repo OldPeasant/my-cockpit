@@ -266,4 +266,56 @@ class CaptureSyntaxTest {
 
         assertEquals(spaced, CaptureSyntax.parse("File #tax-return_2026", today, CaptureVocabulary(listOf(spaced))).project)
     }
+
+    @Test
+    fun `next puts the task on the next list, case-insensitive`() {
+        parse(">next Call the plumber").let {
+            assertTrue(it.next)
+            assertFalse(it.waiting)
+            assertEquals("Call the plumber", it.title)
+            assertNull(it.waitingFor)
+            assertTrue(it.hasTokens)
+        }
+        parse("Call the plumber >NEXT").let {
+            assertTrue(it.next)
+            assertEquals("Call the plumber", it.title)
+        }
+        assertEquals("Call the plumber.", parse("Call the plumber >Next.").title)
+    }
+
+    @Test
+    fun `a greater-than sign followed by anything else stays text`() {
+        listOf("a > b", "a->b", "a -> b", "go >> on", "plan >nextweek", "x>next", "a >next-thing").forEach {
+            assertEquals(it, CapturePreview(it), parse(it))
+        }
+    }
+
+    @Test
+    fun `with waiting and next the first list token wins`() {
+        parse("Quote ^Anna >next").let {
+            assertTrue(it.waiting)
+            assertFalse(it.next)
+            assertEquals("Anna", it.waitingFor)
+            assertEquals("Quote >next", it.title)
+        }
+        parse("Quote >next ^Anna >next").let {
+            assertTrue(it.next)
+            assertFalse(it.waiting)
+            assertNull(it.waitingFor)
+            assertEquals("Quote ^Anna >next", it.title)
+        }
+    }
+
+    @Test
+    fun `next on later lines is not parsed, a title line of only tokens takes the next line`() {
+        parse("Read article\n>next").let {
+            assertFalse(it.next)
+            assertEquals("Read article", it.title)
+        }
+        parse(">next #garden\nPlant tulips >next").let {
+            assertTrue(it.next)
+            assertEquals(garden, it.project)
+            assertEquals("Plant tulips >next", it.title)
+        }
+    }
 }
