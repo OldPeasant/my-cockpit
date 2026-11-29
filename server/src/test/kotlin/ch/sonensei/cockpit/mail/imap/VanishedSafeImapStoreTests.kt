@@ -1,5 +1,10 @@
 package ch.sonensei.cockpit.mail.imap
 
+import ch.sonensei.cockpit.core.crypto.EncryptedSecret
+import ch.sonensei.cockpit.mail.model.MailAccount
+import ch.sonensei.cockpit.mail.model.MailAccountType
+import ch.sonensei.cockpit.mail.model.MailSecurity
+import io.mockk.mockk
 import jakarta.mail.Folder
 import jakarta.mail.Session
 import jakarta.mail.UIDFolder
@@ -10,6 +15,7 @@ import org.eclipse.angus.mail.imap.IMAPStore
 import org.eclipse.angus.mail.imap.ResyncData
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.util.Properties
 
 /** [VanishedSafeImapStore] against [ScriptedQresyncImapServer], which answers a move of three messages with `VANISHED 1:3`. */
@@ -73,6 +79,95 @@ class VanishedSafeImapStoreTests {
 					.IMAPResponse("* 3 EXPUNGE"),
 			),
 		).isNull()
+	}
+
+	@Test
+	fun `split matches case-insensitively, keeps every UID of mixed lists and ranges, and leaves tagged or malformed lines alone`() {
+		fun split(line: String) =
+			VanishedSafeImapFolder.splitVanished(
+				org.eclipse.angus.mail.imap.protocol
+					.IMAPResponse(line),
+			)
+
+		assertThat(split("* vanished 2:3")!!.map { it.toString() }).containsExactly("* VANISHED 3", "* VANISHED 2")
+		assertThat(split("* VANISHED 1,3:5,9")!!.map { it.toString() })
+			.containsExactly("* VANISHED 9", "* VANISHED 5", "* VANISHED 4", "* VANISHED 3", "* VANISHED 1")
+		assertThat(split("* VANISHED 7:7")).isNull()
+		assertThat(split("* VANISHED (EARLIER) 4,7:8")).isNull()
+		assertThat(split("* VANISHED abc")).isNull()
+		assertThat(split("* VANISHED ,")).isNull()
+		assertThat(split("A7 OK [COPYUID 7 1:3 11:13] done")).isNull()
+		assertThat(split("* OK [HIGHESTMODSEQ 5] ok")).isNull()
+	}
+
+	@Test
+	fun `an unsolicited multi-UID VANISHED on NOOP while the folder is open with QRESYNC crashes a plain store`() {
+		ScriptedQresyncImapServer(vanishedUnsolicited = true).use { noisy ->
+			val store = Session.getInstance(props()).getStore("imap") as IMAPStore
+			store.connect("127.0.0.1", noisy.port, "user", "pw")
+			val folder = openWithQresync(store)
+
+			assertThatThrownBy { noop(folder) }.isInstanceOf(NullPointerException::class.java)
+		}
+	}
+
+	@Test
+	fun `an unsolicited multi-UID VANISHED on NOOP while the folder is open with QRESYNC expunges all three on the safe store`() {
+		ScriptedQresyncImapServer(vanishedUnsolicited = true).use { noisy ->
+			val store = VanishedSafeImapStore.of(Session.getInstance(props()), "imap")
+			store.connect("127.0.0.1", noisy.port, "user", "pw")
+			val folder = openWithQresync(store)
+			val messages = folder.getMessagesByUID(1, 3)
+
+			noop(folder)
+
+			assertThat(messages).allMatch { it.isExpunged }
+			assertThat(folder.isOpen).isTrue()
+			store.close()
+		}
+	}
+
+	@Test
+	fun `MailSessions connects a safe store whose named and listed folders split VANISHED`() {
+		val sessions =
+			MailSessions(
+				MailImapProperties(
+					connectTimeout = Duration.ofSeconds(5),
+					readTimeout = Duration.ofSeconds(5),
+					sslTrust = "",
+					pool = MailImapProperties.Pool(1, Duration.ofSeconds(30), Duration.ofMinutes(5)),
+				),
+				mockk(),
+			)
+		val account =
+			MailAccount(
+				type = MailAccountType.IMAP_SMTP,
+				displayName = "Work",
+				emailAddress = "ann@work.example",
+				imapHost = "127.0.0.1",
+				imapPort = server.port,
+				imapSecurity = MailSecurity.NONE,
+				smtpHost = "127.0.0.1",
+				smtpPort = 587,
+				smtpSecurity = MailSecurity.NONE,
+				username = "ann@work.example",
+			).apply { password = EncryptedSecret("fictitious-password") }
+
+		val store = sessions.connectImap(account)
+
+		assertThat(store).isInstanceOf(VanishedSafeImapStore::class.java)
+		assertThat(store.getFolder("INBOX")).isInstanceOf(VanishedSafeImapFolder::class.java)
+		val listed = store.defaultFolder.list("*")
+		assertThat(listed.map { it.fullName }).containsExactly("INBOX", "Trash")
+		assertThat(listed).allMatch { it is VanishedSafeImapFolder }
+		store.close()
+	}
+
+	private fun noop(folder: IMAPFolder) {
+		folder.doCommand { protocol ->
+			protocol.simpleCommand("NOOP", null)
+			null
+		}
 	}
 
 	private fun openWithQresync(store: IMAPStore): IMAPFolder {

@@ -75,14 +75,18 @@ class MailActionQresyncTests {
 		)
 	private val inbox = folder("INBOX", MailFolderRole.INBOX, 1)
 	private val trash = folder("Trash", MailFolderRole.TRASH, 7)
+	private val archive = folder("Archive", MailFolderRole.ARCHIVE, 7)
+	private val spam = folder("Junk", MailFolderRole.SPAM, 7)
+	private val projects = folder("Projects", null, 7)
+	private val all = listOf(inbox, trash, archive, spam, projects)
 	private val cache = mutableMapOf<UUID, MailMessage>()
 	private lateinit var store: IMAPStore
 
 	init {
 		every { accounts.findById(account.id) } returns Optional.of(account)
-		listOf(inbox, trash).forEach { every { folders.findById(it.id) } returns Optional.of(it) }
+		all.forEach { every { folders.findById(it.id) } returns Optional.of(it) }
 		every { folders.findByAccountIdAndRole(account.id, any()) } answers
-			{ listOf(inbox, trash).firstOrNull { it.role == secondArg() } }
+			{ all.firstOrNull { it.role == secondArg() } }
 		every { pool.withStore<Any?>(account, any()) } answers { secondArg<(IMAPStore) -> Any?>()(store) }
 		every { links.linksOf(any()) } returns emptyList()
 		every { messages.findAllById(any()) } answers { firstArg<Iterable<UUID>>().mapNotNull { cache[it] } }
@@ -91,15 +95,19 @@ class MailActionQresyncTests {
 		every { locator.current(any()) } answers { cache[firstArg()] }
 	}
 
+	/** The server the store talks to: [server], or one with other capabilities ([connectTo]). */
+	private var active = server
+
 	@AfterEach
 	fun stop() {
 		runCatching { store.close() }
 		server.close()
+		active.close()
 	}
 
 	private fun folder(
 		path: String,
-		role: MailFolderRole,
+		role: MailFolderRole?,
 		uidValidity: Long,
 	) = MailFolder(account.id, path, path).apply {
 		this.role = role
@@ -109,7 +117,7 @@ class MailActionQresyncTests {
 	/** Connects [store] and opens and closes INBOX with QRESYNC, as the header sync does on a pooled connection. */
 	private fun connectAfterQresyncSync(store: IMAPStore) {
 		this.store = store
-		store.connect("127.0.0.1", server.port, "ann@work.example", "pw")
+		store.connect("127.0.0.1", active.port, "ann@work.example", "pw")
 		(store.getFolder("INBOX") as IMAPFolder).apply {
 			open(Folder.READ_WRITE, ResyncData(1, 1))
 			close(false)
@@ -121,6 +129,14 @@ class MailActionQresyncTests {
 			put("mail.imap.timeout", "5000")
 			put("mail.imap.connectiontimeout", "5000")
 		}
+
+	/** A safe store on a scripted server with [capabilities] instead of the default ones, after a QRESYNC sync. */
+	private fun connectTo(capabilities: String) {
+		active = ScriptedQresyncImapServer(capabilities)
+		connectAfterQresyncSync(VanishedSafeImapStore.of(Session.getInstance(props()), "imap"))
+	}
+
+	private fun commandsUpper() = active.commands.map { it.uppercase() }
 
 	private fun cachedIn(folder: MailFolder) = (1L..3L).map { uid -> MailMessage(account.id, folder.id, uid).also { cache[it.id] = it } }
 
@@ -155,5 +171,57 @@ class MailActionQresyncTests {
 		outcomes.map { it.ok } shouldBe listOf(true, true, true)
 		cache.keys.intersect(rows.map { it.id }.toSet()) shouldBe emptySet()
 		server.commands.any { it.uppercase().startsWith("UID EXPUNGE") } shouldBe true
+	}
+
+	@Test
+	fun `archive, spam and move of three messages each return ok for every id and the rows follow COPYUID`() {
+		for ((action, target, destination) in listOf(
+			Triple(MailAction.ARCHIVE, null, archive),
+			Triple(MailAction.SPAM, null, spam),
+			Triple(MailAction.MOVE, projects.id, projects),
+		)) {
+			active = ScriptedQresyncImapServer()
+			cache.clear()
+			connectAfterQresyncSync(VanishedSafeImapStore.of(Session.getInstance(props()), "imap"))
+			val rows = cachedIn(inbox)
+
+			val outcomes = service.apply(rows.map { it.id }, action, target)
+
+			outcomes.map { it.ok } shouldBe listOf(true, true, true)
+			rows.map { it.folderId to it.uid } shouldContainExactlyInAnyOrder (11L..13L).map { destination.id to it }
+			commandsUpper().any { it.contains("MOVE 1:3 ${destination.path.uppercase()}") } shouldBe true
+			store.close()
+			active.close()
+		}
+	}
+
+	@Test
+	fun `without MOVE, a delete of three messages copies, expunges by UID and the rows follow COPYUID`() {
+		connectTo("IMAP4rev1 QRESYNC CONDSTORE ENABLE UIDPLUS")
+		val rows = cachedIn(inbox)
+
+		val outcomes = service.apply(rows.map { it.id }, MailAction.DELETE, null)
+
+		outcomes.map { it.ok } shouldBe listOf(true, true, true)
+		rows.map { it.folderId to it.uid } shouldContainExactlyInAnyOrder (11L..13L).map { trash.id to it }
+		val sent = commandsUpper()
+		sent.any { it.contains("MOVE") } shouldBe false
+		sent.any { it.contains("COPY 1:3 TRASH") } shouldBe true
+		sent.any { it.startsWith("UID EXPUNGE") } shouldBe true
+	}
+
+	@Test
+	fun `without UIDPLUS, a permanent delete of three messages in Trash expunges the folder and removes the rows`() {
+		connectTo("IMAP4rev1 QRESYNC CONDSTORE ENABLE MOVE")
+		trash.uidValidity = 1
+		val rows = cachedIn(trash)
+
+		val outcomes = service.apply(rows.map { it.id }, MailAction.DELETE, null)
+
+		outcomes.map { it.ok } shouldBe listOf(true, true, true)
+		cache.keys.intersect(rows.map { it.id }.toSet()) shouldBe emptySet()
+		val sent = commandsUpper()
+		sent.any { it.startsWith("UID EXPUNGE") } shouldBe false
+		sent.any { it == "EXPUNGE" } shouldBe true
 	}
 }
