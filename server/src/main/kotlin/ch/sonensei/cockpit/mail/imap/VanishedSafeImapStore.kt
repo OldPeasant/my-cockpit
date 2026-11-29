@@ -20,7 +20,9 @@ import org.eclipse.angus.mail.imap.protocol.UIDSet
  * `UID MOVE` of several messages, see `docs/upstream/angus-mail-vanished-npe.md`).
  *
  * [VanishedSafeImapFolder] hands such a response to Angus as one `VANISHED` per UID, which Angus handles correctly
- * (slot 0 is filled): the message cache, the message count and the folder listeners stay exactly as Angus intends.
+ * (slot 0 is filled): the message cache and the folder listeners stay exactly as Angus intends. The UIDs go from the
+ * highest down, so expunging one message never renumbers the ones still to come (ascending order left every second
+ * message unexpunged in the scripted-server test).
  * `VANISHED (EARLIER)` is passed on unchanged; Angus handles it on `SELECT` only and it does not reach this path.
  */
 class VanishedSafeImapStore(
@@ -60,13 +62,13 @@ class VanishedSafeImapFolder : IMAPFolder {
 	internal companion object {
 		private val VANISHED = Regex("""^\*\s+VANISHED\s+([0-9:,]+)\s*$""", RegexOption.IGNORE_CASE)
 
-		/** One `VANISHED` response per UID when [r] is a `VANISHED` (not EARLIER) with 2+ UIDs, else null. */
+		/** One `VANISHED` response per UID (highest first) when [r] is a `VANISHED` (not EARLIER) with 2+ UIDs, else null. */
 		fun splitVanished(r: Response): List<IMAPResponse>? {
 			if (r !is IMAPResponse || !r.isUnTagged) return null
 			val set = VANISHED.find(r.toString())?.groupValues?.get(1) ?: return null
 			val uids = UIDSet.toArray(UIDSet.parseUIDSets(set) ?: return null) ?: return null
 			if (uids.size < 2) return null
-			return uids.map { IMAPResponse("* VANISHED $it") }
+			return uids.sortedDescending().map { IMAPResponse("* VANISHED $it") }
 		}
 	}
 }
