@@ -99,14 +99,24 @@ test.describe('Phase 5 demo', () => {
     );
     await expect(page.getByRole('listitem', { name: ADDRESS })).toContainText(ACCOUNT_NAME);
 
-    // The folder tree has the account's folders, by role where the name tells it.
+    // The folder tree has the account's folders, by role where the name tells it. Accounts start
+    // closed; opening one shows its Inbox.
     await page.goto('/mail');
+    await expect(accountToggle(page)).toHaveAttribute('aria-expanded', 'false');
+    await openAccount(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     const tree = accountTree(page);
     for (const folder of ['Inbox', 'Archive', 'Drafts', 'Sent', 'Trash', 'Spam', 'Projects']) {
       await expect(tree.getByRole('link', { name: folder, exact: true }), folder).toBeVisible();
     }
     // The unified inbox lists the messages: the first sync runs right after adding the account.
+    // The account stays open there.
+    await page
+      .getByRole('navigation', { name: 'Mail folders' })
+      .getByRole('link', { name: 'All inboxes' })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('All inboxes');
+    await expect(accountToggle(page)).toHaveAttribute('aria-expanded', 'true');
     for (const subject of Object.values(SUBJECTS).filter((s) => s !== SUBJECTS.budget)) {
       await expect(row(page, subject), subject).toBeVisible({ timeout: 30_000 });
     }
@@ -137,6 +147,7 @@ test.describe('Phase 5 demo', () => {
   });
 
   test('3. read/unread, flag, move, archive, delete and spam reach GreenMail', async () => {
+    await openAccount(page);
     await accountTree(page).getByRole('link', { name: 'Inbox', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     await expect(row(page, SUBJECTS.report)).toHaveClass(/unread/);
@@ -318,6 +329,7 @@ test.describe('Phase 5 demo', () => {
     // The sent reply of step 5, from the cockpit's Sent folder: sending saved the copy there and read that folder
     // right away, no sync hook needed.
     await page.goto('/mail');
+    await openAccount(page);
     await accountTree(page).getByRole('link', { name: 'Sent', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sent');
     await open(page, `Re: ${SUBJECTS.budget}`);
@@ -335,6 +347,18 @@ function accountTree(page: Page): Locator {
   return page
     .getByRole('navigation', { name: 'Mail folders' })
     .getByRole('region', { name: ADDRESS });
+}
+
+/** The account's header disclosure button (the "new folder" button's name only contains it). */
+function accountToggle(page: Page): Locator {
+  return accountTree(page).getByRole('button', { name: ADDRESS, exact: true });
+}
+
+/** Opens the account's folders; a closed account also shows its Inbox, an open one stays as it is. */
+async function openAccount(page: Page): Promise<void> {
+  const toggle = accountToggle(page);
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 function row(page: Page, subject: string): Locator {

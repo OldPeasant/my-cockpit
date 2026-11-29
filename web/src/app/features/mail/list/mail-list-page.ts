@@ -204,7 +204,12 @@ export default class MailListPage {
     this.routeApplied = true;
     if (!first && folderId === this.folderId() && sameSearch(search, this.search())) return;
     // Another folder starts at the top of its list (a restored list puts its own scroll back).
-    if (!first && folderId !== this.folderId()) this.restoreScroll(0);
+    // Only the position: the cursor row still belongs to the old folder's list.
+    if (!first && folderId !== this.folderId()) {
+      const container = scrollContainer(this.host.nativeElement);
+      container.scrollTop = 0;
+      this.scrollTop = 0;
+    }
     this.folderId.set(folderId);
     this.search.set(search);
     if (search) this.serverSearch.set(search.server);

@@ -60,14 +60,21 @@ test.describe('Mail list', () => {
       const inbox = folders.items.find((folder) => folder.role === 'INBOX')!;
       expect(inbox).toBeDefined();
 
-      // The unified Inbox has the messages; the account's tree links to its Inbox.
+      // The unified Inbox has the messages; opening the (closed) account shows its Inbox.
       await page.goto('/mail');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('All inboxes');
       await expect(row(page, subjects.report)).toBeVisible();
       const tree = page.getByRole('navigation', { name: 'Mail folders' });
       const accountTree = tree.getByRole('region', { name: address });
-      await accountTree.getByRole('link', { name: 'Inbox' }).click();
+      const accountToggle = accountTree.getByRole('button', { name: address, exact: true });
+      await expect(accountToggle).toHaveAttribute('aria-expanded', 'false');
+      await accountToggle.click();
+      await expect(accountToggle).toHaveAttribute('aria-expanded', 'true');
       await expect(page).toHaveURL(new RegExp(`/mail/folders/${inbox.id}$`));
+      await expect(accountTree.getByRole('link', { name: 'Inbox' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
       await expect(subjectsShown(page)).toHaveText([
         subjects.report,
