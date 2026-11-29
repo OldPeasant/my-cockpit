@@ -1,0 +1,26 @@
+---
+title: Android: add a task directly to Next/Waiting/Scheduled/Someday
+status: todo
+owner:
+deps: []
+touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/lists,android/app/src/test/java/ch/sonensei/cockpit/gtd/task,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/lists,android/app/src/main/res/values,android/app/src/main/res/values-de]
+prio: 1
+---
+## Goal
+Android counterpart of `web-gtd-add-to-list` (read its Goal): add a task directly to Next Actions, Waiting For, Scheduled or
+Someday without the Inbox. SPEC.md §5.3 "Add directly to a list" (already updated, don't edit it). Server API is ready
+(`POST /api/v1/tasks` with `list` and all fields).
+
+## Acceptance criteria
+- [ ] The Next, Waiting For, Scheduled and Someday screens have a FAB ("Add next action" etc. as content description) that
+      opens the task form (`gtd/task`, reused, not a second form) in create mode with the screen's list preset and all fields
+      of the edit form: title (required), notes, contexts, energy, creativity, estimate, project (incl. "New project…"), due,
+      and the list's own field (Scheduled: required date; Waiting For: waiting for text/contact). The list can still be changed.
+      The FAB doesn't hide the last row or collide with the global capture button
+- [ ] Save creates exactly one task via `POST /api/v1/tasks` with a client UUIDv7 id (retry-safe); it shows in the list
+      afterwards. Offline: saving is refused with a clear message (only capture works offline, SPEC.md §2) and the typed input
+      is kept. Back / Cancel creates nothing; parts that need an existing task (checklist, reminders, links, delete, convert,
+      complete) are hidden until saved
+- [ ] New strings are in English and German (`res/values/` + `res/values-de/`)
+- [ ] ViewModel + Robolectric/Compose UI tests cover the criteria above; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug`
+      and `sh scripts/check.sh` pass
