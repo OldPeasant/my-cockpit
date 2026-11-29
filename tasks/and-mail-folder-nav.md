@@ -27,8 +27,9 @@ account does not navigate, because the dropdown closes on every navigation. Andr
       last opened account is open (none the first time). "All inboxes" stays at the top. Choosing a folder,
       the folder overflow actions (new subfolder, rename, delete) and the move dialog work as before.
   - verified (2026-11-29 11:28+0100 by dell26/agent-1): MailboxPickerAccountsTest (auto-open shown folder's account, last opened with All inboxes, none first time) + MailboxPickerAccountActionsTest (new folder, subfolder/rename/delete still work) + existing MailFolderManage*/MailActions*/move dialog tests -> all pass in ./gradlew testDebugUnitTest
-- [ ] Unit/Compose tests cover expand/collapse, one-open-at-a-time, the auto-open on dropdown open, and
+- [x] Unit/Compose tests cover expand/collapse, one-open-at-a-time, the auto-open on dropdown open, and
       that tapping an account header does not navigate;
       `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` passes.
+  - verified (2026-11-29 11:28+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug on 6739e95c -> BUILD SUCCESSFUL in 4m 26s
 - ASSUMPTION (2026-11-29 11:15+0100 by dell26/agent-1): Mailbox picker: 'last opened account' = the last account the user opened or that was auto-opened for a shown folder; if the user collapsed it, it still reopens next time All inboxes is shown. Remembered per screen via rememberSaveable (not persisted across app restarts).
 - ASSUMPTION (2026-11-29 11:15+0100 by dell26/agent-1): Account header semantics: Role.Button + heading + stateDescription Expanded/Collapsed (new strings mail_account_expanded/collapsed in strings_mail_folders.xml, en+de, outside touches) + expand/collapse actions; existing mail tests that open folders from All inboxes now tap the account header first.
