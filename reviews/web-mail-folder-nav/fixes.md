@@ -69,3 +69,38 @@ Remaining unresolved findings:
 All validated findings fixed and validation passed for the changed code (CR-1 and CR-3). The full e2e run still has one failure outside this task (Phase 1 demo step 5, tickler), which the parent worker should judge separately.
 
 Note for the parent worker: the production build during the e2e run warned that `src/app/features/mail/list/mail-list-page.scss` exceeds the 4 kB component style budget (4.29 kB). This comes from the task's own style changes, not from these fixes, and was not changed here.
+
+## Round 2
+
+Date: 2026-11-29
+
+Scope: finding TW-1 from `reviews/web-mail-folder-nav/tests.md`.
+
+### TW-1 - mail-list-page.scss over the 4 kB component style budget
+
+Files changed:
+- `web/src/app/features/mail/list/mail-list-page.scss`
+- `web/src/app/features/mail/list/mail-list-side.scss` (new)
+- `web/src/app/features/mail/list/mail-list-page.ts`
+
+Problem:
+`ng build` warned that `mail-list-page.scss` exceeded the 4 kB per-component style budget (4.29 kB), so `npm run check` was not warning-free (AGENTS.md: fix warnings, don't suppress them).
+
+Fix:
+Moved the sticky folder-pane rules unchanged into the new `mail-list-side.scss`: the `.side` block with its comment and the `.side` override from the `@media (max-width: 720px)` block (wrapped in the same media query there). Added the file to `styleUrls` as `['./mail-list-page.scss', './mail-list-side.scss', './mail-list-search.scss']`. No other rule in `mail-list-page.scss` or `mail-list-search.scss` targets `.side`, the selectors keep their specificity, and the media override still comes after the base rule, so the cascade and behavior are identical. The budget was not raised.
+
+Validation:
+- stylelint: not configured in `web/` (no script or config), so not run
+- `npx prettier --check` on the three changed files - Pass
+- `npm run lint` (in `web/`) - Pass, all files pass linting
+- `npm run build` (in `web/`) - Pass; no budget warning for `mail-list-page.scss` any more. Remaining warnings are outside this task and unchanged by it: initial bundle over 500 kB, and `src/app/features/calendar/views/calendar-view.scss` over the 4 kB budget
+- `npx ng test --watch=false --include src/app/features/mail/list/mail-folder-tree.spec.ts --include src/app/features/mail/list/mail-list-page.spec.ts` (in `web/`) - Pass, 2 files, 205 tests
+
+Full test suite / `.taskcheck`:
+- Not run by the fixer; left to the parent worker
+
+Remaining unresolved findings (round 2):
+0
+
+Final status (round 2):
+All validated findings fixed and validation passed.

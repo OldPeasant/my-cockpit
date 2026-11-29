@@ -56,7 +56,7 @@ export const THREADED_KEY = 'cockpit.mail.threaded';
   imports: [DatePipe, MailFolderTree, MatButtonModule, RouterLink],
   providers: [MailListStore, MailFoldersStore],
   templateUrl: './mail-list-page.html',
-  styleUrls: ['./mail-list-page.scss', './mail-list-search.scss'],
+  styleUrls: ['./mail-list-page.scss', './mail-list-side.scss', './mail-list-search.scss'],
   host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export default class MailListPage {

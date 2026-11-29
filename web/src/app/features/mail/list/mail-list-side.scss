@@ -1,0 +1,22 @@
+// The folder pane stays in view below the shell's sticky top bar while the list scrolls the page,
+// with its own scroll when it is taller than the viewport.
+.side {
+  --mail-side-top: calc(var(--app-topbar-height, 3.75rem) + var(--app-space-3));
+
+  position: sticky;
+  top: var(--mail-side-top);
+  align-self: start;
+  min-width: 0;
+  max-height: calc(100dvh - var(--mail-side-top) - var(--app-space-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 720px) {
+  .side {
+    position: static;
+    order: 2;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
