@@ -1,10 +1,11 @@
 ---
 title: Android lists: one labelled Add FAB, capture moves to the app bar
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/main/res]
 prio: 2
+lease_until: 2026-11-29T13:21:09Z
 ---
 ## Goal
 On Android, Next, Waiting For, Scheduled and Someday now show two identical "+" FABs stacked at the
