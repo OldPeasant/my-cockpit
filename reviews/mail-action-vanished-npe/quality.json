@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "task": "mail-action-vanished-npe",
+  "reviewed_revision": "812b4ac06bcd9a4f7523fd5b217c606dcf04394d",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/mail-action-vanished-npe/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/mail-action-vanished-npe/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/mail-action-vanished-npe/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "upstream report and KDoc now name both Angus problems (off-by-one and removal by stale message number); assumption corrected"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "test-writer added wiring tests for MailSessions.connectImap and the real ImapIdleConnector; confirmed resolved in review round 2"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "plain-store crash tests leak one test thread and sockets until the test JVM exits; no flakiness, test-only hygiene, not worth another review round"}
+  ],
+  "validation": [
+    {"command": "./server/gradlew -p server check -q", "result": "pass"},
+    {"command": "cd server && ./gradlew test --tests '*MailActionQresyncTests' --tests '*VanishedSafeImapStoreTests' --tests '*ImapIdleConnectorVanishedTests'", "result": "pass"}
+  ]
+}

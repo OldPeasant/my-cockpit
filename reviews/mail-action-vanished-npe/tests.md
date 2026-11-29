@@ -124,6 +124,35 @@ Before the new tests (first full run, 16:22-16:27, report sha256 e5fddc96...), `
 - AC4 (upstream bug report text) is documentation; only its presence was checked.
 - Web and Android suites: not run, no changes there.
 
+## Round 2
+
+Date: 2026-11-29
+
+Final revision: cada03240b9802b4aac52eaabc8354c616eb5f13, the parent's final reviewed code; it was given as 616734284aadac16ebdf903a20a14bf6fd109a3c before a rebase. While this report was being updated, the clone moved to 812b4ac06bcd9a4f7523fd5b217c606dcf04394d. `git diff --stat cada03240 812b4ac06 -- . ':!tasks' ':!reviews'` is empty, so the code and tests there are identical. Base: 392d65db9a0d1d014c94c2fe290266d31d7a9745.
+
+Changes since round 1 (measured at b33368b9e):
+- 0553085e4 (now 0eab1eb28 / c94f478f4): the round-1 tests listed above, committed unchanged.
+- 616734284 (now cada03240 / 812b4ac06): comments and docs only. It changes the KDoc in `VanishedSafeImapStore.kt`, `docs/upstream/angus-mail-vanished-npe.md` and `reviews/mail-action-vanished-npe/fixes.md`. None of the changed Kotlin lines is code (checked with `git show 616734284 -- '*.kt'`).
+- `git range-diff 392d65db..616734284 392d65db..cada03240` lists all 8 task commits as patch-identical. The only extra commits are heartbeat and assume commits on `tasks/`.
+
+No new tests were added in round 2.
+
+Execution: in this round the test-writer could not run Gradle, because the permission system refused it. The parent ran the command below on the final revision. The test-writer read the resulting JUnit XML files and did not run them itself.
+
+Command: `./server/gradlew -p server check -q` (equivalent to `cd server && ./gradlew check -q`), at HEAD cada03240, about 16:38 to 16:40 +01:00. The parent reported exit 0 with no FAILED output.
+
+Focused classes, from `server/build/test-results/test/TEST-*.xml` (files written 2026-11-29 16:40:00 +01:00, inside the parent's run window):
+
+| Test class | Tests | Failures | Errors | Skipped | Suite timestamp (UTC) |
+|---|---:|---:|---:|---:|---|
+| `ch.sonensei.cockpit.mail.imap.VanishedSafeImapStoreTests` | 7 | 0 | 0 | 0 | 2026-11-29T15:39:38Z |
+| `ch.sonensei.cockpit.mail.api.MailActionQresyncTests` | 6 | 0 | 0 | 0 | 2026-11-29T15:39:07Z |
+| `ch.sonensei.cockpit.mail.sync.ImapIdleConnectorVanishedTests` | 2 | 0 | 0 | 0 | 2026-11-29T15:39:45Z |
+
+Result: Pass. The 15 focused tests match the round-1 counts, and the full server `check` passed.
+
+Coverage: no new measurement. The round-1 numbers above still apply to the final revision, because no executable production line changed after b33368b9e (KDoc and docs only). JaCoCo was not re-run in round 2.
+
 ## Summary
 
 Tests and task-scoped coverage are sufficient; no production defects found.
