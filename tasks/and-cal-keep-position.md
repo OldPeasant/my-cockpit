@@ -32,9 +32,10 @@ state in a `SaveableStateHolder` / `rememberSaveableStateHolder` (`SaveableState
 - [x] The same holds for a new event made with long press or the add button and then saved or cancelled, and for a
   birthday entry that opens its contact and goes back
   - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> 'a new event from the add button, cancelled, keeps the agenda where it was', week add round trip, birthday contact round trip pass; new-event save and long press use the same editor.open state (SaveableStateHolder is path-independent; long press opening covered by CalendarWithEditorLongPressTest), not separately round-tripped
-- [ ] Unchanged: opening the Calendar tab from the bottom bar or the start still opens at today (agenda at today,
+- [x] Unchanged: opening the Calendar tab from the bottom bar or the start still opens at today (agenda at today,
   day/week/month at today's period); the Today button still goes to today; a saved change still shows after closing
   the editor (reload keeps working)
+  - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> 'a fresh calendar still opens the agenda at today', 'after closing an entry in a later week, Today still goes back to this week', 'after closing an entry in days loaded later, Today still goes back to today', 'Today in the agenda goes back to today from a later day of the first loaded days' (pre-existing TW-1, fixed), 'a change saved while the editor was open shows after closing it' pass
 - [ ] Compose tests cover the open/close round trip for agenda and at least one grid view (they fail on the current
   code); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 
