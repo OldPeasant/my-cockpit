@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "task": "and-cal-open-event-inapp",
+  "reviewed_revision": "8715566f75e725d35a75ac93ff3d8c85c9925337",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-cal-open-event-inapp/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-cal-open-event-inapp/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-cal-open-event-inapp/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "open-by-id tests added (EventEditorViewModelOpenTest, EventEditRepositoryTest, SearchRouteInAppTest); delta review confirms"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "open() fetches the event once more than needed; correct, one extra request per open from outside the calendar"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "assumption wording on the app bar title corrected with a new tasks.py assume entry; no code change"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest --tests EventEditorViewModelOpenTest --tests EventEditRepositoryTest --tests SearchRouteInAppTest --tests SearchModelsTest --tests ContactsScreensTest --tests LinkedItemsPanelTest", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest --tests '*NoteEditorLinksRouteInAppTest'", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
