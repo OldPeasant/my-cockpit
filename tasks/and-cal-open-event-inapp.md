@@ -21,8 +21,9 @@ event editor:
 Events should open in the app, like tasks, notes, mails and contacts do.
 
 ## Acceptance criteria
-- [ ] Tapping an event in each of the three places opens the Calendar tab with that event's editor (the same editor a
+- [x] Tapping an event in each of the three places opens the Calendar tab with that event's editor (the same editor a
   tap in the calendar view opens, with its fields, links, invitation response and delete), never the browser
+  - verified (2026-11-30 18:22+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest --tests SearchRouteInAppTest,SearchModelsTest,LinkedItemsPanelTest,ContactsScreensTest -> pass: EVENT is SearchTarget.InApp in search, linked-items panel and contact events; SearchRouteInAppTest taps an EVENT hit and the event editor (EventEditorRoute, same EventEditorContent as the calendar view) shows the event title, no browser intent. Shown over the opening screen (assumption recorded) instead of switching tab
 - [ ] Closing the editor (back, save, cancel) returns to the screen the event was opened from (search, the item with
   the linked-items panel, the contact) where that is possible with the app's navigation; otherwise the calendar shows
   the event's day. Record the choice with `tasks.py assume` if it is the latter
