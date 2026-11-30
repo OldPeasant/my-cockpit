@@ -36,8 +36,9 @@ Events should open in the app, like tasks, notes, mails and contacts do.
   - verified (2026-11-30 18:22+0100 by dell26/agent-1): EventEditorViewModelOpenTest (404/403/offline event load and calendars() failure show editor message, reload retries) + SearchRouteInAppTest 404 case shows in-app error, no browser -> pass
 - [x] No other item type changes where it opens; the remaining `SearchTarget.Web` cases are unchanged
   - verified (2026-11-30 18:22+0100 by dell26/agent-1): SearchModelsTest/SearchRouteInAppTest/LinkedItemsPanelTest: PROJECT, BOOKMARK etc. still SearchTarget.Web -> pass; diff only adds EVENT to inApp and contact related targets
-- [ ] Unit/Compose tests cover the target choice for EVENT in all three places and the open-by-id path (they fail on
+- [x] Unit/Compose tests cover the target choice for EVENT in all three places and the open-by-id path (they fail on
   the current code); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-11-30 18:37+0100 by dell26/agent-1): Tests: EventEditorViewModelOpenTest (open by id), EventEditRepositoryTest, SearchRouteInAppTest (search), LinkedItemsPanelTest (links panels), ContactsScreensTest (contacts), SearchModelsTest; they call APIs absent at base 7c196c6a3 or expect the editor where the base opened the browser. android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug at 8715566f7 -> BUILD SUCCESSFUL (an earlier run caught NoteEditorLinksRouteInAppTest still using EVENT as an item without a screen, fixed in 8715566f7); sh scripts/check.sh -> all checks passed
 
 ## Notes
 Requested 2026-11-30 by the owner: a tap on an event once opened the browser and required a login. Depends on
