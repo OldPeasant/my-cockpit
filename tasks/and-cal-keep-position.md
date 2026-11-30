@@ -26,8 +26,9 @@ state in a `SaveableStateHolder` / `rememberSaveableStateHolder` (`SaveableState
 - [x] Agenda: scroll down to a later day (including days loaded by infinite scroll), open an entry, close it (back
   and save): the agenda shows the same entries at the same scroll position, not today
   - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> CalendarWithEditorPositionTest 'closing an entry far down the agenda, also in days loaded later, keeps the agenda where it was' (back and save) passes
-- [ ] Day, week and month view: go to another period (arrows or swipe), scroll the day/week grid to another hour, open
+- [x] Day, week and month view: go to another period (arrows or swipe), scroll the day/week grid to another hour, open
   an entry, close it: the same period and the same vertical position are shown
+  - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> 'closing an entry in the week view keeps the week and the hour it was scrolled to', 'a new event cancelled in the month view keeps the month', 'a birthday opened from the day view goes back to its day and hour' pass
 - [ ] The same holds for a new event made with long press or the add button and then saved or cancelled, and for a
   birthday entry that opens its contact and goes back
 - [ ] Unchanged: opening the Calendar tab from the bottom bar or the start still opens at today (agenda at today,
