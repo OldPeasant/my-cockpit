@@ -35,3 +35,4 @@ Events should open in the app, like tasks, notes, mails and contacts do.
 ## Notes
 Requested 2026-11-30 by the owner: a tap on an event once opened the browser and required a login. Depends on
 and-cal-keep-position because both change how `calendar/edit/CalendarWithEditor.kt` shows the editor.
+- ASSUMPTION (2026-11-30 18:16+0100 by dell26/agent-1): An event opened from search, a linked-items panel or a contact shows the calendar's event editor (EventEditorRoute via SearchItemScreen) on top of the screen it was opened from, not by switching to the Calendar tab: closing it then returns to that screen (AC2's preferred option); the app bar title reads Calendar.
