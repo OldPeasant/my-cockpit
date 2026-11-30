@@ -36,8 +36,9 @@ state in a `SaveableStateHolder` / `rememberSaveableStateHolder` (`SaveableState
   day/week/month at today's period); the Today button still goes to today; a saved change still shows after closing
   the editor (reload keeps working)
   - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> 'a fresh calendar still opens the agenda at today', 'after closing an entry in a later week, Today still goes back to this week', 'after closing an entry in days loaded later, Today still goes back to today', 'Today in the agenda goes back to today from a later day of the first loaded days' (pre-existing TW-1, fixed), 'a change saved while the editor was open shows after closing it' pass
-- [ ] Compose tests cover the open/close round trip for agenda and at least one grid view (they fail on the current
+- [x] Compose tests cover the open/close round trip for agenda and at least one grid view (they fail on the current
   code); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-11-30 18:12+0100 by dell26/agent-1): CalendarWithEditorPositionTest (11 compose round-trip tests: agenda, week, day, month) pass; 4 of the 5 original round-trip tests failed on the pre-fix code (run in session 1); android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue -> 5967 tests, 0 failures, BUILD SUCCESSFUL; sh scripts/check.sh at 3bcd0b7e2+reviews -> all checks passed, exit 0
 
 ## Notes
 Requested 2026-11-30 by the owner (calendar usability on the phone).
