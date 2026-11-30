@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,6 +28,7 @@ import ch.sonensei.cockpit.calendar.agenda.Occurrence
 import ch.sonensei.cockpit.ui.theme.CockpitTheme
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -90,6 +92,23 @@ class CalendarWithEditorPositionTest {
             occurrence = birthdayDate.toString(),
         )
 
+    // An entry the server only has after the editor was opened (a change saved meanwhile): shown once the views reload.
+    private var addedMeanwhile: List<Occurrence> = emptyList()
+
+    // When set, loads wait for it: the views see the state before the answer, as with a real server.
+    private var pending: CompletableDeferred<Unit>? = null
+
+    /** Presses Today while loads wait, then lets them answer. */
+    private fun pressTodayWithSlowLoad() {
+        val gate = CompletableDeferred<Unit>()
+        pending = gate
+        composeRule.onNodeWithTag(CalendarTags.TODAY).performClick()
+        composeRule.waitForIdle()
+        pending = null
+        gate.complete(Unit)
+        composeRule.waitForIdle()
+    }
+
     private val calendarRepo = mockk<CalendarRepository>()
     private val editRepo = mockk<EventEditRepository>()
 
@@ -98,10 +117,11 @@ class CalendarWithEditorPositionTest {
     @Before
     fun setUp() {
         coEvery { calendarRepo.calendars() } returns CalendarResult.Ok(listOf(work, birthdays))
-        coEvery { calendarRepo.occurrences(any(), any(), any()) } answers {
+        coEvery { calendarRepo.occurrences(any(), any(), any()) } coAnswers {
+            pending?.await()
             val from = firstArg<LocalDate>()
             val to = secondArg<LocalDate>()
-            CalendarResult.Ok((entries + birthday).filter { dayOf(it) in from..<to })
+            CalendarResult.Ok((entries + birthday + addedMeanwhile).filter { dayOf(it) in from..<to })
         }
         coEvery { editRepo.event(any()) } answers {
             val occurrence = entries.first { it.eventId == firstArg<UUID>() }
@@ -280,5 +300,85 @@ class CalendarWithEditorPositionTest {
         openAndClose(EventEditorTags.ADD, EventEditorTags.CLOSE)
         assertEquals(month, calendar.uiState.value.days)
         composeRule.onNodeWithTag(CalendarTags.page(month.first())).assertExists()
+    }
+
+    @Test
+    fun `Today in the agenda goes back to today from a later day of the first loaded days`() {
+        // No round trip here: the agenda scrolled within its first 30 days (nothing loaded later) and Today pressed.
+        val calendar = show()
+        composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(entries[20])))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertDoesNotExist()
+        pressTodayWithSlowLoad()
+        assertEquals(today, calendar.uiState.value.from)
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a fresh calendar still opens the agenda at today`() {
+        val calendar = show()
+        assertEquals(CalendarView.AGENDA, calendar.uiState.value.view)
+        assertEquals(today, calendar.uiState.value.from)
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertIsDisplayed()
+    }
+
+    @Test
+    fun `after closing an entry in days loaded later, Today still goes back to today`() {
+        val calendar = show()
+        // Beyond the first 30 days, so the agenda has loaded more days and Today shrinks the range again.
+        val later = entries[40]
+        composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(entries[29])))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(later)))
+        composeRule.waitForIdle()
+        openAndClose(entryTag(later), EventEditorTags.CLOSE)
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertDoesNotExist()
+
+        pressTodayWithSlowLoad()
+        assertEquals(today, calendar.uiState.value.from)
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertIsDisplayed()
+    }
+
+    @Test
+    fun `after closing an entry in a later week, Today still goes back to this week`() {
+        val calendar = show()
+        composeRule.onNodeWithTag(CalendarTags.view(CalendarView.WEEK)).performClick()
+        composeRule.waitForIdle()
+        val thisWeek = calendar.uiState.value.days
+        composeRule.onNodeWithTag(CalendarTags.NEXT).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(CalendarTags.NEXT).performClick()
+        composeRule.waitForIdle()
+        val week = calendar.uiState.value.days
+        openAndClose(entryTag(entries.first { dayOf(it) == week[2] }), EventEditorTags.CLOSE)
+        assertEquals(week, calendar.uiState.value.days)
+
+        composeRule.onNodeWithTag(CalendarTags.TODAY).performClick()
+        composeRule.waitForIdle()
+        assertEquals(today, calendar.uiState.value.anchor)
+        assertEquals(thisWeek, calendar.uiState.value.days)
+        composeRule.onNodeWithTag(CalendarTags.page(thisWeek.first())).assertIsDisplayed()
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a change saved while the editor was open shows after closing it, at the kept agenda position`() {
+        show()
+        val later = entries[20]
+        composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(later)))
+        composeRule.waitForIdle()
+        val before = top(entryTag(later))
+        composeRule.onNodeWithTag(entryTag(later)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(EventEditorTags.EDITOR).assertExists()
+        // Saved while the editor was open, on the same day: the views must reload to show it.
+        val start = dayOf(later).atTime(15, 0).atZone(utc).toInstant()
+        val added = Occurrence(id(700), work.id, "Fictitious review", null, false, start, start.plusSeconds(1800), null, null)
+        addedMeanwhile = listOf(added)
+        composeRule.onNodeWithTag(EventEditorTags.CLOSE).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(entryTag(added)).assertExists()
+        assertEquals(before, top(entryTag(later)))
     }
 }
