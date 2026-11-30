@@ -67,13 +67,10 @@ import ch.sonensei.cockpit.core.links.ItemRef
 import ch.sonensei.cockpit.core.links.LinkedItemsSection
 import ch.sonensei.cockpit.core.links.LinkedItemsViewModel
 import ch.sonensei.cockpit.core.links.linksViewModelKey
-import ch.sonensei.cockpit.search.SearchHit
 import ch.sonensei.cockpit.search.SearchItemScreen
 import ch.sonensei.cockpit.search.SearchTarget
-import ch.sonensei.cockpit.search.searchTarget
 import ch.sonensei.cockpit.ui.PlaceholderScreen
 import dagger.hilt.internal.GeneratedComponentManagerHolder
-import okhttp3.HttpUrl
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -211,19 +208,13 @@ fun ContactDetailRoute(
         SearchItemScreen(item.first, item.second, onClose = { opened = null }, modifier = modifier)
         return
     }
-    // Without Hilt (screen tests with a fake contact view model) there is no links panel; events then open without a server.
+    // Without Hilt (screen tests with a fake contact view model) there is no links panel.
     val links: LinkedItemsViewModel? =
         if (hilt) {
             hiltViewModel(key = linksViewModelKey(ItemRef("CONTACT", id)))
         } else {
             null
         }
-    val server =
-        links
-            ?.uiState
-            ?.collectAsStateWithLifecycle()
-            ?.value
-            ?.server
     LaunchedEffect(id) { viewModel.open(id) }
     BackHandler(onBack = onClose)
     val noApp = stringResource(R.string.contacts_no_app)
@@ -250,7 +241,7 @@ fun ContactDetailRoute(
                 call = { launch(ContactIntents.dial(it)) },
                 mail = { launch(ContactIntents.mail(it)) },
                 retry = viewModel::refresh,
-                openRelated = { type, itemId -> openTarget(relatedTarget(type, itemId, server)) },
+                openRelated = { type, itemId -> openTarget(relatedTarget(type, itemId)) },
                 edit = editor?.let { { editing = true } },
                 delete = editor?.let { { confirmDelete = true } },
             ),
@@ -286,16 +277,11 @@ private fun DeleteDialog(
     )
 }
 
-/** Where a related row leads: tasks and mails in-app, events in the web app's calendar. */
+/** Where a related row leads: its Android screen (tasks, mails, events: the calendar's event editor). */
 internal fun relatedTarget(
     type: String,
     id: UUID,
-    server: HttpUrl?,
-): SearchTarget =
-    when (type) {
-        "EVENT" -> searchTarget(SearchHit(id, type, "", null, "/calendar/events/$id"), server)
-        else -> SearchTarget.InApp(type, id)
-    }
+): SearchTarget = SearchTarget.InApp(type, id)
 
 /** What the list can ask for, so it can be tested without a view model. */
 data class ContactsListCallbacks(

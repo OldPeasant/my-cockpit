@@ -216,6 +216,9 @@ class EventEditorViewModel internal constructor(
      */
     private var newId: UUID? = null
 
+    /** The event last opened by id ([open]): a reload after its failed load opens it again. */
+    private var openedId: UUID? = null
+
     private var job: Job? = null
 
     /** Load the local calendars, create a linked task or note, load suggestions, or send invitations: beside [job]. */
@@ -238,6 +241,7 @@ class EventEditorViewModel internal constructor(
     ) {
         job?.cancel()
         occurrence = null
+        openedId = null
         newId = UuidV7.generate(clock.millis())
         val calendarId = calendars.firstOrNull { !it.readOnly && it.visible }?.id ?: calendars.firstOrNull { !it.readOnly }?.id
         val form = newForm(date, ZonedDateTime.now(clock.withZone(zone)), calendarId, start, allDay)
@@ -254,16 +258,48 @@ class EventEditorViewModel internal constructor(
         if (occurrence.contactId(calendars) != null) return
         this.occurrence = occurrence
         newId = null
+        openedId = null
         state.value = EventEditorUiState(open = true, calendars = calendars, series = occurrence.inSeries)
         loadSources()
         load()
     }
 
     /**
-     * Loads the edited event again, e.g. after a conflict; unsaved changes are dropped. The invitation calendars and
+     * Opens the event [eventId] without a tapped occurrence (from search, a linked-items panel or a contact): its
+     * calendars and the event are loaded first. A single event opens as such; a series master opens the series (a change
+     * or delete is for all its occurrences, as the server treats a master addressed without an occurrence); an override
+     * opens its occurrence, as a tap on it in the calendar views does. A failed load shows its message in the editor.
+     */
+    fun open(eventId: UUID) {
+        job?.cancel()
+        occurrence = null
+        openedId = eventId
+        newId = null
+        state.value = EventEditorUiState(open = true, loading = true)
+        job =
+            viewModelScope.launch {
+                val calendars = repository.calendars()
+                val event = repository.event(eventId)
+                if (calendars !is CalendarResult.Ok || event !is CalendarResult.Ok) {
+                    val failure = if (event !is CalendarResult.Ok) event else calendars
+                    state.update { it.copy(loading = false, message = loadFailure(failure)) }
+                    return@launch
+                }
+                val opened = event.value.asOccurrence()
+                occurrence = opened
+                state.update { it.copy(calendars = calendars.value, series = opened.inSeries) }
+                loadSources()
+                load()
+            }
+    }
+
+    /**
+     * Loads the edited event again, e.g. after a conflict;unsaved changes are dropped. The invitation calendars and
      * own addresses are fetched again too, so a retry after a failed first load shows the answer section.
      */
     fun reload() {
+        val failedOpen = openedId
+        if (occurrence == null && failedOpen != null) return open(failedOpen)
         if (occurrence == null) return
         loadSources()
         load()
@@ -360,6 +396,7 @@ class EventEditorViewModel internal constructor(
         occurrence = null
         initial = null
         newId = null
+        openedId = null
         state.value = EventEditorUiState()
     }
 
@@ -809,6 +846,28 @@ internal fun newForm(
  * The form of [occurrence]: the data of [event] (the event holding it), the repeat rule of [master] (its series, when
  * that is another event) and the times of the occurrence (a generated one has no times of its own).
  */
+/**
+ * The occurrence an event opened by id stands for: an override its own occurrence of the series, a single event or a
+ * series master itself (no occurrence, so a master's changes are for the whole series).
+ */
+internal fun EventDetails.asOccurrence(): Occurrence {
+    val override = seriesId != null && recurrenceId != null
+    return Occurrence(
+        eventId = id,
+        calendarId = calendarId,
+        title = title,
+        location = location,
+        allDay = allDay,
+        start = start,
+        end = end,
+        startDate = startDate,
+        endDate = endDate,
+        seriesId = if (override) seriesId else null,
+        occurrence = if (override) recurrenceId else null,
+        version = version,
+    )
+}
+
 internal fun editForm(
     occurrence: Occurrence,
     event: EventDetails,

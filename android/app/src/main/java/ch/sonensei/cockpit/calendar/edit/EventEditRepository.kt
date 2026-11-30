@@ -1,7 +1,9 @@
 package ch.sonensei.cockpit.calendar.edit
 
+import ch.sonensei.cockpit.calendar.agenda.CalendarInfo
 import ch.sonensei.cockpit.calendar.agenda.CalendarResult
 import ch.sonensei.cockpit.calendar.agenda.Occurrence
+import ch.sonensei.cockpit.calendar.agenda.toCalendar
 import ch.sonensei.cockpit.calendar.agenda.toOccurrence
 import ch.sonensei.cockpit.core.network.generated.apis.CalendarsApi
 import ch.sonensei.cockpit.core.network.generated.models.AttendeeDto
@@ -89,6 +91,8 @@ data class EventDetails(
     /** The rule of a series master. */
     val rrule: String?,
     val seriesId: UUID?,
+    /** The original start of the occurrence an override replaces (overrides only). */
+    val recurrenceId: String? = null,
     /** Sent back as `If-Match`. */
     val version: Long,
     /** Minutes before the start. */
@@ -111,6 +115,9 @@ class EventEditRepository
         private val writeApi: EventWriteApi,
     ) {
         suspend fun event(id: UUID): CalendarResult<EventDetails> = call { body(api.getEvent(id)).toDetails() }
+
+        /** The user's calendars, for an event opened by id outside the calendar views (see [EventEditorViewModel.open]). */
+        suspend fun calendars(): CalendarResult<List<CalendarInfo>> = call { body(api.listCalendars()).items.map { it.toCalendar() } }
 
         /**
          * The current state of the generated [occurrence] (it may have become an override since), or `null` when its
@@ -257,6 +264,7 @@ internal fun EventResponse.toDetails() =
         timeZone = timeZone,
         rrule = rrule,
         seriesId = seriesId,
+        recurrenceId = recurrenceId,
         version = version,
         reminderMinutes = reminderMinutes.distinct().sorted(),
         attendees = attendees.map { it.toAttendee() },

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import ch.sonensei.cockpit.calendar.edit.EventEditorRoute
 import ch.sonensei.cockpit.contacts.ContactDetailRoute
 import ch.sonensei.cockpit.gtd.task.TaskDetailNavigation
 import ch.sonensei.cockpit.gtd.task.TaskDetailScreen
@@ -20,7 +21,7 @@ import java.util.UUID
 
 /**
  * An item opened from the search results in its Android detail view (one of [SearchItemTypes.inApp]): the note editor,
- * a mail (with reply and forward), a contact, or a task (the shell opens tasks on their own route, this is a fallback). [onClose] leaves it, back to the results.
+ * a mail (with reply and forward), a contact, an event (the calendar's event editor), or a task (the shell opens tasks on their own route, this is a fallback). [onClose] leaves it, back to the results.
  */
 @Composable
 fun SearchItemScreen(
@@ -38,6 +39,7 @@ fun SearchItemScreen(
         "EMAIL" -> SearchMail(id, onClose, modifier)
         "CONTACT" -> SearchContact(id, onClose, modifier)
         "TASK" -> TaskDetailScreen(id, TaskDetailNavigation(close = onClose), modifier)
+        "EVENT" -> EventEditorRoute(id, onClose = onClose, modifier = modifier)
         else -> LaunchedEffect(type) { onClose() }
     }
 }
