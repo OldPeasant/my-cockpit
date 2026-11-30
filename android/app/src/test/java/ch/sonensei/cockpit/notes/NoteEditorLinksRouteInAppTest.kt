@@ -77,7 +77,7 @@ class NoteEditorLinksRouteInAppTest {
     private val toPacking = LinkedItem(id(10), "NOTE", packing.id, "Packing list", null, "/notes/${id(2)}", true, manual = true)
 
     /** An item type without an Android screen and, with no server known, without a web link: a Screen target. */
-    private val toEvent = LinkedItem(id(11), "EVENT", id(3), "Flight", null, "/calendar/${id(3)}", available = true, manual = false)
+    private val toBookmark = LinkedItem(id(11), "BOOKMARK", id(3), "Airline", null, "/bookmarks/${id(3)}", available = true, manual = false)
 
     /** What happened, in order: "saved" when a save of the trip note answered, "get {title}" when a note was loaded. */
     private val events = CopyOnWriteArrayList<String>()
@@ -99,7 +99,7 @@ class NoteEditorLinksRouteInAppTest {
             NotesResult.Ok(packing)
         }
         coEvery { links.list(any()) } returns LinksResult.Ok(emptyList())
-        coEvery { links.list(ItemRef("NOTE", trip.id)) } returns LinksResult.Ok(listOf(toPacking, toEvent))
+        coEvery { links.list(ItemRef("NOTE", trip.id)) } returns LinksResult.Ok(listOf(toPacking, toBookmark))
     }
 
     @After
@@ -130,7 +130,7 @@ class NoteEditorLinksRouteInAppTest {
 
         composeRule.onNodeWithTag(NoteEditorTags.VIEW).assertExists()
         composeRule.onNodeWithTag(LinkedItemsTags.PANEL).assertExists()
-        composeRule.onNodeWithTag(LinkedItemsTags.link(toEvent)).assertExists()
+        composeRule.onNodeWithTag(LinkedItemsTags.link(toBookmark)).assertExists()
         coVerify(exactly = 1) { links.list(ItemRef("NOTE", trip.id)) }
     }
 
@@ -194,7 +194,7 @@ class NoteEditorLinksRouteInAppTest {
     fun `a linked item without an Android screen keeps the note open`() {
         openTrip()
 
-        composeRule.onNodeWithTag(LinkedItemsTags.link(toEvent)).performScrollTo().performClick()
+        composeRule.onNodeWithTag(LinkedItemsTags.link(toBookmark)).performScrollTo().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(NoteEditorTags.VIEW).assertExists()
@@ -211,7 +211,7 @@ class NoteEditorLinksRouteInAppTest {
         val saved = trip.copy(bodyMd = linked, version = 4)
         coEvery { repo.save(trip, NoteDraft("", linked)) } returns SaveResult.Saved(saved)
         coEvery { links.list(ItemRef("NOTE", trip.id)) } returnsMany
-            listOf(LinksResult.Ok(listOf(toPacking, toEvent)), LinksResult.Ok(listOf(toPacking, toEvent, toTask)))
+            listOf(LinksResult.Ok(listOf(toPacking, toBookmark)), LinksResult.Ok(listOf(toPacking, toBookmark, toTask)))
         openTrip()
         composeRule.onNodeWithTag(LinkedItemsTags.link(toTask)).assertDoesNotExist()
 
@@ -228,7 +228,7 @@ class NoteEditorLinksRouteInAppTest {
     @Test
     fun `the note opened again loads its links again`() {
         coEvery { links.list(ItemRef("NOTE", trip.id)) } returnsMany
-            listOf(LinksResult.Ok(listOf(toPacking, toEvent)), LinksResult.Ok(listOf(toPacking, toEvent, toTask)))
+            listOf(LinksResult.Ok(listOf(toPacking, toBookmark)), LinksResult.Ok(listOf(toPacking, toBookmark, toTask)))
         openTrip()
 
         composeRule.onNodeWithContentDescription("Back to notes").performClick()
