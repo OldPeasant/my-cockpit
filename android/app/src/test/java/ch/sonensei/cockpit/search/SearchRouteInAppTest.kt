@@ -160,15 +160,24 @@ class SearchRouteInAppTest {
     }
 
     @Test
-    fun `an event with a deep link opens in the browser below the server`() {
+    fun `an item with a deep link and no Android view opens in the browser below the server`() {
         searchForPlan()
 
-        tap(EVENT_ID)
+        tap(BOOKMARK_ID)
 
         val started = shadowOf(activity()).nextStartedActivity
         assertNotNull("the browser was not started", started)
         assertEquals(Intent.ACTION_VIEW, started.action)
-        assertEquals(server.url("/calendar/events/$EVENT_ID").toString(), started.dataString)
+        assertEquals(server.url("/bookmarks/$BOOKMARK_ID").toString(), started.dataString)
+    }
+
+    @Test
+    fun `an event with a deep link does not open the browser`() {
+        searchForPlan()
+
+        tap(EVENT_ID)
+
+        assertNull("no browser for an event", shadowOf(activity()).nextStartedActivity)
     }
 
     @Test
@@ -186,7 +195,7 @@ class SearchRouteInAppTest {
         searchForPlan()
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
 
-        tap(EVENT_ID)
+        tap(BOOKMARK_ID)
 
         assertEquals("No browser on this phone can open the item.", ShadowToast.getTextOfLatestToast())
         assertNull(shadowOf(activity()).nextStartedActivity)
@@ -272,6 +281,7 @@ class SearchRouteInAppTest {
         val MAIL_ID: UUID = UUID.fromString("0192f0a4-7b1c-7cde-8f00-00000000b004")
         val NOTE_ID: UUID = UUID.fromString("0192f0a4-7b1c-7cde-8f00-00000000b005")
         val EVENT_ID: UUID = UUID.fromString("0192f0a4-7b1c-7cde-8f00-00000000b006")
+        val BOOKMARK_ID: UUID = UUID.fromString("0192f0a4-7b1c-7cde-8f00-00000000b007")
         const val PROBLEM = """{"type":"about:blank","title":"Fictitious problem","status":404}"""
         const val UPDATED = "\"updatedAt\":\"2026-10-01T09:00:00Z\""
         val SEARCH_JSON =
@@ -286,7 +296,9 @@ class SearchRouteInAppTest {
               $UPDATED}]},
              {"type":"NOTE","items":[{"id":"$NOTE_ID","type":"NOTE","title":"Planning notes","deepLink":"/notes/$NOTE_ID",$UPDATED}]},
              {"type":"EVENT","items":[{"id":"$EVENT_ID","type":"EVENT","title":"Planning meeting",
-              "deepLink":"/calendar/events/$EVENT_ID",$UPDATED}]}
+              "deepLink":"/calendar/events/$EVENT_ID",$UPDATED}]},
+             {"type":"BOOKMARK","items":[{"id":"$BOOKMARK_ID","type":"BOOKMARK","title":"Planning guide",
+              "deepLink":"/bookmarks/$BOOKMARK_ID",$UPDATED}]}
             ]}
             """.trimIndent()
         val CONTACT_JSON =
