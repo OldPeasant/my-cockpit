@@ -36,13 +36,15 @@ class SearchModelsTest {
             searchTarget(hit("PROJECT", "/projects/$id"), server),
         )
         assertEquals(
-            SearchTarget.Web("https://cockpit.example.org/calendar/events/$id"),
-            searchTarget(hit("EVENT", "/calendar/events/$id"), server),
-        )
-        assertEquals(
             SearchTarget.Web("https://cockpit.example.org/journal/2026-10-01"),
             searchTarget(hit("JOURNAL_ENTRY", "/journal/2026-10-01"), server),
         )
+    }
+
+    @Test
+    fun `an event opens in the app's event editor, never its web deep link`() {
+        assertEquals(SearchTarget.InApp("EVENT", id), searchTarget(hit("EVENT", "/calendar/events/$id"), server))
+        assertEquals(SearchTarget.InApp("EVENT", id), searchTarget(hit("EVENT"), null))
     }
 
     @Test
@@ -63,7 +65,6 @@ class SearchModelsTest {
     fun `without a deep link or a server the item's list screen opens`() {
         assertEquals(SearchTarget.Screen(CockpitDestination.Projects), searchTarget(hit("PROJECT", deepLink = null), server))
         assertEquals(SearchTarget.Screen(CockpitDestination.Projects), searchTarget(hit("PROJECT"), null))
-        assertEquals(SearchTarget.Screen(CockpitDestination.Calendar), searchTarget(hit("EVENT"), null))
         assertEquals(SearchTarget.Screen(CockpitDestination.Files), searchTarget(hit("FILE"), null))
         assertEquals(SearchTarget.Screen(CockpitDestination.Files), searchTarget(hit("FOLDER"), null))
         assertEquals(SearchTarget.Screen(CockpitDestination.Bookmarks), searchTarget(hit("BOOKMARK"), null))

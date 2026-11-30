@@ -843,10 +843,6 @@ internal fun newForm(
 }
 
 /**
- * The form of [occurrence]: the data of [event] (the event holding it), the repeat rule of [master] (its series, when
- * that is another event) and the times of the occurrence (a generated one has no times of its own).
- */
-/**
  * The occurrence an event opened by id stands for: an override its own occurrence of the series, a single event or a
  * series master itself (no occurrence, so a master's changes are for the whole series).
  */
@@ -868,6 +864,10 @@ internal fun EventDetails.asOccurrence(): Occurrence {
     )
 }
 
+/**
+ * The form of [occurrence]: the data of [event] (the event holding it), the repeat rule of [master] (its series, when
+ * that is another event) and the times of the occurrence (a generated one has no times of its own).
+ */
 internal fun editForm(
     occurrence: Occurrence,
     event: EventDetails,

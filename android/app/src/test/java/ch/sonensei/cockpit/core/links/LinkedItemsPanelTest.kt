@@ -285,25 +285,28 @@ class LinkedItemsPanelTest {
     // --- where a link leads ---
 
     @Test
-    fun `a task opens in the app, a note in the app, an event on the web`() {
+    fun `a task, a note and an event open in the app, a project on the web`() {
         assertEquals(SearchTarget.InApp("TASK", id(5)), linkedItemTarget(gone, null))
         assertEquals(SearchTarget.InApp("NOTE", id(3)), linkedItemTarget(packing, server))
         val event = packing.copy(type = "EVENT", itemId = id(7), deepLink = "/calendar/events/${id(7)}")
-        assertEquals(SearchTarget.Web("https://cockpit.example.org/calendar/events/${id(7)}"), linkedItemTarget(event, server))
+        assertEquals(SearchTarget.InApp("EVENT", id(7)), linkedItemTarget(event, server))
+        assertEquals(SearchTarget.InApp("EVENT", id(7)), linkedItemTarget(event, null))
+        val project = packing.copy(type = "PROJECT", itemId = id(7), deepLink = "/projects/${id(7)}")
+        assertEquals(SearchTarget.Web("https://cockpit.example.org/projects/${id(7)}"), linkedItemTarget(project, server))
     }
 
     @Test
     fun `an item without a web page or server URL falls back to its Android list screen`() {
-        val event = packing.copy(type = "EVENT", itemId = id(7), deepLink = "/calendar/events/${id(7)}")
-        assertTrue(linkedItemTarget(event, null) is SearchTarget.Screen)
-        assertTrue(linkedItemTarget(event.copy(deepLink = null), server) is SearchTarget.Screen)
+        val project = packing.copy(type = "PROJECT", itemId = id(7), deepLink = "/projects/${id(7)}")
+        assertTrue(linkedItemTarget(project, null) is SearchTarget.Screen)
+        assertTrue(linkedItemTarget(project.copy(deepLink = null), server) is SearchTarget.Screen)
     }
 
     // --- with a view model ---
 
     @Test
     fun `the section loads the item's links, opens in-app targets and sends web targets to the browser`() {
-        val event = LinkedItem(id(14), "EVENT", id(7), "Team lunch", null, "/calendar/events/${id(7)}", available = true, manual = true)
+        val event = LinkedItem(id(14), "PROJECT", id(7), "Team lunch", null, "/projects/${id(7)}", available = true, manual = true)
         val source = FixedLinks(listOf(packing, event))
         val vm = LinkedItemsViewModel(source, flowOf(server))
         val opened = mutableListOf<SearchTarget>()
@@ -317,13 +320,13 @@ class LinkedItemsPanelTest {
         composeRule.onNodeWithTag(LinkedItemsTags.link(event)).performClick()
         val started = shadowOf(composeRule.activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, started.action)
-        assertEquals("https://cockpit.example.org/calendar/events/${id(7)}", started.dataString)
+        assertEquals("https://cockpit.example.org/projects/${id(7)}", started.dataString)
         assertEquals("the browser, not the app's own navigation", 1, opened.size)
     }
 
     @Test
     fun `without a browser a web link says it cannot be opened`() {
-        val event = LinkedItem(id(14), "EVENT", id(7), "Team lunch", null, "/calendar/events/${id(7)}", available = true, manual = true)
+        val event = LinkedItem(id(14), "PROJECT", id(7), "Team lunch", null, "/projects/${id(7)}", available = true, manual = true)
         val vm = LinkedItemsViewModel(FixedLinks(listOf(event)), flowOf(server))
         val opened = mutableListOf<SearchTarget>()
         shadowOf(composeRule.activity.application).checkActivities(true)

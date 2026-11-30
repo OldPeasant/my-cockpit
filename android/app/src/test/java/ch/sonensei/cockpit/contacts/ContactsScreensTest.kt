@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ch.sonensei.cockpit.search.SearchTarget
 import ch.sonensei.cockpit.ui.theme.CockpitTheme
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -177,11 +176,10 @@ class ContactsScreensTest {
     }
 
     @Test
-    fun `related events open in the web app, tasks and mails in-app`() {
-        val server = "https://cockpit.example.org/".toHttpUrl()
-        assertEquals(SearchTarget.Web("https://cockpit.example.org/calendar/events/${id(12)}"), relatedTarget("EVENT", id(12), server))
-        assertEquals(SearchTarget.InApp("TASK", id(10)), relatedTarget("TASK", id(10), server))
-        assertEquals(SearchTarget.InApp("EMAIL", id(11)), relatedTarget("EMAIL", id(11), null))
+    fun `related events, tasks and mails open in-app`() {
+        assertEquals(SearchTarget.InApp("EVENT", id(12)), relatedTarget("EVENT", id(12)))
+        assertEquals(SearchTarget.InApp("TASK", id(10)), relatedTarget("TASK", id(10)))
+        assertEquals(SearchTarget.InApp("EMAIL", id(11)), relatedTarget("EMAIL", id(11)))
     }
 
     @Test
