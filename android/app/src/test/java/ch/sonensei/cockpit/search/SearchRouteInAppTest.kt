@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -19,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import ch.sonensei.cockpit.MainActivity
 import ch.sonensei.cockpit.auth.PersistentTokenStore
+import ch.sonensei.cockpit.calendar.edit.EventEditorTags
 import ch.sonensei.cockpit.contacts.ContactsTags
 import ch.sonensei.cockpit.core.network.AuthTokens
 import ch.sonensei.cockpit.core.network.ServerUrlRepository
@@ -78,6 +80,9 @@ class SearchRouteInAppTest {
     // Written by MockWebServer's thread while the test reads it: a synchronized list would throw
     // ConcurrentModificationException when filtered during a write, a copy-on-write list iterates a snapshot.
     private val requests: MutableList<String> = CopyOnWriteArrayList()
+
+    /** Whether the server has the searched event (and its calendar); without, it answers 404 as for a deleted one. */
+    @Volatile private var eventExists = true
     private var scenario: ActivityScenario<MainActivity>? = null
 
     @Before
@@ -92,6 +97,10 @@ class SearchRouteInAppTest {
                     return when {
                         request.method == "GET" && url.encodedPath == "/api/v1/search" -> json(200, SEARCH_JSON)
                         request.method == "GET" && url.encodedPath == "/api/v1/contacts/$CONTACT_ID" -> json(200, CONTACT_JSON)
+                        eventExists && request.method == "GET" && url.encodedPath == "/api/v1/calendar/events/$EVENT_ID" ->
+                            json(200, EVENT_JSON)
+                        eventExists && request.method == "GET" && url.encodedPath == "/api/v1/calendar/calendars" ->
+                            json(200, CALENDARS_JSON)
                         // Everything else (GTD sync, the opened mail, the contact's related items) is unknown here.
                         else -> json(404, PROBLEM)
                     }
@@ -178,6 +187,38 @@ class SearchRouteInAppTest {
         tap(EVENT_ID)
 
         assertNull("no browser for an event", shadowOf(activity()).nextStartedActivity)
+    }
+
+    @Test
+    fun `an event opens in the calendar's event editor and closing it returns to the results`() {
+        searchForPlan()
+
+        tap(EVENT_ID)
+        waitForTag(EventEditorTags.TITLE)
+        assertTrue(requests.contains("/api/v1/calendar/events/$EVENT_ID"))
+        composeRule.onNodeWithTag(EventEditorTags.TITLE).assertTextContains("Planning meeting")
+        composeRule.onNodeWithTag(SearchTags.RESULTS).assertDoesNotExist()
+        assertNull("no browser for an event", shadowOf(activity()).nextStartedActivity)
+
+        composeRule.onNodeWithTag(EventEditorTags.CLOSE).performClick()
+        waitForTag(SearchTags.RESULTS)
+        composeRule.onNodeWithTag(EventEditorTags.EDITOR).assertDoesNotExist()
+        composeRule.onNodeWithTag(SearchTags.hit(EVENT_ID)).assertExists()
+    }
+
+    @Test
+    fun `an event that can't be loaded shows the editor's message, not the browser, and closes back to the results`() {
+        eventExists = false
+        searchForPlan()
+
+        tap(EVENT_ID)
+        waitForTag(EventEditorTags.MESSAGE)
+        composeRule.onNodeWithTag(EventEditorTags.TITLE).assertDoesNotExist()
+        assertNull("no browser for an event", shadowOf(activity()).nextStartedActivity)
+
+        composeRule.onNodeWithTag(EventEditorTags.CLOSE).performClick()
+        waitForTag(SearchTags.RESULTS)
+        composeRule.onNodeWithTag(SearchTags.hit(EVENT_ID)).assertExists()
     }
 
     @Test
@@ -300,6 +341,20 @@ class SearchRouteInAppTest {
              {"type":"BOOKMARK","items":[{"id":"$BOOKMARK_ID","type":"BOOKMARK","title":"Planning guide",
               "deepLink":"/bookmarks/$BOOKMARK_ID",$UPDATED}]}
             ]}
+            """.trimIndent()
+        val CALENDAR_ID: UUID = UUID.fromString("0192f0a4-7b1c-7cde-8f00-00000000b090")
+        val EVENT_JSON =
+            """
+            {"id":"$EVENT_ID","calendarId":"$CALENDAR_ID","title":"Planning meeting","allDay":false,"attendees":[],"exdates":[],
+             "reminderMinutes":[],"status":"CONFIRMED","syncState":"LOCAL","transparency":"OPAQUE",
+             "start":"2026-10-21T08:00:00Z","end":"2026-10-21T09:00:00Z","timeZone":"Europe/Zurich",
+             "createdAt":"2026-10-01T09:00:00Z","updatedAt":"2026-10-01T09:00:00Z","version":2}
+            """.trimIndent()
+        val CALENDARS_JSON =
+            """
+            {"items":[{"id":"$CALENDAR_ID","name":"Work","isDefault":true,"readOnly":false,
+             "sourceId":"0192f0a4-7b1c-7cde-8f00-00000000b080","sourceType":"LOCAL","visible":true,
+             "createdAt":"2026-10-01T09:00:00Z","updatedAt":"2026-10-01T09:00:00Z","version":1}]}
             """.trimIndent()
         val CONTACT_JSON =
             """

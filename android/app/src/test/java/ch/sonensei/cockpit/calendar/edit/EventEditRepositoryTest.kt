@@ -330,4 +330,44 @@ class EventEditRepositoryTest {
             server.close()
             assertEquals(CalendarResult.Offline, repository.event(id(1)))
         }
+
+    @Test
+    fun `an override is loaded with its series and the original start of its occurrence`() =
+        runBlocking {
+            val overrideFields = "\"seriesId\":\"${id(2)}\",\"recurrenceId\":\"2026-10-23T07:00:00Z\",\"version\":6"
+            server.enqueue(json(eventJson(3).replace("\"version\":6", overrideFields)))
+            val result = repository.event(id(3)) as CalendarResult.Ok
+            assertEquals(id(2), result.value.seriesId)
+            assertEquals("2026-10-23T07:00:00Z", result.value.recurrenceId)
+
+            server.enqueue(json(eventJson(1)))
+            assertNull((repository.event(id(1)) as CalendarResult.Ok).value.recurrenceId)
+        }
+
+    @Test
+    fun `the calendars are listed for an event opened by id, and their failures reported`() =
+        runBlocking {
+            val stamp = "\"createdAt\":\"2026-10-01T09:00:00Z\",\"updatedAt\":\"2026-10-01T09:00:00Z\",\"version\":2"
+            server.enqueue(
+                json(
+                    """{"items":[{"id":"${id(90)}","name":"Work","isDefault":true,"readOnly":false,"sourceId":"${id(80)}",
+                    |"sourceType":"LOCAL","visible":true,$stamp},{"id":"${id(91)}","name":"Holidays","isDefault":false,
+                    |"readOnly":true,"sourceId":"${id(81)}","sourceType":"ICS_FEED","visible":false,$stamp}]}
+                    """.trimMargin().replace("\n", ""),
+                ),
+            )
+            val result = repository.calendars() as CalendarResult.Ok
+            assertEquals(listOf(id(90), id(91)), result.value.map { it.id })
+            assertEquals(listOf("Work", "Holidays"), result.value.map { it.name })
+            assertEquals(listOf(false, true), result.value.map { it.readOnly })
+            assertEquals(listOf(true, false), result.value.map { it.visible })
+            val request = server.takeRequest()
+            assertEquals("GET", request.method)
+            assertEquals("/api/v1/calendar/calendars", request.url.encodedPath)
+
+            server.enqueue(status(403))
+            assertEquals(CalendarResult.Failed(403), repository.calendars())
+            server.close()
+            assertEquals(CalendarResult.Offline, repository.calendars())
+        }
 }
