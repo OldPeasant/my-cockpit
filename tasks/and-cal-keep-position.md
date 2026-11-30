@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/calendar,android/app/src/test/java/ch/sonensei/cockpit/calendar]
 prio: 2
-lease_until: 2026-11-30T17:06:40Z
+lease_until: 2026-11-30T17:11:41Z
 ---
 ## Goal
 On Android, opening a calendar entry and closing it again (back, save, cancel, delete) brings the calendar back to
