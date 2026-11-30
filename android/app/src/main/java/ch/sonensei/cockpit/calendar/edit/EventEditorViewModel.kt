@@ -294,7 +294,7 @@ class EventEditorViewModel internal constructor(
     }
 
     /**
-     * Loads the edited event again, e.g. after a conflict;unsaved changes are dropped. The invitation calendars and
+     * Loads the edited event again, e.g. after a conflict; unsaved changes are dropped. The invitation calendars and
      * own addresses are fetched again too, so a retry after a failed first load shows the answer section.
      */
     fun reload() {
