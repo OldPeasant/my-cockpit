@@ -34,7 +34,8 @@ Events should open in the app, like tasks, notes, mails and contacts do.
 - [x] An event that cannot be loaded (deleted, no access, offline without cache) shows an in-app error message; the
   browser is not opened
   - verified (2026-11-30 18:22+0100 by dell26/agent-1): EventEditorViewModelOpenTest (404/403/offline event load and calendars() failure show editor message, reload retries) + SearchRouteInAppTest 404 case shows in-app error, no browser -> pass
-- [ ] No other item type changes where it opens; the remaining `SearchTarget.Web` cases are unchanged
+- [x] No other item type changes where it opens; the remaining `SearchTarget.Web` cases are unchanged
+  - verified (2026-11-30 18:22+0100 by dell26/agent-1): SearchModelsTest/SearchRouteInAppTest/LinkedItemsPanelTest: PROJECT, BOOKMARK etc. still SearchTarget.Web -> pass; diff only adds EVENT to inApp and contact related targets
 - [ ] Unit/Compose tests cover the target choice for EVENT in all three places and the open-by-id path (they fail on
   the current code); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 
