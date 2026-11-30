@@ -28,8 +28,9 @@ Events should open in the app, like tasks, notes, mails and contacts do.
   the linked-items panel, the contact) where that is possible with the app's navigation; otherwise the calendar shows
   the event's day. Record the choice with `tasks.py assume` if it is the latter
   - verified (2026-11-30 18:22+0100 by dell26/agent-1): SearchRouteInAppTest (closing the event editor returns to the search results) -> pass; linked panels/contacts use SearchItemScreen onClose={opened=null} which returns to the opening item; assumption recorded
-- [ ] A recurring event opens the series (or the tapped occurrence where one is known), consistent with how the
+- [x] A recurring event opens the series (or the tapped occurrence where one is known), consistent with how the
   calendar view opens it
+  - verified (2026-11-30 18:22+0100 by dell26/agent-1): EventEditorViewModelOpenTest (series master opens series without scope prompt, override opens its occurrence with scope prompt, asOccurrence tests) -> pass
 - [ ] An event that cannot be loaded (deleted, no access, offline without cache) shows an in-app error message; the
   browser is not opened
 - [ ] No other item type changes where it opens; the remaining `SearchTarget.Web` cases are unchanged
