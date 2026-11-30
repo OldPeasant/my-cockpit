@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "task": "and-cal-keep-position",
+  "reviewed_revision": "3bcd0b7e25b2e9f767e9f87cf1d87ab343117906",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-cal-keep-position/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-cal-keep-position/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-cal-keep-position/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "TW-1", "source": "test-writer", "severity": "Medium", "disposition": "fixed",
+     "note": "agenda Today did not scroll back within the first loaded days; todayRequests counter added"},
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "new-event test renamed to cancelled (no create stub for a save variant)"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "optional process-death restore test with a fresh view model; dragFrom guard makes a restored page harmless, not worth a test here"}
+  ],
+  "validation": [
+    {"command": "android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
