@@ -28,7 +28,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -739,11 +739,13 @@ private fun PeriodPager(
     callbacks: CalendarCallbacks,
 ) {
     val view = state.view
-    val base = remember { state.anchor }
+    // Saveable together with the pager's page, so a pager shown again (after an entry was closed) has the same pages:
+    // the grid of the shown page then gets back its saved scroll position. A restored page that differs from the shown
+    // one (e.g. a new view model after a restart) is not a swipe (no drag), so the pager just follows the view model.
+    val base = rememberSaveable { state.anchor }
     val firstDayOfWeek = state.firstDayOfWeek
     val shownPage = (PAGER_START + periodsBetween(view, base, state.anchor, firstDayOfWeek)).coerceIn(0L, Int.MAX_VALUE - 1L).toInt()
-    // Not saveable, like base: a restored page next to a new base would read as a swipe and move the view model.
-    val pagerState = remember { PagerState(currentPage = shownPage) { Int.MAX_VALUE } }
+    val pagerState = rememberPagerState(initialPage = shownPage) { Int.MAX_VALUE }
     val latestShownPage by rememberUpdatedState(shownPage)
     val move by rememberUpdatedState(callbacks.move)
     // The page under the finger when the user started dragging during the current scroll, null without a drag: only a
