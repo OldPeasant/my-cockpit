@@ -224,7 +224,7 @@ class CalendarWithEditorPositionTest {
     }
 
     @Test
-    fun `a new event from the add button, saved or cancelled, keeps the agenda where it was`() {
+    fun `a new event from the add button, cancelled, keeps the agenda where it was`() {
         show()
         val later = entries[20]
         composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(later)))
@@ -312,6 +312,23 @@ class CalendarWithEditorPositionTest {
         pressTodayWithSlowLoad()
         assertEquals(today, calendar.uiState.value.from)
         composeRule.onNodeWithTag(entryTag(entries[0])).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a Today press already handled does not move the agenda again after closing an entry`() {
+        show()
+        composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(entries[20])))
+        composeRule.waitForIdle()
+        pressTodayWithSlowLoad()
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertIsDisplayed()
+
+        val later = entries[20]
+        composeRule.onNodeWithTag(CalendarTags.AGENDA).performScrollToNode(hasTestTag(entryTag(later)))
+        composeRule.waitForIdle()
+        val before = top(entryTag(later))
+        openAndClose(entryTag(later), EventEditorTags.CLOSE)
+        assertEquals(before, top(entryTag(later)))
+        composeRule.onNodeWithTag(entryTag(entries[0])).assertDoesNotExist()
     }
 
     @Test

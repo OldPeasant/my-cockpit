@@ -64,6 +64,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -556,6 +557,16 @@ private fun Agenda(
         } else if (positionedFrom != from) {
             listState.scrollToItem(0)
             positionedFrom = from
+        }
+    }
+    // Today also goes back to the first day when the range stays the same (the agenda was scrolled only within its
+    // first days). Each press is handled once: the agenda shown again (back from the editor, rotation) or first shown
+    // after a press in another view does not move.
+    var handledToday by rememberSaveable { mutableIntStateOf(state.todayRequests) }
+    LaunchedEffect(state.todayRequests, hasItems) {
+        if (hasItems && handledToday != state.todayRequests) {
+            listState.scrollToItem(0)
+            handledToday = state.todayRequests
         }
     }
     val locale = currentLocale()

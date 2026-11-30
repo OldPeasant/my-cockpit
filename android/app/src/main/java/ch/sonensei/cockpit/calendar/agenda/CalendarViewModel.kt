@@ -65,6 +65,11 @@ data class CalendarUiState(
      * swipe shows them right away; empty for the agenda and until they arrive.
      */
     val neighbours: List<LoadedRange> = emptyList(),
+    /**
+     * Counts the presses of Today, so the agenda goes back to its first day also when the range stays the same (it was
+     * not scrolled beyond its first days) and nothing else about the state changes.
+     */
+    val todayRequests: Int = 0,
 ) {
     /** Something is shown for the range: loaded from the server, or from the cache. */
     val shown: Boolean get() = loaded || cachedAt != null
@@ -227,7 +232,10 @@ class CalendarViewModel internal constructor(
     }
 
     /** Back to today in the current view. */
-    fun goToToday() = show(state.value.view, state.value.today, force = true)
+    fun goToToday() {
+        state.update { it.copy(todayRequests = it.todayRequests + 1) }
+        show(state.value.view, state.value.today, force = true)
+    }
 
     /** Opens the day view on [date] (e.g. from a day header of the agenda or the week). */
     fun openDay(date: LocalDate) = show(CalendarView.DAY, date)
