@@ -1,10 +1,11 @@
 ---
 title: Android calendar: closing an entry keeps the scroll position (no jump to today)
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/calendar,android/app/src/test/java/ch/sonensei/cockpit/calendar]
 prio: 2
+lease_until: 2026-11-30T16:56:44Z
 ---
 ## Goal
 On Android, opening a calendar entry and closing it again (back, save, cancel, delete) brings the calendar back to
