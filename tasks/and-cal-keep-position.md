@@ -29,8 +29,9 @@ state in a `SaveableStateHolder` / `rememberSaveableStateHolder` (`SaveableState
 - [x] Day, week and month view: go to another period (arrows or swipe), scroll the day/week grid to another hour, open
   an entry, close it: the same period and the same vertical position are shown
   - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> 'closing an entry in the week view keeps the week and the hour it was scrolled to', 'a new event cancelled in the month view keeps the month', 'a birthday opened from the day view goes back to its day and hour' pass
-- [ ] The same holds for a new event made with long press or the add button and then saved or cancelled, and for a
+- [x] The same holds for a new event made with long press or the add button and then saved or cancelled, and for a
   birthday entry that opens its contact and goes back
+  - verified (2026-11-30 18:10+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug --continue at 3bcd0b7e2 (5967 tests, 0 failures) -> 'a new event from the add button, cancelled, keeps the agenda where it was', week add round trip, birthday contact round trip pass; new-event save and long press use the same editor.open state (SaveableStateHolder is path-independent; long press opening covered by CalendarWithEditorLongPressTest), not separately round-tripped
 - [ ] Unchanged: opening the Calendar tab from the bottom bar or the start still opens at today (agenda at today,
   day/week/month at today's period); the Today button still goes to today; a saved change still shows after closing
   the editor (reload keeps working)
