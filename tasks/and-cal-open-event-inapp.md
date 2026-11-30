@@ -31,8 +31,9 @@ Events should open in the app, like tasks, notes, mails and contacts do.
 - [x] A recurring event opens the series (or the tapped occurrence where one is known), consistent with how the
   calendar view opens it
   - verified (2026-11-30 18:22+0100 by dell26/agent-1): EventEditorViewModelOpenTest (series master opens series without scope prompt, override opens its occurrence with scope prompt, asOccurrence tests) -> pass
-- [ ] An event that cannot be loaded (deleted, no access, offline without cache) shows an in-app error message; the
+- [x] An event that cannot be loaded (deleted, no access, offline without cache) shows an in-app error message; the
   browser is not opened
+  - verified (2026-11-30 18:22+0100 by dell26/agent-1): EventEditorViewModelOpenTest (404/403/offline event load and calendars() failure show editor message, reload retries) + SearchRouteInAppTest 404 case shows in-app error, no browser -> pass
 - [ ] No other item type changes where it opens; the remaining `SearchTarget.Web` cases are unchanged
 - [ ] Unit/Compose tests cover the target choice for EVENT in all three places and the open-by-id path (they fail on
   the current code); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
