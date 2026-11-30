@@ -1,11 +1,11 @@
 ---
 title: Android calendar: closing an entry keeps the scroll position (no jump to today)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/calendar,android/app/src/test/java/ch/sonensei/cockpit/calendar]
 prio: 2
-lease_until: 2026-11-30T17:31:54Z
+lease_until: 
 releases: 1
 extended: 
 ---
@@ -44,3 +44,4 @@ state in a `SaveableStateHolder` / `rememberSaveableStateHolder` (`SaveableState
 Requested 2026-11-30 by the owner (calendar usability on the phone).
 - ASSUMPTION (2026-11-30 17:41+0100 by dell26/agent-1): The calendar views' saved state is kept in a SaveableStateHolder while the editor/contact replaces them (instead of keeping them composed underneath), so the existing resume-refresh still reloads after closing; PeriodPager's base and PagerState are now rememberSaveable so the grid page keys stay stable across the round trip.
 - release by dell26/agent-1: Fix done (SaveableStateHolder in CalendarWithEditor + saveable PeriodPager base/pagerState), 5 round-trip tests pass (4 fail on old code). review.md (0 P0-P2, 2 P3: CR-1 rename 'saved or cancelled' new-event test or add save case; CR-2 optional process-death restore test) and tests.md committed. LEFT: test-writer added a test for pre-existing bug TW-1 that FAILS: in the agenda within the first 30 days, Today doesn't scroll back to top (same range -> positionedFrom unchanged; CalendarViewModel.show ~392-417, CalendarScreen Agenda positionedFrom ~551). Fix it via fixer (e.g. a today-request counter in state that the Agenda LaunchedEffect keys on) -> fixes.md, re-run test-writer+code-reviewer on final code, verify criteria 1-5, quality.json, done.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 76s on 94ec4f2df; criteria verified 5/5
