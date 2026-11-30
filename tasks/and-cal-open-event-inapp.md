@@ -1,0 +1,36 @@
+---
+title: Android: events from search, linked items and contacts open in the app, not the browser
+status: todo
+owner:
+deps: [and-cal-keep-position]
+touches: [android/app/src/main/java/ch/sonensei/cockpit/calendar,android/app/src/main/java/ch/sonensei/cockpit/search,android/app/src/main/java/ch/sonensei/cockpit/core/links,android/app/src/main/java/ch/sonensei/cockpit/contacts,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/test/java/ch/sonensei/cockpit]
+prio: 2
+---
+## Goal
+On Android, tapping an event outside the calendar view opens the web app in the phone's browser (which asks for a
+login) instead of the app's own event editor. This happens in three places, all by design from before Android had an
+event editor:
+- global search results: `search/SearchModels.kt` `SearchItemTypes.inApp` lacks `EVENT`, so `searchTarget` returns
+  the web deep link
+- "Linked items" panels (task, note, mail, event): `core/links/LinkedItemsPanel.kt` `linkedItemTarget` -> `searchTarget`
+- a contact's "Events" list: `contacts/ContactsScreen.kt` `relatedTarget` ("events in the web app's calendar")
+
+Events should open in the app, like tasks, notes, mails and contacts do.
+
+## Acceptance criteria
+- [ ] Tapping an event in each of the three places opens the Calendar tab with that event's editor (the same editor a
+  tap in the calendar view opens, with its fields, links, invitation response and delete), never the browser
+- [ ] Closing the editor (back, save, cancel) returns to the screen the event was opened from (search, the item with
+  the linked-items panel, the contact) where that is possible with the app's navigation; otherwise the calendar shows
+  the event's day. Record the choice with `tasks.py assume` if it is the latter
+- [ ] A recurring event opens the series (or the tapped occurrence where one is known), consistent with how the
+  calendar view opens it
+- [ ] An event that cannot be loaded (deleted, no access, offline without cache) shows an in-app error message; the
+  browser is not opened
+- [ ] No other item type changes where it opens; the remaining `SearchTarget.Web` cases are unchanged
+- [ ] Unit/Compose tests cover the target choice for EVENT in all three places and the open-by-id path (they fail on
+  the current code); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+
+## Notes
+Requested 2026-11-30 by the owner: a tap on an event once opened the browser and required a login. Depends on
+and-cal-keep-position because both change how `calendar/edit/CalendarWithEditor.kt` shows the editor.
