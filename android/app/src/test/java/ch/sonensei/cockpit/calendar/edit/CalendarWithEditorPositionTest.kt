@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ch.sonensei.cockpit.calendar.agenda.CalendarInfo
@@ -226,9 +227,12 @@ class CalendarWithEditorPositionTest {
         val week = calendar.uiState.value.days
         val first = week.first()
         assertTrue(first > today)
-        grid(first).performTouchInput { swipeUp() }
+        // A short drag down to earlier hours, so the 10:00 entries stay in view.
+        val before = scrolled(first)
+        grid(first).performTouchInput { swipeDown(startY = centerY, endY = centerY + 100f) }
         composeRule.waitForIdle()
         val hour = scrolled(first)
+        assertNotEquals(before, hour)
         val entry = entries.first { dayOf(it) == week[2] }
 
         openAndClose(entryTag(entry), EventEditorTags.CLOSE)
@@ -264,16 +268,16 @@ class CalendarWithEditorPositionTest {
     }
 
     @Test
-    fun `closing an entry in the month view keeps the month`() {
+    fun `a new event cancelled in the month view keeps the month`() {
         val calendar = show()
         composeRule.onNodeWithTag(CalendarTags.view(CalendarView.MONTH)).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(CalendarTags.NEXT).performClick()
         composeRule.waitForIdle()
         val month = calendar.uiState.value.days
-        val entry = entries.first { dayOf(it) == LocalDate.parse("2026-11-10") }
+        assertTrue(month.first() > today)
 
-        openAndClose(entryTag(entry), EventEditorTags.CLOSE)
+        openAndClose(EventEditorTags.ADD, EventEditorTags.CLOSE)
         assertEquals(month, calendar.uiState.value.days)
         composeRule.onNodeWithTag(CalendarTags.page(month.first())).assertExists()
     }
