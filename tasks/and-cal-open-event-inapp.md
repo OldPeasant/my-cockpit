@@ -1,11 +1,11 @@
 ---
 title: Android: events from search, linked items and contacts open in the app, not the browser
-status: todo
-owner: 
+status: in_progress
+owner: dell26/agent-1
 deps: [and-cal-keep-position]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/calendar,android/app/src/main/java/ch/sonensei/cockpit/search,android/app/src/main/java/ch/sonensei/cockpit/core/links,android/app/src/main/java/ch/sonensei/cockpit/contacts,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/test/java/ch/sonensei/cockpit]
 prio: 2
-lease_until: 
+lease_until: 2026-11-30T17:37:18Z
 releases: 1
 extended: 
 ---
