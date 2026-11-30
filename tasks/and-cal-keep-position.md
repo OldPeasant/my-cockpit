@@ -35,3 +35,4 @@ state in a `SaveableStateHolder` / `rememberSaveableStateHolder` (`SaveableState
 
 ## Notes
 Requested 2026-11-30 by the owner (calendar usability on the phone).
+- ASSUMPTION (2026-11-30 17:41+0100 by dell26/agent-1): The calendar views' saved state is kept in a SaveableStateHolder while the editor/contact replaces them (instead of keeping them composed underneath), so the existing resume-refresh still reloads after closing; PeriodPager's base and PagerState are now rememberSaveable so the grid page keys stay stable across the round trip.
