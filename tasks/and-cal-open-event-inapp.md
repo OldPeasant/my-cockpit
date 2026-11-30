@@ -1,11 +1,11 @@
 ---
 title: Android: events from search, linked items and contacts open in the app, not the browser
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [and-cal-keep-position]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/calendar,android/app/src/main/java/ch/sonensei/cockpit/search,android/app/src/main/java/ch/sonensei/cockpit/core/links,android/app/src/main/java/ch/sonensei/cockpit/contacts,android/app/src/main/java/ch/sonensei/cockpit/ui,android/app/src/test/java/ch/sonensei/cockpit]
 prio: 2
-lease_until: 2026-11-30T17:57:04Z
+lease_until: 
 releases: 1
 extended: 
 ---
@@ -47,3 +47,4 @@ and-cal-keep-position because both change how `calendar/edit/CalendarWithEditor.
 - ASSUMPTION (2026-11-30 18:16+0100 by dell26/agent-1): An event opened by id has no tapped occurrence: a series master opens the series as a single event (no scope prompt; the server applies a change/delete without occurrence to ALL), an override opens its own occurrence (scope prompt, as in the calendar view), a single event as such.
 - release by dell26/agent-1: Implemented (commits on wip): EventEditRepository.calendars() + EventDetails.recurrenceId; EventEditorViewModel.open(eventId) (+asOccurrence, reload retries a failed open); new calendar/edit/EventEditorRoute.kt (keyed hiltViewModel, onClose when editor closes); SearchItemScreen EVENT -> EventEditorRoute; EVENT added to SearchItemTypes.inApp (search + LinkedItemsPanel follow); ContactsScreen relatedTarget(type,id) always InApp. compileDebugKotlin + ktlintFormat pass. Updated SearchModelsTest, ContactsScreensTest, LinkedItemsPanelTest, SearchRouteInAppTest (browser cases now use a BOOKMARK hit). Left: run android unit tests (not yet run), add VM tests for open() (single/master/override/load failure/reload) and a Compose test that EVENT opens the editor, then test-writer + code-reviewer, verify ACs, check.sh, done. Two assumptions recorded.
 - ASSUMPTION (2026-11-30 18:19+0100 by dell26/agent-1): Correction to the editor-on-top assumption: the app bar title reads Calendar only for events opened from search; an event opened from a links panel (contact, mail, note, another event) keeps that screen's title, as other in-app linked items do.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 76s on 1cab5babc; criteria verified 6/6
