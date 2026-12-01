@@ -84,6 +84,29 @@ class LauncherActivityIntentTest {
     }
 
     @Test
+    fun `a reminder notification intent makes a reminder request and no screen request`() {
+        val reminder =
+            Intent(ReminderOpenRequests.ACTION_OPEN_ITEM)
+                .setClass(context, MainActivity::class.java)
+                .putExtra(ReminderOpenRequests.EXTRA_ITEM_TYPE, "NOTE")
+                .putExtra(ReminderOpenRequests.EXTRA_ITEM_ID, "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")
+
+        controller = Robolectric.buildActivity(MainActivity::class.java, reminder).setup()
+
+        assertNull(ScreenOpenRequests.requests.value)
+        assertEquals("NOTE", ReminderOpenRequests.requests.value?.itemType)
+    }
+
+    @Test
+    fun `a plain launch while the login screen shows keeps the pending request`() {
+        controller = Robolectric.buildActivity(MainActivity::class.java, openScreen("today")).setup()
+
+        controller!!.newIntent(Intent(Intent.ACTION_MAIN).setClass(context, MainActivity::class.java))
+
+        assertEquals(LauncherScreen.TODAY, ScreenOpenRequests.requests.value)
+    }
+
+    @Test
     fun `an unknown or extended request opens the app normally and opens no item`() {
         controller = Robolectric.buildActivity(MainActivity::class.java, openScreen("settings")).setup()
         controller!!.newIntent(openScreen("inbox").putExtra(ReminderOpenRequests.EXTRA_ITEM_ID, "x"))
