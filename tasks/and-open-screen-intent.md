@@ -30,3 +30,4 @@ Add a small, documented, exported entry point for other apps.
 
 ## Notes
 Requested 2026-12-01 by the owner for a custom launcher. Independent of `dash-summary-api` (no server change).
+- ASSUMPTION (2026-12-01 16:35+0100 by dell26/agent-1): Extra data = invalid: an OPEN_SCREEN intent with any extra besides 'screen' or with a data URI is ignored (start screen), as the criterion lists extra data among the invalid cases; values are case-sensitive.
