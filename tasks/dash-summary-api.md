@@ -36,9 +36,10 @@ logic.
   - verified (2026-12-01 17:05+0100 by dell26/agent-1): cd server && ./gradlew updateOpenApi -> api/openapi.yaml has /api/v1/dashboard/summary (operationId getDashboardSummary, summary + description, required DTO fields); cd web && npm run api:gen -> web/src/app/api/generated/fn/dashboard + models committed
 - [ ] Integration tests (MockMvc/WebTestClient as in the other modules) cover: each section's contents and counts,
   time-zone boundary for "today" and "overdue", limit, `sections`, unauthenticated -> 401, the partial-failure case.
-- [ ] `docs/LAUNCHER.md` (new) describes for third-party clients how to get a device token (`/api/v1/auth/token`,
+- [x] `docs/LAUNCHER.md` (new) describes for third-party clients how to get a device token (`/api/v1/auth/token`,
   `/api/v1/auth/token/refresh`, revocation in Settings > Devices) and how to call the summary endpoint, with an example
   response.
+  - verified (2026-12-01 17:05+0100 by dell26/agent-1): docs/LAUNCHER.md (existing file from and-open-screen-intent, new section 'Server: dashboard summary for third-party clients'): /api/v1/auth/token + /refresh with curl, rotation/reuse rules, revocation in Settings > Security > Devices, summary call with limit/sections, example response; checked against api/openapi.yaml TokenRequest/TokenResponse/RefreshRequest by code-reviewer (CR-1 fixed)
 - [ ] `cd server && ./gradlew check` and `sh scripts/check.sh` pass.
 
 ## Notes
