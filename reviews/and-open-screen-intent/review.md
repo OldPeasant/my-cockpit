@@ -56,6 +56,39 @@ None.
 - Docs: docs/LAUNCHER.md matches the code (action, category, extra, values, package `ch.sonensei.cockpit` without debug suffix, flags, adb example, invalid cases).
 - The CockpitShell.kt edit is outside the task's `touches`; it is recorded as an assumption and kept small.
 
+## Delta re-review (revision b031e042f)
+
+Date: 2026-12-01
+
+Scope: dc51d857f..b031e042f (fix commit for CR-1 and CR-2), read against the full task scope ad3ef263779ae3857f58ce7f75f64ef1282cebe3..b031e042f.
+
+Git range:
+- Branch: main
+- HEAD: b031e042f
+- Base/start of delta: dc51d857f
+- Commits reviewed: 1 (b031e042f; changes CockpitShell.kt, ScreenOpenRequests.kt, LauncherShellTest.kt, adds fixes.md)
+- Uncommitted changes: none at delta review start
+
+Gradle was not run (parent instruction). Findings are from reading the code and the fixer's recorded validation.
+
+Delta summary: 0 P0, 0 P1, 0 P2, 0 P3 new findings.
+
+### CR-1: resolved
+
+- `openAboveStart` (CockpitShell.kt:324) no longer delegates to `navigateToTopLevel`; all four targets now use `navigate(route) { popUpTo(start) { saveState = true }; launchSingleTop = true }` without `restoreState`, so a stack saved for the Calendar tab (or Calendar's current stack with a screen on top) is no longer surfaced by `upcoming`. Normal tab switching (`navigateToTopLevel`, line 341) and `open` are unchanged.
+- Side effect checked: when Calendar was current with a screen on top, the popped stack is saved under the Calendar tab and a fresh Calendar entry is opened. The next time the user leaves that fresh Calendar via a tab, its state is saved again and replaces the stale saved stack, so the old screen does not resurface later through the Calendar tab.
+- Two regression tests in LauncherShellTest cover both cases named in the finding (stack saved while another tab is current; screen currently on top of Calendar). They assert the route, the Calendar screen tag, the selected Calendar tab, Back to start and nothing below start. fixes.md records that both fail against the old code and pass with the fix.
+
+### CR-2: resolved
+
+- ScreenOpenRequests.kt:48 now reads `extras.keySet()` inside `runCatching` and returns null on failure, so every bundle access in `parse` is guarded. No unit test for an unparcel failure; the fixer gives a concrete reason (Robolectric does not reproduce lazy unparcelling of an unknown class easily). Acceptable for a P3 hardening fix.
+
+### New issues in the delta
+
+None found. The test helper `tab(label)` uses visible English labels, consistent with other shell tests in this module; no production behavior beyond the two fixes changed.
+
 ## Review conclusion
 
-Material issues found; fix before completing the task.
+Original review (b7e99c1dc): material issues found (CR-1, CR-2).
+
+Final status at b031e042f: CR-1 and CR-2 resolved, no new findings. No material issues found.
