@@ -36,8 +36,9 @@ logic.
 - [x] `api/openapi.yaml` and the generated web client (`npm run api:gen`, see `api/README.md`) are regenerated; the
   endpoint has a summary and a description.
   - verified (2026-12-01 17:05+0100 by dell26/agent-1): cd server && ./gradlew updateOpenApi -> api/openapi.yaml has /api/v1/dashboard/summary (operationId getDashboardSummary, summary + description, required DTO fields); cd web && npm run api:gen -> web/src/app/api/generated/fn/dashboard + models committed
-- [ ] Integration tests (MockMvc/WebTestClient as in the other modules) cover: each section's contents and counts,
+- [x] Integration tests (MockMvc/WebTestClient as in the other modules) cover: each section's contents and counts,
   time-zone boundary for "today" and "overdue", limit, `sections`, unauthenticated -> 401, the partial-failure case.
+  - verified (2026-12-01 17:19+0100 by dell26/agent-1): server/src/test/kotlin/ch/sonensei/cockpit/dashboard/{DashboardSummaryWebTests (17), DashboardSummaryPartialFailureWebTests (3), DashboardSummaryAuthWebTests (2), DashboardSummaryServiceTests (2)}: section contents/counts, Zurich midnight boundary vs UTC for today/overdue/upcoming, limit default/0/50/51/-1, sections, 401 anonymous/invalid token, partial failure (mail/calendar/habits mocked) -> ./gradlew test --tests 'ch.sonensei.cockpit.dashboard.*' 24 passed; JaCoCo dashboard/api 148/148 lines, dashboard/domain 110/110 lines
 - [x] `docs/LAUNCHER.md` (new) describes for third-party clients how to get a device token (`/api/v1/auth/token`,
   `/api/v1/auth/token/refresh`, revocation in Settings > Devices) and how to call the summary endpoint, with an example
   response.
