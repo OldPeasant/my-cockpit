@@ -31,7 +31,8 @@ Add a small, documented, exported entry point for other apps.
 - [x] Unit/Robolectric tests cover: each of the four values -> correct destination, unknown/missing value -> start
   screen, request kept across login, no replay from history.
   - verified (2026-12-01 16:50+0100 by dell26/agent-1): Robolectric tests in android/app/src/test/.../launcher: 4 values -> destination, unknown/missing -> start, request kept across login, no replay from history/recreate; ./gradlew testDebugUnitTest -> all pass
-- [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass.
+- [x] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass.
+  - verified (2026-12-01 16:50+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> exit 0; sh scripts/check.sh -> all checks passed (at 61bd31dfa + reports)
 
 ## Notes
 Requested 2026-12-01 by the owner for a custom launcher. Independent of `dash-summary-api` (no server change).
