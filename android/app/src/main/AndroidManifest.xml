@@ -25,6 +25,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Public entry point for other apps (the owner's launcher): opens Today, Inbox, Upcoming (Calendar) or
+                 Waiting, extra "screen"; see docs/LAUNCHER.md and launcher/ScreenOpenRequests. -->
+            <intent-filter>
+                <action android:name="ch.sonensei.cockpit.action.OPEN_SCREEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- Static app shortcut (capture/entry): Capture. -->
             <meta-data
                 android:name="android.app.shortcuts"

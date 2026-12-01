@@ -58,6 +58,7 @@ import ch.sonensei.cockpit.gtd.task.TaskSnapshots
 import ch.sonensei.cockpit.gtd.today.TodayScreen
 import ch.sonensei.cockpit.habits.HabitsScreen
 import ch.sonensei.cockpit.journal.JournalScreen
+import ch.sonensei.cockpit.launcher.ScreenOpenRequests
 import ch.sonensei.cockpit.mail.list.MailScreen
 import ch.sonensei.cockpit.newitems.NewScreen
 import ch.sonensei.cockpit.notes.NotesScreen
@@ -112,6 +113,12 @@ internal fun CockpitShellFrame(
                 // A task opens in its detail screen on top of Next, as when tapped there.
                 request.taskId?.let { navController.navigate(TaskRoutes.detail(it)) }
             }
+        }
+    }
+    LaunchedEffect(navController) {
+        // Another app (the owner's launcher) asked for a screen: open it on top of the start screen, so Back returns there.
+        ScreenOpenRequests.requests.collect { screen ->
+            if (screen != null && ScreenOpenRequests.take(screen)) navController.openAboveStart(screen.destination)
         }
     }
 
@@ -310,6 +317,18 @@ private fun NavHostController.open(destination: CockpitDestination) {
         navigateToTopLevel(destination)
     } else {
         navigate(destination.route) { launchSingleTop = true }
+    }
+}
+
+/** Opens [destination] with only the start screen below it, whatever was open before: Back then returns to the start. */
+private fun NavHostController.openAboveStart(destination: CockpitDestination) {
+    if (destination.section == NavSection.BottomBar) {
+        navigateToTopLevel(destination)
+    } else {
+        navigate(destination.route) {
+            popUpTo(graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+        }
     }
 }
 
