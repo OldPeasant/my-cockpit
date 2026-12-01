@@ -75,7 +75,7 @@ None.
 Status: verified (whole-file, launcher test selection only)
 
 Metric: whole-file coverage of task-changed production files, from the launcher tests only (not the full suite), so the pre-existing parts of MainActivity.kt and CockpitShell.kt show lower numbers than a full-suite run would.
-Changed-line coverage: measured by intersecting JaCoCo XML `<line>` counters of the files below with the added/modified lines of `git diff -U0 ad3ef2637..HEAD`: 34/34 executable changed lines covered (ScreenOpenRequests.kt 18/18, MainActivity.kt lines 30, 44, 45, 48, 49 all covered, CockpitShell.kt lines 118, 120, 121, 122, 325, 326, 328, 329, 330, 331, 333 all covered). Changed-branch coverage is not claimed beyond the per-line notes in the gap table.
+Changed-line coverage: measured by intersecting JaCoCo XML line-element counters of the files below with the added/modified lines of `git diff -U0 ad3ef2637..HEAD`: 34/34 executable changed lines covered (ScreenOpenRequests.kt 18/18, MainActivity.kt lines 30, 44, 45, 48, 49 all covered, CockpitShell.kt lines 118, 120, 121, 122, 325, 326, 328, 329, 330, 331, 333 all covered). Changed-branch coverage is not claimed beyond the per-line notes in the gap table.
 
 Evidence:
 - Task id, immutable base, measured HEAD, and task-owned commits/file-scope source: and-open-screen-intent; base ad3ef263779ae3857f58ce7f75f64ef1282cebe3 (from the parent); HEAD b7e99c1dc87e74b6483968b440377dac2f0c9d96; scope from the parent's file list, confirmed by `git diff --stat ad3ef2637..HEAD`.
@@ -112,3 +112,66 @@ Values below use covered/total (percentage).
 ## Summary
 
 Tests added and all validation passed (focused launcher suite and ktlintCheck); the full Android unit suite, lintDebug and scripts/check.sh were not run by this helper and remain for the parent worker. No production defects found.
+
+## Delta pass at revision b031e042f (fix of CR-1 and CR-2)
+
+Date: 2026-12-01
+
+Scope: delta dc51d857f..b031e042f6c9bde49a02c94ab7785fcaf09e2fda (see `reviews/and-open-screen-intent/fixes.md`). Production changes: `ScreenOpenRequests.kt` (`extras.keySet()` moved inside `runCatching`, CR-2) and `CockpitShell.kt` `openAboveStart` (always `navigate(route)` with `popUpTo(start) { saveState = true }` and `launchSingleTop`, no longer `navigateToTopLevel` for bottom-bar targets, CR-1). Test change by the fixer: 2 tests added to `LauncherShellTest` (`upcoming does not restore a screen saved on top of the Calendar tab`, `upcoming while a screen is open on top of Calendar shows Calendar itself`). MainActivity.kt is unchanged in the delta. Measured at HEAD 981b7b3d89976a76cb7f5ab858cc47ece49b98b8, whose only difference from b031e042f is `reviews/and-open-screen-intent/review.md`, so the code under test is b031e042f. Working tree clean (no uncommitted inputs).
+
+Tests added or updated in this pass: 0. The fixer's two regression tests cover CR-1 (both the saved-stack restore case and the "screen open on top of Calendar" case, asserting route, displayed Calendar screen, selected Calendar tab, and Back to the start screen with nothing below). No real gap remains that a unit test can close (see the gap table below), so no test was added and the review stays current.
+
+Requirement coverage for the delta:
+
+| Requirement | Tests | Command | Result |
+|---|---|---|---|
+| CR-1: a launcher request opens the screen itself above the start screen, never a restored tab stack; Back returns to start | `LauncherShellTest.upcoming does not restore a screen saved on top of the Calendar tab`; `LauncherShellTest.upcoming while a screen is open on top of Calendar shows Calendar itself`; `LauncherShellTest.each value opens its screen, and back returns to the start screen`; `LauncherShellTest.a request while another screen is open replaces it above the start screen` | `cd android && ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' --tests 'ch.sonensei.cockpit.ui.*' createDebugUnitTestCoverageReport` | Pass |
+| CR-2: an unreadable bundle (keySet throws) is treated as invalid, not a crash | none (see gap table) | same | Not testable in Robolectric: needs a foreign unparcelable class; the guarded line itself executes on every valid and invalid request |
+| No regression in the shell's own navigation (bottom bar, tab restore for normal tab clicks) | all `ch.sonensei.cockpit.ui.*` suites (CockpitShellNavigationTest 13, CockpitShellTest 8, CockpitShellSelectionTest 21, CockpitShellSelectionRestoreTest 3, MainActivityLaunchTest 2, and the rest below) | same | Pass |
+| Earlier launcher criteria still hold | `ScreenOpenRequestsTest` 6, `LauncherActivityIntentTest` 8, `LauncherPendingShellTest` 1, `LauncherShellTest` 5 | same | Pass |
+
+Focused test execution (delta):
+
+Command: `cd android && ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' --tests 'ch.sonensei.cockpit.ui.*' createDebugUnitTestCoverageReport`
+
+Result: Pass - BUILD SUCCESSFUL in 33s, 123 tests, 0 failures, 0 errors, 0 skipped (JUnit XML: LauncherActivityIntentTest 8, LauncherPendingShellTest 1, LauncherShellTest 5, ScreenOpenRequestsTest 6, CockpitShellNavigationTest 13, CockpitShellSearchTest 7, CockpitShellSelectionRestoreTest 3, CockpitShellSelectionTest 21, CockpitShellTest 8, FabClearanceTest 8, LauncherIconTest 4, MailBackToOriginInAppTest 6, MailOriginShellTest 1, MainActivityLaunchTest 2, PlaceholderScreenTest 2, CockpitDestinationTest 12, CockpitSettingsThemeTest 7, CockpitThemeTest 9; all XML timestamps 2026-12-01T15:42:08Z to 15:42:31Z, this run).
+
+Full test execution and .taskcheck: Not run by this helper (time budget; the parent runs the full Android unit suite, lintDebug and `sh scripts/check.sh`).
+
+Bugs found in the delta: none.
+
+### Coverage at b031e042f
+
+Status: verified (whole-file, selection `ch.sonensei.cockpit.launcher.*` plus `ch.sonensei.cockpit.ui.*`; wider than the first pass, which used launcher tests only, so the whole-file numbers for MainActivity.kt and CockpitShell.kt are not comparable with the first table).
+
+Metric: whole-file coverage of task-changed production files. Changed-line coverage: JaCoCo XML line-element counters (`ci` > 0) intersected with added/modified lines of `git diff -U0`, for both the delta and the whole task.
+
+Evidence:
+- Task id, immutable base, measured HEAD: and-open-screen-intent; base ad3ef263779ae3857f58ce7f75f64ef1282cebe3; delta start dc51d857f; code revision b031e042f6c9bde49a02c94ab7785fcaf09e2fda; HEAD 981b7b3d8 (review report only on top).
+- Source/test snapshot: clean working tree at HEAD 981b7b3d8 before and after the run (`git status --porcelain` empty).
+- Included files: `android/app/src/main/java/ch/sonensei/cockpit/launcher/ScreenOpenRequests.kt`, `android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt`, `android/app/src/main/java/ch/sonensei/cockpit/ui/CockpitShell.kt`. Excluded as before: `AndroidManifest.xml` (not instrumentable), `docs/LAUNCHER.md`, `tasks/`, `reviews/`.
+- Provider, command, working directory: JaCoCo via AGP `enableUnitTestCoverage`; command above; working directory `android/`.
+- Run time and exit status: tests 2026-12-01T15:42:08Z to 15:42:31Z, report written 2026-12-01T16:42:39+01:00; exit 0 (BUILD SUCCESSFUL).
+- Report: `android/app/build/reports/coverage/test/debug/report.xml`, sha256 d6d3f8967bdab078bd0d84ea61d23fc2bd99f0ef3c6fcec14342f5ebb63b9a2f (regenerated by this run; mtime inside the run window).
+- Final run after latest test additions and production fixes: yes (no change after b031e042f besides review.md).
+
+| Changed file | Statements (JaCoCo instructions) | Branches | Functions (methods) | Lines |
+|---|---:|---:|---:|---:|
+| `android/app/src/main/java/ch/sonensei/cockpit/launcher/ScreenOpenRequests.kt` | 199/229 (86.9%) | 16/20 (80.0%) | 10/10 (100%) | 19/19 (100%) |
+| `android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt` | 128/136 (94.1%) | 10/10 (100%) | 11/13 (84.6%) | 18/18 (100%) |
+| `android/app/src/main/java/ch/sonensei/cockpit/ui/CockpitShell.kt` | 2165/2381 (90.9%) | 119/154 (77.3%) | 51/61 (83.6%) | 186/196 (94.9%) |
+| Aggregate (summed counters, 3 files; Manifest and docs excluded as above) | 2492/2746 (90.8%) | 145/184 (78.8%) | 72/84 (85.7%) | 223/233 (95.7%) |
+
+Changed-line coverage:
+- Delta dc51d857f..b031e042f: 5/5 executable changed lines covered (ScreenOpenRequests.kt 2/2, lines 48-49; CockpitShell.kt 3/3 in `openAboveStart`; MainActivity.kt has no delta lines).
+- Whole task ad3ef2637..b031e042f: 32/32 executable changed lines covered (ScreenOpenRequests.kt 19/19, MainActivity.kt 4/4, CockpitShell.kt 9/9). The first pass counted 34 lines; the CR-1 fix removed the `navigateToTopLevel` branch, so fewer executable lines changed.
+- Changed lines with missed branches: ScreenOpenRequests.kt:46 (1 of 4), :48 (2 of 4), :50 (1 of 2); CockpitShell.kt:121 (1 of 4). Explained below.
+
+| File and uncovered lines/branch locations | Required behavior or risk | Action/test added or reason left uncovered |
+|---|---|---|
+| `ScreenOpenRequests.kt:48` (CR-2: `runCatching { extras.keySet() }` failure path, `?: return null`) | A foreign app sends an extra with an unknown Parcelable; keySet unparcels and throws on API 29-32 | Left uncovered: building such a bundle needs a class unknown to the app process, which Robolectric's in-process Bundle cannot reproduce; the line runs on every request, and the null-return contract is the same one covered for missing extras. Same class of gap as lines 46 and 50 in the first pass |
+| `ScreenOpenRequests.kt:46,50` (runCatching failure paths around `intent.extras` and `getString`) | Malformed parcel from a foreign app | Unchanged from the first pass, same reason |
+| `CockpitShell.kt:121` (1 of 4 branches: `take` returning false) | Another collector took the request first | Unchanged from the first pass: needs two shells collecting at once; single-consumer `take` is covered in `ScreenOpenRequestsTest` |
+| `CockpitShell.kt` other uncovered lines and `MainActivity.kt` 2 methods | Pre-existing shell and Hilt code outside this task | Outside the task's changed behavior |
+
+Delta summary: Tests and task-scoped coverage are sufficient; no production defects found. CR-1 is covered by the fixer's two regression tests, all launcher and shell suites pass at b031e042f, and every executable changed line is covered; the only uncovered changed branches are defensive parcel-failure paths that cannot be reproduced in unit tests.
