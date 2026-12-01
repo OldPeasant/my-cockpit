@@ -31,8 +31,9 @@ logic.
   modules); a failure in one source (e.g. mail not configured) leaves that part empty or marked unavailable instead of
   failing the whole response (choose one and document it in the OpenAPI description).
   - verified (2026-12-01 17:05+0100 by dell26/agent-1): grep '^import ch.sonensei.cockpit' server/src/main/kotlin/ch/sonensei/cockpit/dashboard -> only services (TaskService, CalendarEventService, HabitService, MailAccountService, MailFolderService, MailFolderUnreadCounts, SettingsService) plus domain types/enums, no repositories; failed part -> available=false (documented in getDashboardSummary description in api/openapi.yaml); DashboardSummaryPartialFailureWebTests (3 tests, mail/calendar/habits mocked to throw) -> pass
-- [ ] `api/openapi.yaml` and the generated web client (`npm run api:gen`, see `api/README.md`) are regenerated; the
+- [x] `api/openapi.yaml` and the generated web client (`npm run api:gen`, see `api/README.md`) are regenerated; the
   endpoint has a summary and a description.
+  - verified (2026-12-01 17:05+0100 by dell26/agent-1): cd server && ./gradlew updateOpenApi -> api/openapi.yaml has /api/v1/dashboard/summary (operationId getDashboardSummary, summary + description, required DTO fields); cd web && npm run api:gen -> web/src/app/api/generated/fn/dashboard + models committed
 - [ ] Integration tests (MockMvc/WebTestClient as in the other modules) cover: each section's contents and counts,
   time-zone boundary for "today" and "overdue", limit, `sections`, unauthenticated -> 401, the partial-failure case.
 - [ ] `docs/LAUNCHER.md` (new) describes for third-party clients how to get a device token (`/api/v1/auth/token`,
