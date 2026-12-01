@@ -1,11 +1,11 @@
 ---
 title: Android: exported intent to open Today/Inbox/Upcoming/Waiting from other apps
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/AndroidManifest.xml,android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-01T16:07:01Z
+lease_until: 
 ---
 ## Goal
 The owner's custom launcher (a separate app, see `dash-summary-api`) shows the dashboard's Today, Inbox, Upcoming
@@ -39,3 +39,4 @@ Requested 2026-12-01 by the owner for a custom launcher. Independent of `dash-su
 - ASSUMPTION (2026-12-01 16:35+0100 by dell26/agent-1): Extra data = invalid: an OPEN_SCREEN intent with any extra besides 'screen' or with a data URI is ignored (start screen), as the criterion lists extra data among the invalid cases; values are case-sensitive.
 - ASSUMPTION (2026-12-01 16:35+0100 by dell26/agent-1): Small edit outside touches in ui/CockpitShell.kt (a second LaunchedEffect + openAboveStart helper), as the shell owns the NavController; screens open with popUpTo(start) so Back returns to the Dashboard, unlike reminder requests which stack on the current screen.
 - ASSUMPTION (2026-12-01 16:35+0100 by dell26/agent-1): Only the action+extra form is implemented, no cockpit://open/<screen> deep link (the criterion allows either); the launcher should use NEW_TASK|CLEAR_TOP|SINGLE_TOP as the reminder notifications do (documented in docs/LAUNCHER.md).
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 77s on ddfdf3e47; criteria verified 6/6
