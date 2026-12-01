@@ -1,0 +1,31 @@
+---
+title: Android: exported intent to open Today/Inbox/Upcoming/Waiting from other apps
+status: todo
+owner:
+deps: []
+touches: [android/app/src/main/AndroidManifest.xml,android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
+prio: 2
+---
+## Goal
+The owner's custom launcher (a separate app, see `dash-summary-api`) shows the dashboard's Today, Inbox, Upcoming
+events and Waiting For overdue sections. Tapping a section must open the cockpit Android app on the matching screen.
+Today only the reminder notifications can open a given screen (`reminders/ReminderOpenRequests`, a non-public intent).
+Add a small, documented, exported entry point for other apps.
+
+## Acceptance criteria
+- [ ] An exported intent opens the app on a named screen, e.g. action `ch.sonensei.cockpit.action.OPEN_SCREEN` with
+  extra `screen` = `today` | `inbox` | `upcoming` | `waitingOverdue` (an equivalent `cockpit://open/<screen>` deep link
+  is fine too). The targets are the screens the Android dashboard cards open: Today, Inbox, Calendar, Waiting.
+- [ ] Only these four values are accepted; anything else (missing, unknown, extra data) opens the app normally on its
+  start screen and is never used to navigate elsewhere or open an item. The intent carries no data back.
+- [ ] Like reminder requests, the request survives the login screen (opens the screen after login) and is not replayed
+  when the activity is recreated or relaunched from Recents. If the app is already running it goes to that screen
+  (onNewIntent) with normal back navigation (back returns to the start screen).
+- [ ] The contract (action/URI, values, example `Intent` code for the launcher) is documented in `docs/LAUNCHER.md`
+  (create it or add a section if `dash-summary-api` created it already; on a conflict keep both sides).
+- [ ] Unit/Robolectric tests cover: each of the four values -> correct destination, unknown/missing value -> start
+  screen, request kept across login, no replay from history.
+- [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass.
+
+## Notes
+Requested 2026-12-01 by the owner for a custom launcher. Independent of `dash-summary-api` (no server change).
