@@ -22,8 +22,9 @@ Add a small, documented, exported entry point for other apps.
 - [ ] Like reminder requests, the request survives the login screen (opens the screen after login) and is not replayed
   when the activity is recreated or relaunched from Recents. If the app is already running it goes to that screen
   (onNewIntent) with normal back navigation (back returns to the start screen).
-- [ ] The contract (action/URI, values, example `Intent` code for the launcher) is documented in `docs/LAUNCHER.md`
+- [x] The contract (action/URI, values, example `Intent` code for the launcher) is documented in `docs/LAUNCHER.md`
   (create it or add a section if `dash-summary-api` created it already; on a conflict keep both sides).
+  - verified (2026-12-01 16:35+0100 by dell26/agent-1): docs/LAUNCHER.md created (no existing one on origin/main): action, extra values, rules, example Intent code with flags, adb command -> present
 - [ ] Unit/Robolectric tests cover: each of the four values -> correct destination, unknown/missing value -> start
   screen, request kept across login, no replay from history.
 - [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass.
