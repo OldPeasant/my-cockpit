@@ -18,8 +18,9 @@ Add a small, documented, exported entry point for other apps.
   extra `screen` = `today` | `inbox` | `upcoming` | `waitingOverdue` (an equivalent `cockpit://open/<screen>` deep link
   is fine too). The targets are the screens the Android dashboard cards open: Today, Inbox, Calendar, Waiting.
   - verified (2026-12-01 16:50+0100 by dell26/agent-1): LauncherActivityIntentTest (intent filter resolves ch.sonensei.cockpit.action.OPEN_SCREEN to MainActivity; extra screen) + LauncherShellTest/ScreenOpenRequestsTest (today->Today, inbox->Inbox, upcoming->Calendar, waitingOverdue->Waiting) via ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' -> 20 passed
-- [ ] Only these four values are accepted; anything else (missing, unknown, extra data) opens the app normally on its
+- [x] Only these four values are accepted; anything else (missing, unknown, extra data) opens the app normally on its
   start screen and is never used to navigate elsewhere or open an item. The intent carries no data back.
+  - verified (2026-12-01 16:50+0100 by dell26/agent-1): ScreenOpenRequestsTest (missing/unknown/case/non-string/extra extra/data URI/other action -> no request), LauncherActivityIntentTest (unknown or extended request -> no screen and no item request), LauncherShellTest invalid request stays on start screen; startActivity only, no result -> passed
 - [ ] Like reminder requests, the request survives the login screen (opens the screen after login) and is not replayed
   when the activity is recreated or relaunched from Recents. If the app is already running it goes to that screen
   (onNewIntent) with normal back navigation (back returns to the start screen).
