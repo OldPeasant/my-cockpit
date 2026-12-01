@@ -27,9 +27,10 @@ logic.
   them (no note contents, no mail bodies).
 - [ ] Optional `sections` query parameter (e.g. `sections=today,inbox`) limits the response; unknown names give 400
   Problem Details.
-- [ ] The new `dashboard` module reads data only through the other modules' services (no repository access across
+- [x] The new `dashboard` module reads data only through the other modules' services (no repository access across
   modules); a failure in one source (e.g. mail not configured) leaves that part empty or marked unavailable instead of
   failing the whole response (choose one and document it in the OpenAPI description).
+  - verified (2026-12-01 17:05+0100 by dell26/agent-1): grep '^import ch.sonensei.cockpit' server/src/main/kotlin/ch/sonensei/cockpit/dashboard -> only services (TaskService, CalendarEventService, HabitService, MailAccountService, MailFolderService, MailFolderUnreadCounts, SettingsService) plus domain types/enums, no repositories; failed part -> available=false (documented in getDashboardSummary description in api/openapi.yaml); DashboardSummaryPartialFailureWebTests (3 tests, mail/calendar/habits mocked to throw) -> pass
 - [ ] `api/openapi.yaml` and the generated web client (`npm run api:gen`, see `api/README.md`) are regenerated; the
   endpoint has a summary and a description.
 - [ ] Integration tests (MockMvc/WebTestClient as in the other modules) cover: each section's contents and counts,
