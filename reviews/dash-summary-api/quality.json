@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "task": "dash-summary-api",
+  "reviewed_revision": "627cf69e98b9e72266ba0ac06afbfccfd1b2f321",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/dash-summary-api/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/dash-summary-api/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/dash-summary-api/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "LAUNCHER.md: revocation stops both tokens at once, reused refresh token revokes the device, devices under Settings > Security"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "overdue flag now taken from the OVERDUE query, pinned by DashboardSummaryServiceTests"}
+  ],
+  "validation": [
+    {"command": "cd server && ./gradlew test --tests 'ch.sonensei.cockpit.dashboard.*' jacocoTestReport", "result": "pass"},
+    {"command": "cd server && ./gradlew check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
