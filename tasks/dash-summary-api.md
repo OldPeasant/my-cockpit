@@ -1,0 +1,43 @@
+---
+title: Dashboard summary endpoint for external clients (launcher)
+status: todo
+owner:
+deps: []
+touches: [server/src/main/kotlin/ch/sonensei/cockpit/dashboard,server/src/test/kotlin/ch/sonensei/cockpit/dashboard,api/openapi.yaml,web/src/app/api/generated,docs/LAUNCHER.md]
+prio: 2
+---
+## Goal
+The owner's custom Android launcher (a separate project) shows four dashboard sections: Today, Inbox, Upcoming events
+and Waiting For overdue (SPEC.md §8.7). Today the web (`web/src/app/features/dashboard/dashboard-data.ts`) and Android
+(`android/.../dashboard/DashboardRepository.kt`) build them on the client from 5-7 REST calls. Add one read-only server
+endpoint that returns the four sections in a single call, so the launcher (and later the clients) doesn't repeat that
+logic.
+
+## Acceptance criteria
+- [ ] `GET /api/v1/dashboard/summary` (bearer token or session, like every other endpoint) returns the four sections.
+  Each section has a total count and its first items (limit as a query parameter, default 5, capped). Contents follow
+  the same rules as the web dashboard (`dashboard-data.ts`):
+  - `today`: overdue tasks first, then tasks due today; today's events (occurrences, all-day included); habits due
+    today with done/total
+  - `inbox`: number of GTD Inbox tasks and number of unread mails in the inbox folders
+  - `upcoming`: next event occurrences from now on (same window as the web widget)
+  - `waitingOverdue`: Waiting For tasks whose due date is past
+  "Today" and "now" use the owner's time zone setting. Items carry id, title and the dates the launcher needs to show
+  them (no note contents, no mail bodies).
+- [ ] Optional `sections` query parameter (e.g. `sections=today,inbox`) limits the response; unknown names give 400
+  Problem Details.
+- [ ] The new `dashboard` module reads data only through the other modules' services (no repository access across
+  modules); a failure in one source (e.g. mail not configured) leaves that part empty or marked unavailable instead of
+  failing the whole response (choose one and document it in the OpenAPI description).
+- [ ] `api/openapi.yaml` and the generated web client (`npm run api:gen`, see `api/README.md`) are regenerated; the
+  endpoint has a summary and a description.
+- [ ] Integration tests (MockMvc/WebTestClient as in the other modules) cover: each section's contents and counts,
+  time-zone boundary for "today" and "overdue", limit, `sections`, unauthenticated -> 401, the partial-failure case.
+- [ ] `docs/LAUNCHER.md` (new) describes for third-party clients how to get a device token (`/api/v1/auth/token`,
+  `/api/v1/auth/token/refresh`, revocation in Settings > Devices) and how to call the summary endpoint, with an example
+  response.
+- [ ] `cd server && ./gradlew check` and `sh scripts/check.sh` pass.
+
+## Notes
+Requested 2026-12-01 by the owner for a custom launcher. Read-only, no new entity, so no link/search or backup changes.
+Switching the web/Android dashboards to this endpoint is not part of this task.
