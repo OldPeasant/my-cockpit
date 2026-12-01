@@ -42,3 +42,4 @@ logic.
 ## Notes
 Requested 2026-12-01 by the owner for a custom launcher. Read-only, no new entity, so no link/search or backup changes.
 Switching the web/Android dashboards to this endpoint is not part of this task.
+- ASSUMPTION (2026-12-01 16:56+0100 by dell26/agent-1): Partial failure: a failed source marks its part available=false (count/total 0, no items), HTTP 200; sections not requested are null; limit 0-50 (default 5, out of range 400); unread mail = cached unseen messages in INBOX-role folders of all accounts (exact, via MailFolderUnreadCounts) instead of the web's page-capped count
