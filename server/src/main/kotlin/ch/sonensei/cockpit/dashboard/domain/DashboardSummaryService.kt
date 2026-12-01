@@ -61,7 +61,7 @@ data class HabitsPart(
 	val available: Boolean = true,
 )
 
-/** A task of the Today section; [overdue] when its due date is before today. */
+/** A task of the Today section; [overdue] when the overdue filter (due date before today) returned it. */
 data class TodayTask(
 	val task: Task,
 	val overdue: Boolean,
@@ -142,9 +142,10 @@ class DashboardSummaryService(
 	): TodaySummary {
 		val taskPart =
 			part("today's tasks") {
-				val overdue = allTasks(TaskFilter(due = DueFilter.OVERDUE))
-				val due = allTasks(TaskFilter(due = DueFilter.TODAY))
-				(overdue + due).distinctBy { it.id }.map { TodayTask(it, checkNotNull(it.dueDate).isBefore(today)) }
+				// The flag comes from the query that returned the task, so it can't contradict the filter at midnight.
+				val overdue = allTasks(TaskFilter(due = DueFilter.OVERDUE)).map { TodayTask(it, true) }
+				val due = allTasks(TaskFilter(due = DueFilter.TODAY)).map { TodayTask(it, false) }
+				(overdue + due).distinctBy { it.task.id }
 			}.limited(limit)
 		val eventPart =
 			part("today's events") {

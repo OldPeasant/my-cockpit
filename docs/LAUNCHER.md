@@ -89,12 +89,15 @@ curl -s https://cockpit.example.org/api/v1/auth/token/refresh \
   -d '{"refreshToken":"…"}'
 ```
 
-The old refresh token is invalid afterwards: always keep the newest pair. A 401 from the refresh
-means the device was revoked or the token expired; log in again with step 1.
+The old refresh token is invalid afterwards: always keep the newest pair. Sending a refresh token
+again after it was rotated **revokes the whole device** (both tokens stop working). So refresh once
+per expiry, one refresh at a time (serialize refreshes if a launcher and its widget share one
+device), and store the new pair before using it. A 401 from the refresh means the device was
+revoked or the token expired; log in again with step 1.
 
-**Revoking:** the device appears under its `deviceName` in **Settings > Devices** of the web app.
-Revoking it there makes its refresh token invalid at once (its current access token runs out within
-15 minutes).
+**Revoking:** the device appears under its `deviceName` in **Settings > Security** (heading
+"Devices") of the web app. Revoking it there makes both its access token and its refresh token
+invalid at once.
 
 ### Call the summary
 
