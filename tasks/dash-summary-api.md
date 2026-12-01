@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/dashboard,server/src/test/kotlin/ch/sonensei/cockpit/dashboard,api/openapi.yaml,web/src/app/api/generated,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-01T16:22:09Z
+lease_until: 2026-12-01T16:27:13Z
 ---
 ## Goal
 The owner's custom Android launcher (a separate project) shows four dashboard sections: Today, Inbox, Upcoming events
