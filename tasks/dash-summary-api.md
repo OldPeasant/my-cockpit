@@ -1,11 +1,11 @@
 ---
 title: Dashboard summary endpoint for external clients (launcher)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/dashboard,server/src/test/kotlin/ch/sonensei/cockpit/dashboard,api/openapi.yaml,web/src/app/api/generated,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-01T16:37:20Z
+lease_until: 
 ---
 ## Goal
 The owner's custom Android launcher (a separate project) shows four dashboard sections: Today, Inbox, Upcoming events
@@ -50,3 +50,4 @@ logic.
 Requested 2026-12-01 by the owner for a custom launcher. Read-only, no new entity, so no link/search or backup changes.
 Switching the web/Android dashboards to this endpoint is not part of this task.
 - ASSUMPTION (2026-12-01 16:56+0100 by dell26/agent-1): Partial failure: a failed source marks its part available=false (count/total 0, no items), HTTP 200; sections not requested are null; limit 0-50 (default 5, out of range 400); unread mail = cached unseen messages in INBOX-role folders of all accounts (exact, via MailFolderUnreadCounts) instead of the web's page-capped count
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 80s on 3d053ef9a; criteria verified 7/7
