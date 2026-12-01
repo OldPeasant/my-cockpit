@@ -28,8 +28,9 @@ Add a small, documented, exported entry point for other apps.
 - [x] The contract (action/URI, values, example `Intent` code for the launcher) is documented in `docs/LAUNCHER.md`
   (create it or add a section if `dash-summary-api` created it already; on a conflict keep both sides).
   - verified (2026-12-01 16:35+0100 by dell26/agent-1): docs/LAUNCHER.md created (no existing one on origin/main): action, extra values, rules, example Intent code with flags, adb command -> present
-- [ ] Unit/Robolectric tests cover: each of the four values -> correct destination, unknown/missing value -> start
+- [x] Unit/Robolectric tests cover: each of the four values -> correct destination, unknown/missing value -> start
   screen, request kept across login, no replay from history.
+  - verified (2026-12-01 16:50+0100 by dell26/agent-1): Robolectric tests in android/app/src/test/.../launcher: 4 values -> destination, unknown/missing -> start, request kept across login, no replay from history/recreate; ./gradlew testDebugUnitTest -> all pass
 - [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass.
 
 ## Notes
