@@ -161,6 +161,8 @@ export type { UpdateContact$Params as UpdateContact$Params } from './fn/contacts
 export { updateContact as updateContact } from './fn/contacts/update-contact';
 export type { GetContactRelated$Params as GetContactRelated$Params } from './fn/contacts/get-contact-related';
 export { getContactRelated as getContactRelated } from './fn/contacts/get-contact-related';
+export type { GetDashboardSummary$Params as GetDashboardSummary$Params } from './fn/dashboard/get-dashboard-summary';
+export { getDashboardSummary as getDashboardSummary } from './fn/dashboard/get-dashboard-summary';
 export type { ListFolder$Params as ListFolder$Params } from './fn/files/list-folder';
 export { listFolder as listFolder } from './fn/files/list-folder';
 export type { GetDriveUsage$Params as GetDriveUsage$Params } from './fn/files/get-drive-usage';
