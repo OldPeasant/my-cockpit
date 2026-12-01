@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task": "and-open-screen-intent",
+  "reviewed_revision": "61bd31dfab8cb5afdaf0e5100e998660f136d235",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-open-screen-intent/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-open-screen-intent/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-open-screen-intent/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "upcoming restored the Calendar tab's saved stack; all targets now open above start without restoreState, regression tests added"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "extras.keySet() moved inside the runCatching guard"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
