@@ -43,7 +43,8 @@ logic.
   `/api/v1/auth/token/refresh`, revocation in Settings > Devices) and how to call the summary endpoint, with an example
   response.
   - verified (2026-12-01 17:05+0100 by dell26/agent-1): docs/LAUNCHER.md (existing file from and-open-screen-intent, new section 'Server: dashboard summary for third-party clients'): /api/v1/auth/token + /refresh with curl, rotation/reuse rules, revocation in Settings > Security > Devices, summary call with limit/sections, example response; checked against api/openapi.yaml TokenRequest/TokenResponse/RefreshRequest by code-reviewer (CR-1 fixed)
-- [ ] `cd server && ./gradlew check` and `sh scripts/check.sh` pass.
+- [x] `cd server && ./gradlew check` and `sh scripts/check.sh` pass.
+  - verified (2026-12-01 17:19+0100 by dell26/agent-1): cd server && ./gradlew check -> BUILD SUCCESSFUL, 5423 tests 0 failures (test-writer round 2); sh scripts/check.sh at c7d5319df -> '== all checks passed', exit 0
 
 ## Notes
 Requested 2026-12-01 by the owner for a custom launcher. Read-only, no new entity, so no link/search or backup changes.
