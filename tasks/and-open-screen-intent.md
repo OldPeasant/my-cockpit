@@ -14,9 +14,10 @@ Today only the reminder notifications can open a given screen (`reminders/Remind
 Add a small, documented, exported entry point for other apps.
 
 ## Acceptance criteria
-- [ ] An exported intent opens the app on a named screen, e.g. action `ch.sonensei.cockpit.action.OPEN_SCREEN` with
+- [x] An exported intent opens the app on a named screen, e.g. action `ch.sonensei.cockpit.action.OPEN_SCREEN` with
   extra `screen` = `today` | `inbox` | `upcoming` | `waitingOverdue` (an equivalent `cockpit://open/<screen>` deep link
   is fine too). The targets are the screens the Android dashboard cards open: Today, Inbox, Calendar, Waiting.
+  - verified (2026-12-01 16:50+0100 by dell26/agent-1): LauncherActivityIntentTest (intent filter resolves ch.sonensei.cockpit.action.OPEN_SCREEN to MainActivity; extra screen) + LauncherShellTest/ScreenOpenRequestsTest (today->Today, inbox->Inbox, upcoming->Calendar, waitingOverdue->Waiting) via ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' -> 20 passed
 - [ ] Only these four values are accepted; anything else (missing, unknown, extra data) opens the app normally on its
   start screen and is never used to navigate elsewhere or open an item. The intent carries no data back.
 - [ ] Like reminder requests, the request survives the login screen (opens the screen after login) and is not replayed
