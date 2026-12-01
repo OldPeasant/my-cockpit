@@ -1,10 +1,11 @@
 ---
 title: Android: exported intent to open Today/Inbox/Upcoming/Waiting from other apps
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/AndroidManifest.xml,android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
+lease_until: 2026-12-01T15:52:04Z
 ---
 ## Goal
 The owner's custom launcher (a separate app, see `dash-summary-api`) shows the dashboard's Today, Inbox, Upcoming
