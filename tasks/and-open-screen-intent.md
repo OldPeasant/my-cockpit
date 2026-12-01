@@ -21,9 +21,10 @@ Add a small, documented, exported entry point for other apps.
 - [x] Only these four values are accepted; anything else (missing, unknown, extra data) opens the app normally on its
   start screen and is never used to navigate elsewhere or open an item. The intent carries no data back.
   - verified (2026-12-01 16:50+0100 by dell26/agent-1): ScreenOpenRequestsTest (missing/unknown/case/non-string/extra extra/data URI/other action -> no request), LauncherActivityIntentTest (unknown or extended request -> no screen and no item request), LauncherShellTest invalid request stays on start screen; startActivity only, no result -> passed
-- [ ] Like reminder requests, the request survives the login screen (opens the screen after login) and is not replayed
+- [x] Like reminder requests, the request survives the login screen (opens the screen after login) and is not replayed
   when the activity is recreated or relaunched from Recents. If the app is already running it goes to that screen
   (onNewIntent) with normal back navigation (back returns to the start screen).
+  - verified (2026-12-01 16:50+0100 by dell26/agent-1): LauncherActivityIntentTest (cold start pending across login screen, onNewIntent, recreate and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY no replay), LauncherPendingShellTest (pending request opened when shell appears after login), LauncherShellTest (Back returns to start with nothing below, incl. Calendar stack regression) -> passed
 - [x] The contract (action/URI, values, example `Intent` code for the launcher) is documented in `docs/LAUNCHER.md`
   (create it or add a section if `dash-summary-api` created it already; on a conflict keep both sides).
   - verified (2026-12-01 16:35+0100 by dell26/agent-1): docs/LAUNCHER.md created (no existing one on origin/main): action, extra values, rules, example Intent code with flags, adb command -> present
