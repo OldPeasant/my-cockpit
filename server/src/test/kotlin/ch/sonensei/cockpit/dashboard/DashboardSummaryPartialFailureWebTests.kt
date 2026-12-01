@@ -86,14 +86,46 @@ class DashboardSummaryPartialFailureWebTests(
 
 		val (body, summary) = summary()
 
-		summary.get("inbox").get("unreadMail").get("available").asBoolean() shouldBe false
-		summary.get("inbox").get("unreadMail").get("count").asInt() shouldBe 0
-		summary.get("inbox").get("tasks").get("available").asBoolean() shouldBe true
-		summary.get("inbox").get("tasks").get("count").asInt() shouldBe 1
-		summary.get("today").get("tasks").get("available").asBoolean() shouldBe true
-		summary.get("today").get("tasks").get("total").asInt() shouldBe 1
-		summary.get("today").get("events").get("available").asBoolean() shouldBe true
-		summary.get("today").get("habits").get("available").asBoolean() shouldBe true
+		summary
+			.get("inbox")
+			.get("unreadMail")
+			.get("available")
+			.asBoolean() shouldBe false
+		summary
+			.get("inbox")
+			.get("unreadMail")
+			.get("count")
+			.asInt() shouldBe 0
+		summary
+			.get("inbox")
+			.get("tasks")
+			.get("available")
+			.asBoolean() shouldBe true
+		summary
+			.get("inbox")
+			.get("tasks")
+			.get("count")
+			.asInt() shouldBe 1
+		summary
+			.get("today")
+			.get("tasks")
+			.get("available")
+			.asBoolean() shouldBe true
+		summary
+			.get("today")
+			.get("tasks")
+			.get("total")
+			.asInt() shouldBe 1
+		summary
+			.get("today")
+			.get("events")
+			.get("available")
+			.asBoolean() shouldBe true
+		summary
+			.get("today")
+			.get("habits")
+			.get("available")
+			.asBoolean() shouldBe true
 		summary.get("upcoming").get("available").asBoolean() shouldBe true
 		summary.get("waitingOverdue").get("available").asBoolean() shouldBe true
 		body shouldNotContain "fictitious-imap-secret"
@@ -120,8 +152,16 @@ class DashboardSummaryPartialFailureWebTests(
 
 		val (_, summary) = summary()
 
-		summary.get("inbox").get("unreadMail").get("available").asBoolean() shouldBe false
-		summary.get("inbox").get("tasks").get("available").asBoolean() shouldBe true
+		summary
+			.get("inbox")
+			.get("unreadMail")
+			.get("available")
+			.asBoolean() shouldBe false
+		summary
+			.get("inbox")
+			.get("tasks")
+			.get("available")
+			.asBoolean() shouldBe true
 	}
 
 	@Test
@@ -147,7 +187,11 @@ class DashboardSummaryPartialFailureWebTests(
 		today.get("tasks").get("total").asInt() shouldBe 1
 		summary.get("waitingOverdue").get("available").asBoolean() shouldBe true
 		summary.get("waitingOverdue").get("total").asInt() shouldBe 1
-		summary.get("inbox").get("unreadMail").get("available").asBoolean() shouldBe true
+		summary
+			.get("inbox")
+			.get("unreadMail")
+			.get("available")
+			.asBoolean() shouldBe true
 		body shouldNotContain "fictitious"
 	}
 

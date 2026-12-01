@@ -164,16 +164,29 @@ class DashboardSummaryWebTests(
 		task("Call the plumber", TaskList.NEXT, due = "2026-03-04", notes = "Fictitious secret note: door code 0000")
 		task("Return the library book", TaskList.WAITING, due = "2026-03-01", notes = "Fictitious waiting note body")
 
-		val body = mockMvc.get(SUMMARY).andReturn().response.contentAsString
+		val body =
+			mockMvc
+				.get(SUMMARY)
+				.andReturn()
+				.response.contentAsString
 
 		body shouldContain "Call the plumber"
 		body shouldNotContain "door code"
 		body shouldNotContain "Fictitious waiting note body"
 		val node = jsonMapper.readTree(body)
-		val taskItems = node.get("today").get("tasks").get("items").toList() + node.get("waitingOverdue").get("items").toList()
+		val taskItems =
+			node
+				.get("today")
+				.get("tasks")
+				.get("items")
+				.toList() + node.get("waitingOverdue").get("items").toList()
 		taskItems.size shouldBe 3
 		taskItems.forEach { item ->
-			item.propertyNames().toList().filter { it.contains("note", ignoreCase = true) }.shouldBeEmpty()
+			item
+				.propertyNames()
+				.toList()
+				.filter { it.contains("note", ignoreCase = true) }
+				.shouldBeEmpty()
 		}
 	}
 
@@ -198,7 +211,11 @@ class DashboardSummaryWebTests(
 		calendar.createEvent("""{"title":"Late today","start":"2026-03-04T22:30:00Z","end":"2026-03-04T22:45:00Z"}""")
 		calendar.createEvent("""{"title":"Tomorrow","start":"2026-03-04T23:00:00Z","end":"2026-03-04T23:30:00Z"}""")
 
-		val body = mockMvc.get(SUMMARY).andReturn().response.contentAsString
+		val body =
+			mockMvc
+				.get(SUMMARY)
+				.andReturn()
+				.response.contentAsString
 		val events = jsonMapper.readTree(body).get("today").get("events")
 
 		events.get("available").asBoolean() shouldBe true
@@ -370,7 +387,13 @@ class DashboardSummaryWebTests(
 		before.get("timeZone").asString() shouldBe "Europe/Zurich"
 		before.get("date").asString() shouldBe "2026-03-04"
 		before.get("generatedAt").asString() shouldBe "2026-03-04T22:59:59Z"
-		before.get("today").get("tasks").get("items").single().get("overdue").asBoolean() shouldBe false
+		before
+			.get("today")
+			.get("tasks")
+			.get("items")
+			.single()
+			.get("overdue")
+			.asBoolean() shouldBe false
 		before.get("waitingOverdue").get("total").asInt() shouldBe 0
 		titles(before.get("today").get("events").get("items")) shouldContainExactly listOf("Wednesday 23:30 in Zurich")
 
@@ -378,7 +401,13 @@ class DashboardSummaryWebTests(
 		clock.set(Instant.parse("2026-03-04T23:00:00Z"))
 		val after = summary()
 		after.get("date").asString() shouldBe "2026-03-05"
-		after.get("today").get("tasks").get("items").single().get("overdue").asBoolean() shouldBe true
+		after
+			.get("today")
+			.get("tasks")
+			.get("items")
+			.single()
+			.get("overdue")
+			.asBoolean() shouldBe true
 		titles(after.get("waitingOverdue").get("items")) shouldContainExactly listOf("Due Wednesday")
 		titles(after.get("today").get("events").get("items")) shouldContainExactly listOf("Thursday 01:30 in Zurich")
 
@@ -387,7 +416,13 @@ class DashboardSummaryWebTests(
 		val utc = summary()
 		utc.get("timeZone").asString() shouldBe "UTC"
 		utc.get("date").asString() shouldBe "2026-03-04"
-		utc.get("today").get("tasks").get("items").single().get("overdue").asBoolean() shouldBe false
+		utc
+			.get("today")
+			.get("tasks")
+			.get("items")
+			.single()
+			.get("overdue")
+			.asBoolean() shouldBe false
 		utc.get("waitingOverdue").get("total").asInt() shouldBe 0
 		titles(utc.get("today").get("events").get("items")) shouldContainExactly listOf("Wednesday 23:30 in Zurich")
 	}
@@ -430,21 +465,49 @@ class DashboardSummaryWebTests(
 		all.get("waitingOverdue").get("items").size() shouldBe 5
 
 		val two = summary("?limit=2")
-		two.get("today").get("tasks").get("items").size() shouldBe 2
+		two
+			.get("today")
+			.get("tasks")
+			.get("items")
+			.size() shouldBe 2
 		two.get("waitingOverdue").get("items").size() shouldBe 2
 		two.get("waitingOverdue").get("total").asInt() shouldBe 6
 
 		val none = summary("?limit=0")
-		none.get("today").get("tasks").get("items").size() shouldBe 0
-		none.get("today").get("tasks").get("total").asInt() shouldBe 13
-		none.get("today").get("events").get("items").size() shouldBe 0
-		none.get("today").get("habits").get("items").size() shouldBe 0
-		none.get("today").get("habits").get("due").asInt() shouldBe 6
+		none
+			.get("today")
+			.get("tasks")
+			.get("items")
+			.size() shouldBe 0
+		none
+			.get("today")
+			.get("tasks")
+			.get("total")
+			.asInt() shouldBe 13
+		none
+			.get("today")
+			.get("events")
+			.get("items")
+			.size() shouldBe 0
+		none
+			.get("today")
+			.get("habits")
+			.get("items")
+			.size() shouldBe 0
+		none
+			.get("today")
+			.get("habits")
+			.get("due")
+			.asInt() shouldBe 6
 		none.get("upcoming").get("items").size() shouldBe 0
 		none.get("upcoming").get("total").asInt() shouldBe 7
 
 		val max = summary("?limit=50")
-		max.get("today").get("tasks").get("items").size() shouldBe 13
+		max
+			.get("today")
+			.get("tasks")
+			.get("items")
+			.size() shouldBe 13
 		max.get("upcoming").get("items").size() shouldBe 7
 	}
 
@@ -484,7 +547,11 @@ class DashboardSummaryWebTests(
 
 		val some = summary("?sections=today,inbox")
 		some.absent("today") shouldBe false
-		some.get("inbox").get("tasks").get("count").asInt() shouldBe 1
+		some
+			.get("inbox")
+			.get("tasks")
+			.get("count")
+			.asInt() shouldBe 1
 		some.absent("upcoming") shouldBe true
 		some.absent("waitingOverdue") shouldBe true
 		some.get("date").asString() shouldBe "2026-03-04"
