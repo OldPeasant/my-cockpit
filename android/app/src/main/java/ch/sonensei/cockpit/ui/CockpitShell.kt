@@ -322,13 +322,10 @@ private fun NavHostController.open(destination: CockpitDestination) {
 
 /** Opens [destination] with only the start screen below it, whatever was open before: Back then returns to the start. */
 private fun NavHostController.openAboveStart(destination: CockpitDestination) {
-    if (destination.section == NavSection.BottomBar) {
-        navigateToTopLevel(destination)
-    } else {
-        navigate(destination.route) {
-            popUpTo(graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-        }
+    // Never restores a tab's saved stack (unlike navigateToTopLevel): a screen left on top of Calendar must not come back.
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
     }
 }
 

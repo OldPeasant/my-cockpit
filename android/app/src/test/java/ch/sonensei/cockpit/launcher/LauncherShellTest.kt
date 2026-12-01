@@ -5,9 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -92,6 +97,41 @@ class LauncherShellTest {
         back()
         assertEquals(CockpitDestination.start.route, route())
         assertFalse("nothing below the start screen", composeRule.runOnUiThread { navController.previousBackStackEntry != null })
+    }
+
+    private fun tab(label: String): SemanticsNodeInteraction = composeRule.onNode(hasText(label) and isSelectable())
+
+    private fun assertUpcomingOpensCalendarAboveStart() {
+        ScreenOpenRequests.offer(request("upcoming"))
+        composeRule.waitForIdle()
+
+        assertEquals(CockpitDestination.Calendar.route, route())
+        composeRule.onNodeWithTag(screenTag(CockpitDestination.Calendar)).assertIsDisplayed()
+        tab("Calendar").assertIsSelected()
+        back()
+        assertEquals(CockpitDestination.start.route, route())
+        assertFalse("nothing below the start screen", composeRule.runOnUiThread { navController.previousBackStackEntry != null })
+    }
+
+    @Test
+    fun `upcoming does not restore a screen saved on top of the Calendar tab`() {
+        tab("Calendar").performClick()
+        composeRule.runOnIdle { navController.navigate(CockpitDestination.Notes.route) }
+        composeRule.waitForIdle()
+        tab("Dashboard").performClick()
+        composeRule.waitForIdle()
+        assertEquals(CockpitDestination.start.route, route())
+
+        assertUpcomingOpensCalendarAboveStart()
+    }
+
+    @Test
+    fun `upcoming while a screen is open on top of Calendar shows Calendar itself`() {
+        tab("Calendar").performClick()
+        composeRule.runOnIdle { navController.navigate(CockpitDestination.Notes.route) }
+        composeRule.waitForIdle()
+
+        assertUpcomingOpensCalendarAboveStart()
     }
 
     @Test

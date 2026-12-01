@@ -44,7 +44,9 @@ object ScreenOpenRequests {
     fun parse(intent: Intent?): LauncherScreen? {
         if (intent?.action != ACTION_OPEN_SCREEN || intent.data != null) return null
         val extras = runCatching { intent.extras }.getOrNull() ?: return null
-        if (extras.keySet() != setOf(EXTRA_SCREEN)) return null
+        // keySet() unparcels the bundle, which throws for an unknown Parcelable on API 29-32.
+        val keys = runCatching { extras.keySet() }.getOrNull() ?: return null
+        if (keys != setOf(EXTRA_SCREEN)) return null
         return LauncherScreen.fromValue(runCatching { extras.getString(EXTRA_SCREEN) }.getOrNull())
     }
 
