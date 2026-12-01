@@ -26,8 +26,9 @@ logic.
   "Today" and "now" use the owner's time zone setting. Items carry id, title and the dates the launcher needs to show
   them (no note contents, no mail bodies).
   - verified (2026-12-01 17:18+0100 by dell26/agent-1): cd server && ./gradlew test --tests 'ch.sonensei.cockpit.dashboard.*' (Postgres, MockMvc) -> 24 passed; DashboardSummaryWebTests asserts all four sections with totals + first items, owner TZ; DashboardSummaryAuthWebTests: device bearer token from /api/v1/auth/token -> 200, session (@WithCockpitUser) -> 200
-- [ ] Optional `sections` query parameter (e.g. `sections=today,inbox`) limits the response; unknown names give 400
+- [x] Optional `sections` query parameter (e.g. `sections=today,inbox`) limits the response; unknown names give 400
   Problem Details.
+  - verified (2026-12-01 17:19+0100 by dell26/agent-1): DashboardSummaryWebTests: sections=today,inbox -> other sections null; unknown/empty/blank sections -> 400 application/problem+json with field sections (cd server && ./gradlew test --tests 'ch.sonensei.cockpit.dashboard.*' -> 24 passed)
 - [x] The new `dashboard` module reads data only through the other modules' services (no repository access across
   modules); a failure in one source (e.g. mail not configured) leaves that part empty or marked unavailable instead of
   failing the whole response (choose one and document it in the OpenAPI description).
