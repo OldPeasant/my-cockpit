@@ -57,3 +57,133 @@ the launcher needs a `<queries>` entry for `ch.sonensei.cockpit` (or the intent 
 Adb, to try it: `adb shell am start -a ch.sonensei.cockpit.action.OPEN_SCREEN -p ch.sonensei.cockpit --es screen inbox`.
 
 Implementation: `android/app/src/main/java/ch/sonensei/cockpit/launcher/ScreenOpenRequests.kt`.
+
+## Server: dashboard summary for third-party clients
+
+A custom Android launcher, a widget or any other client of your own can show the four dashboard
+sections (SPEC.md §8.7: Today, Inbox, Upcoming events, Waiting For overdue) with **one read-only
+call**: `GET /api/v1/dashboard/summary`. The full contract is in `api/openapi.yaml` (operation
+`getDashboardSummary`, tag `Dashboard`).
+
+### Get a device token
+
+A client outside the browser authenticates with a device token (bearer token), like the Android app.
+
+```sh
+curl -s https://cockpit.example.org/api/v1/auth/token \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"owner","password":"…","totp":"123456","deviceName":"My launcher"}'
+```
+
+- Send exactly one of `totp` (the current code from the authenticator app) and `recoveryCode`.
+- The answer has `accessToken` (valid 15 minutes), `refreshToken` (valid until it is used once or
+  90 days without a refresh), their expiry times and the `deviceId`. No CSRF token is needed.
+- Wrong credentials give 401, too many attempts 429 with `Retry-After`.
+- Store the refresh token like a password (e.g. Android Keystore-backed encrypted storage).
+
+When the access token has expired (401), rotate both tokens:
+
+```sh
+curl -s https://cockpit.example.org/api/v1/auth/token/refresh \
+  -H 'Content-Type: application/json' \
+  -d '{"refreshToken":"…"}'
+```
+
+The old refresh token is invalid afterwards: always keep the newest pair. A 401 from the refresh
+means the device was revoked or the token expired; log in again with step 1.
+
+**Revoking:** the device appears under its `deviceName` in **Settings > Devices** of the web app.
+Revoking it there makes its refresh token invalid at once (its current access token runs out within
+15 minutes).
+
+### Call the summary
+
+```sh
+curl -s 'https://cockpit.example.org/api/v1/dashboard/summary?limit=3&sections=today,inbox' \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+Query parameters (both optional):
+
+| Parameter  | Default | Meaning |
+|------------|---------|---------|
+| `limit`    | 5       | Items per list (0-50; the totals always count everything). Out of range: 400. |
+| `sections` | all     | Comma-separated: `today`, `inbox`, `upcoming`, `waitingOverdue`. An unknown name: 400 Problem Details. Sections not asked for are `null`. |
+
+Without a valid token (or web session) the answer is 401.
+
+#### What the sections contain
+
+"Today" and "now" are reckoned in the owner's time zone setting (`timeZone`, `date` in the answer),
+not in the device's time zone. Contents are the same as on the web dashboard:
+
+- `today.tasks`: open tasks due before today (`overdue: true`, listed first) and due today.
+- `today.events`: today's event occurrences, all-day ones included, cancelled ones left out.
+- `today.habits`: habits due today: `due`, `done` and the first of them with `doneToday`.
+- `inbox.tasks`: number of open GTD Inbox tasks; `inbox.unreadMail`: unread cached messages in the
+  Inbox folders of all mail accounts (0 when no account is set up).
+- `upcoming`: event occurrences from now to midnight seven days ahead, cancelled ones left out.
+- `waitingOverdue`: Waiting For tasks whose due date is before today.
+
+Items carry ids, titles and dates only: no notes, no event descriptions, no mail contents. Timed
+events have `start`/`end` (instants, UTC); all-day events have `allDay: true` and
+`startDate`/`endDate` (end exclusive).
+
+**Partial failure:** every part is read on its own. If a source fails (for example a mail account
+cannot be read), that part has `available: false`, a count/total of 0 and no items, and the rest of
+the answer is returned normally with 200. Show such a part as "unavailable", not as "0".
+
+#### Example response
+
+```json
+{
+  "generatedAt": "2026-03-04T08:00:00Z",
+  "timeZone": "Europe/Zurich",
+  "date": "2026-03-04",
+  "today": {
+    "tasks": {
+      "total": 2,
+      "available": true,
+      "items": [
+        { "id": "01950a3e-6c1a-7d2b-9f00-000000000001", "title": "Send tax documents", "list": "NEXT",
+          "dueDate": "2026-03-02", "overdue": true, "projectId": null },
+        { "id": "01950a3e-6c1a-7d2b-9f00-000000000002", "title": "Call the plumber", "list": "NEXT",
+          "dueDate": "2026-03-04", "overdue": false, "projectId": null }
+      ]
+    },
+    "events": {
+      "total": 1,
+      "available": true,
+      "items": [
+        { "eventId": "01950a3e-6c1a-7d2b-9f00-000000000010", "seriesId": null,
+          "calendarId": "01950a3e-6c1a-7d2b-9f00-000000000020", "title": "Team meeting", "location": "Room 2",
+          "allDay": false, "start": "2026-03-04T09:00:00Z", "end": "2026-03-04T10:00:00Z",
+          "startDate": null, "endDate": null }
+      ]
+    },
+    "habits": {
+      "due": 2,
+      "done": 1,
+      "available": true,
+      "items": [
+        { "id": "01950a3e-6c1a-7d2b-9f00-000000000030", "name": "Stretch", "doneToday": true },
+        { "id": "01950a3e-6c1a-7d2b-9f00-000000000031", "name": "Read", "doneToday": false }
+      ]
+    }
+  },
+  "inbox": {
+    "tasks": { "count": 4, "available": true },
+    "unreadMail": { "count": 0, "available": false }
+  },
+  "upcoming": null,
+  "waitingOverdue": null
+}
+```
+
+Here `sections=today,inbox` was asked for, and the mail part was unavailable.
+
+### Polling
+
+The summary is computed on every call. A launcher should refresh it when it comes to the foreground
+and at most every few minutes otherwise; for live updates the web app uses the change events stream
+(`/api/v1/events`), which a launcher normally does not need.
