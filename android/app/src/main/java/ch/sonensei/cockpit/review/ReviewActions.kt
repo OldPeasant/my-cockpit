@@ -27,6 +27,8 @@ data class ReviewTask(
     val waitingForText: String? = null,
     val waitingSince: LocalDate? = null,
     val updatedAt: Instant? = null,
+    /** Not changed for more than [ReviewActions.STALE_DAYS] days (next actions only). */
+    val stale: Boolean = false,
 )
 
 /** A task or project of the someday/maybe step. */
@@ -39,7 +41,7 @@ data class SomedayItem(
 )
 
 /**
- * The items of the weekly review's action steps (waiting for, projects, stale next actions, someday/maybe) and the
+ * The items of the weekly review's action steps (waiting for, projects, next actions, someday/maybe) and the
  * decisions on them, matching the web wizard: each decision is one server call (two for a project's new next step).
  */
 @Singleton
@@ -55,9 +57,9 @@ class ReviewActions
         /** Active projects, stalled ones first (the server's order). */
         suspend fun projects(): ReviewResult<List<ReviewProject>> = load { body(reviews.getReviewProjects()).items.map { it.toProject() } }
 
-        /** Next actions not changed for more than [STALE_DAYS] days. */
-        suspend fun staleNextActions(): ReviewResult<List<ReviewTask>> =
-            load { body(reviews.getReviewStaleNextActions(STALE_DAYS)).items.map { it.toTask() } }
+        /** Every open next action, those not changed for more than [STALE_DAYS] days first and flagged (the server's order). */
+        suspend fun nextActions(): ReviewResult<List<ReviewTask>> =
+            load { body(reviews.getReviewNextActions(STALE_DAYS)).items.map { it.task.toTask().copy(stale = it.stale) } }
 
         /** The someday/maybe tasks, then the someday projects. */
         suspend fun someday(): ReviewResult<List<SomedayItem>> =
@@ -151,7 +153,7 @@ class ReviewActions
             }
 
         companion object {
-            /** Next actions untouched for longer than this are reviewed (SPEC.md §8.6). */
+            /** Next actions untouched for longer than this are stale and come first (SPEC.md §8.6). */
             const val STALE_DAYS = 30
         }
     }

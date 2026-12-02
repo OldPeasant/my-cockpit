@@ -100,7 +100,7 @@ data class ReviewUiState(
     /** Steps 4 to 7: the items still to decide on (a decided item leaves its list). */
     val waiting: StepData<List<ReviewTask>> = StepData(),
     val projectList: StepData<List<ReviewProject>> = StepData(),
-    val staleNext: StepData<List<ReviewTask>> = StepData(),
+    val nextActions: StepData<List<ReviewTask>> = StepData(),
     val someday: StepData<List<SomedayItem>> = StepData(),
     /** Items whose decision is being saved. */
     val busy: Set<UUID> = emptySet(),
@@ -345,7 +345,7 @@ class ReviewViewModel
                 ReviewStep.PROJECTS ->
                     loadItems(step, { actions.projects() }, { it.id }) { ui, update -> ui.copy(projectList = update(ui.projectList)) }
                 ReviewStep.NEXT_ACTIONS ->
-                    loadItems(step, { actions.staleNextActions() }, { it.id }) { ui, update -> ui.copy(staleNext = update(ui.staleNext)) }
+                    loadItems(step, { actions.nextActions() }, { it.id }) { ui, update -> ui.copy(nextActions = update(ui.nextActions)) }
                 ReviewStep.SOMEDAY ->
                     loadItems(step, { actions.someday() }, { it.id }) { ui, update -> ui.copy(someday = update(ui.someday)) }
                 ReviewStep.REFLECTION -> loadHabits()
@@ -429,6 +429,10 @@ class ReviewViewModel
             }
         }
 
+        /** Next actions: it is done, the task is completed. */
+        fun completeNextAction(task: ReviewTask) =
+            decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.COMPLETED, task.title)) { actions.complete(task) }
+
         /** Next actions: keep it as it is. */
         fun keepNextAction(task: ReviewTask) =
             decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.KEPT, task.title), null)
@@ -494,7 +498,7 @@ class ReviewViewModel
                 when (step) {
                     ReviewStep.WAITING_FOR -> it.copy(waiting = it.waiting.map { list -> list.filterNot { t -> t.id == id } })
                     ReviewStep.PROJECTS -> it.copy(projectList = it.projectList.map { list -> list.filterNot { p -> p.id == id } })
-                    ReviewStep.NEXT_ACTIONS -> it.copy(staleNext = it.staleNext.map { list -> list.filterNot { t -> t.id == id } })
+                    ReviewStep.NEXT_ACTIONS -> it.copy(nextActions = it.nextActions.map { list -> list.filterNot { t -> t.id == id } })
                     ReviewStep.SOMEDAY -> it.copy(someday = it.someday.map { list -> list.filterNot { i -> i.id == id } })
                     else -> it
                 }

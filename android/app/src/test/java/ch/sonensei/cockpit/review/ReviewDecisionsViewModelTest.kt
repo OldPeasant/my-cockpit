@@ -72,7 +72,7 @@ class ReviewDecisionsViewModelTest {
         runTest(dispatcher) {
             coEvery { actions.waitingFor() } returns ReviewResult.Ok(listOf(parcel)) andThen ReviewResult.Offline
             coEvery { actions.projects() } returns ReviewResult.Ok(listOf(garden))
-            coEvery { actions.staleNextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
             coEvery { actions.someday() } returns ReviewResult.Failed(403)
             val vm = vm()
 
@@ -85,7 +85,7 @@ class ReviewDecisionsViewModelTest {
 
             assertEquals(StepData(listOf(parcel)), vm.state.waiting)
             assertEquals(StepData(listOf(garden)), vm.state.projectList)
-            assertEquals(StepData(listOf(bike)), vm.state.staleNext)
+            assertEquals(StepData(listOf(bike)), vm.state.nextActions)
             assertEquals(StepData<List<SomedayItem>>(failed = true), vm.state.someday)
 
             vm.loadStep(ReviewStep.WAITING_FOR)
@@ -386,7 +386,7 @@ class ReviewDecisionsViewModelTest {
         runTest(dispatcher) {
             val old = ReviewTask(id(5), "Call the fictitious insurer", version = 1)
             val stale = ReviewTask(id(6), "Sort photos", version = 1)
-            coEvery { actions.staleNextActions() } returns ReviewResult.Ok(listOf(bike, old, stale))
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike, old, stale))
             coEvery { actions.moveToSomeday(old) } returns ReviewResult.Ok(Unit)
             coEvery { actions.delete(stale) } returns ReviewResult.Ok(Unit)
             val vm = vm()
@@ -402,7 +402,7 @@ class ReviewDecisionsViewModelTest {
             advanceUntilIdle()
             assertEquals(ReviewDecision(ReviewDecision.Kind.DELETED, stale.title), vm.state.decision)
 
-            assertEquals(emptyList<ReviewTask>(), vm.state.staleNext.value)
+            assertEquals(emptyList<ReviewTask>(), vm.state.nextActions.value)
             coVerify(exactly = 1) { actions.moveToSomeday(old) }
             coVerify(exactly = 1) { actions.delete(stale) }
         }
@@ -474,7 +474,7 @@ class ReviewDecisionsViewModelTest {
             val updated = garden.copy(stalled = false, version = 10)
             val pending = CompletableDeferred<NextStepOutcome>()
             coEvery { actions.addNextStep(garden, "Buy seeds") } coAnswers { pending.await() }
-            coEvery { actions.staleNextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
             vm.setNextStepDraft(garden, "Buy seeds")
 
             vm.addNextStep(garden)
@@ -485,7 +485,7 @@ class ReviewDecisionsViewModelTest {
 
             assertNull(vm.state.decision)
             assertEquals(listOf(updated), vm.state.projectList.value)
-            assertEquals(listOf(bike), vm.state.staleNext.value)
+            assertEquals(listOf(bike), vm.state.nextActions.value)
         }
 
     @Test
@@ -495,7 +495,7 @@ class ReviewDecisionsViewModelTest {
             coEvery { actions.projects() } returns ReviewResult.Ok(listOf(garden, keptProject))
             coEvery { actions.setStatus(garden, ProjectStatus.DROPPED) } returns ReviewResult.Failed(409)
             val oldTask = ReviewTask(id(5), "Call the fictitious insurer", version = 1)
-            coEvery { actions.staleNextActions() } returns ReviewResult.Ok(listOf(bike, oldTask))
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike, oldTask))
             coEvery { actions.moveToSomeday(oldTask) } returns ReviewResult.Failed(412)
             coEvery { actions.someday() } returns ReviewResult.Ok(listOf(lisbon, italian))
             coEvery { actions.delete(italian) } returns ReviewResult.Failed(404)
@@ -516,8 +516,8 @@ class ReviewDecisionsViewModelTest {
             vm.moveToSomeday(oldTask)
             advanceUntilIdle()
             assertEquals(ReviewMessage.ITEM_CHANGED, vm.state.message)
-            assertEquals(listOf(oldTask), vm.state.staleNext.value)
-            coVerify(exactly = 2) { actions.staleNextActions() }
+            assertEquals(listOf(oldTask), vm.state.nextActions.value)
+            coVerify(exactly = 2) { actions.nextActions() }
 
             vm.loadStep(ReviewStep.SOMEDAY)
             advanceUntilIdle()

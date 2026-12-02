@@ -132,15 +132,17 @@ internal fun ProjectsStep(
     }
 }
 
-/** Step 6: next actions untouched for more than 30 days, kept, moved to someday/maybe or deleted. */
+/** Step 6: every next action, stale ones (> 30 days untouched) first and marked; done, kept, moved to someday or deleted. */
 @Composable
 internal fun NextActionsStep(
     state: ReviewUiState,
     callbacks: ReviewCallbacks,
 ) {
-    ItemsStep(state.staleNext, state, callbacks, ReviewStep.NEXT_ACTIONS, R.string.review_next_empty, { it.id }) { task ->
-        val changed = task.updatedAt?.let { stringResource(R.string.review_last_changed, DATE.format(it.atZone(ZoneId.systemDefault()))) }
-        ItemRow(task.id, task.title, changed.orEmpty(), busy = task.id in state.busy) { enabled ->
+    ItemsStep(state.nextActions, state, callbacks, ReviewStep.NEXT_ACTIONS, R.string.review_next_empty, { it.id }) { task ->
+        val since = task.updatedAt?.let { DATE.format(it.atZone(ZoneId.systemDefault())) }
+        val meta = if (task.stale && since != null) stringResource(R.string.review_stale_since, since) else ""
+        ItemRow(task.id, task.title, meta, busy = task.id in state.busy, metaIsWarning = task.stale) { enabled ->
+            Choice(R.string.review_next_done, ReviewTags.DONE, enabled) { callbacks.completeNextAction(task) }
             Choice(R.string.review_keep, ReviewTags.KEEP, enabled) { callbacks.keepNextAction(task) }
             Choice(R.string.review_to_someday, ReviewTags.TO_SOMEDAY, enabled) { callbacks.moveToSomeday(task) }
             Choice(R.string.review_delete, ReviewTags.DELETE, enabled) { callbacks.deleteNextAction(task) }
@@ -243,6 +245,7 @@ private fun ItemRow(
     title: String,
     meta: String,
     busy: Boolean,
+    metaIsWarning: Boolean = false,
     choices: @Composable (enabled: Boolean) -> Unit,
 ) {
     Column(
@@ -253,7 +256,11 @@ private fun ItemRow(
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
         if (meta.isNotEmpty()) {
-            Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                meta,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (metaIsWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         ChoiceRow { choices(!busy) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))

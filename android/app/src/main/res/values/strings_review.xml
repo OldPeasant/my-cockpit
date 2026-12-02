@@ -86,11 +86,12 @@
     <string name="review_project_status">Status of %1$s</string>
     <string name="review_looks_good">Looks good</string>
     <string name="review_projects_empty">No active projects left to review.</string>
-    <string name="review_last_changed">last changed %1$s</string>
+    <string name="review_stale_since">Stale · unchanged since %1$s</string>
+    <string name="review_next_done">Done</string>
     <string name="review_keep">Keep</string>
     <string name="review_to_someday">Move to someday</string>
     <string name="review_delete">Delete</string>
-    <string name="review_next_empty">No stale next actions.</string>
+    <string name="review_next_empty">No next actions.</string>
     <string name="review_kind_project">Project</string>
     <string name="review_kind_task">Task</string>
     <string name="review_activate">Activate</string>

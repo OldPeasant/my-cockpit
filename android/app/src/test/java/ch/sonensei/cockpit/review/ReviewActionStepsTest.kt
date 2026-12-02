@@ -175,7 +175,7 @@ class ReviewActionStepsTest {
 
     @Test
     fun `a failed reload keeps the items shown instead of the retry`() {
-        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(staleNext = StepData(listOf(bike), failed = true))))
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(bike), failed = true))))
 
         shows(bike.id, "Fix the bike")
         composeRule.onNodeWithTag(ReviewTags.STEP_FAILED).assertDoesNotExist()
@@ -187,7 +187,7 @@ class ReviewActionStepsTest {
         composeRule.setContent { CockpitTheme { ReviewContent(state, callbacks, inbox = { Box(it) }) } }
         composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("No active projects left to review.")
 
-        state = wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(staleNext = StepData(emptyList())))
+        state = wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(emptyList())))
         composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("No stale next actions.")
 
         state = wizard(ReviewStep.SOMEDAY, ReviewUiState(someday = StepData(emptyList())))
@@ -289,7 +289,7 @@ class ReviewActionStepsTest {
 
     @Test
     fun `next actions - a row shows when it last changed, and keeps, moves to someday or deletes it`() {
-        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(staleNext = StepData(listOf(bike)))))
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(bike)))))
 
         shows(bike.id, "last changed")
         choice(bike.id, ReviewTags.KEEP).assertTextEquals("Keep").performClick()

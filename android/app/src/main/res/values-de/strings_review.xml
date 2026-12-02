@@ -86,11 +86,12 @@
     <string name="review_project_status">Status von %1$s</string>
     <string name="review_looks_good">Passt</string>
     <string name="review_projects_empty">Keine aktiven Projekte mehr zu prüfen.</string>
-    <string name="review_last_changed">zuletzt geändert am %1$s</string>
+    <string name="review_stale_since">Veraltet · unverändert seit %1$s</string>
+    <string name="review_next_done">Erledigt</string>
     <string name="review_keep">Behalten</string>
     <string name="review_to_someday">Nach Irgendwann</string>
     <string name="review_delete">Löschen</string>
-    <string name="review_next_empty">Keine veralteten nächsten Aktionen.</string>
+    <string name="review_next_empty">Keine nächsten Aktionen.</string>
     <string name="review_kind_project">Projekt</string>
     <string name="review_kind_task">Aufgabe</string>
     <string name="review_activate">Aktivieren</string>

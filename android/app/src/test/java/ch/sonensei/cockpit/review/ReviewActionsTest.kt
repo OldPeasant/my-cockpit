@@ -119,7 +119,7 @@ class ReviewActionsTest {
             coEvery { reviews.getReviewStaleNextActions(30) } returns Response.success(stale)
 
             assertEquals(ReviewResult.Ok(listOf(garden)), actions.projects())
-            assertEquals(listOf("Fix bike"), (actions.staleNextActions() as ReviewResult.Ok).value.map { it.title })
+            assertEquals(listOf("Fix bike"), (actions.nextActions() as ReviewResult.Ok).value.map { it.title })
             coVerify(exactly = 1) { reviews.getReviewStaleNextActions(ReviewActions.STALE_DAYS) }
         }
 
@@ -152,7 +152,7 @@ class ReviewActionsTest {
 
             assertEquals(ReviewResult.Offline, actions.waitingFor())
             assertEquals(ReviewResult.Offline, actions.projects())
-            assertEquals(ReviewResult.Failed(403), actions.staleNextActions())
+            assertEquals(ReviewResult.Failed(403), actions.nextActions())
             assertEquals(ReviewResult.Failed(200), actions.someday())
         }
 
