@@ -33,10 +33,11 @@ Fix:
   documented; no change on the launcher side.
 
 ## Acceptance criteria
-- [ ] `MainActivity` is `singleTask`; with the app already running (opened from its icon, by an earlier OPEN_SCREEN,
+- [~] `MainActivity` is `singleTask`; with the app already running (opened from its icon, by an earlier OPEN_SCREEN,
   or both), every `screen` value (today, inbox, upcoming, waitingOverdue, mail) opens in the visible instance;
   after any mix of icon starts and OPEN_SCREEN requests there is exactly one `MainActivity`
   (on an emulator or device: `adb shell dumpsys activity activities`; if neither is available, skip with the reason)
+  - skipped (2026-12-02 08:04+0100 by dell26/agent-1): no adb, emulator or device on this machine (which adb -> not found); singleTask checked in Robolectric instead (LauncherStoppedShellTest: the main activity is singleTask, passed)
 - [ ] Screen and reminder open requests are only taken while the activity is at least STARTED; a stopped instance
   leaves a pending request for the visible one
 - [ ] Reminder notifications still open their item, also when the app is already running; the existing rules above
