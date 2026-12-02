@@ -22,8 +22,9 @@ opening the GTD Inbox.
   screen as the Dashboard Inbox card's Mail target), with the same rules as the other values (login first, reuse of
   the running activity, Back returns to the Dashboard, no reopen on recreate/Recents); the four existing values and the
   strict validation (unknown/missing value, extra extras, data URI -> start screen) are unchanged
-- [ ] `docs/LAUNCHER.md` lists `mail` in the table and the example, and describes the recommended launcher rule
+- [x] `docs/LAUNCHER.md` lists `mail` in the table and the example, and describes the recommended launcher rule
   (`inbox.tasks.count == 0 && inbox.unreadMail.count > 0` -> `mail`, else `inbox`; when a part is
   `available: false`, use `inbox`)
+  - verified (2026-12-02 07:49+0100 by dell26/agent-1): grep -n mail docs/LAUNCHER.md -> table row 'mail | Mail', example comment lists "mail", new paragraph + Kotlin snippet: tasks.count == 0 && unreadMail.count > 0 -> mail, else inbox; available:false -> inbox; 'five values' rule
 - [ ] Unit/Robolectric tests in `android/app/src/test/java/ch/sonensei/cockpit/launcher` cover `mail` (parse and
   shell navigation); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
