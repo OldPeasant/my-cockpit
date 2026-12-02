@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "task": "review-next-all",
+  "reviewed_revision": "0f589c4467a6ce39d4968db039c1af825b055f67",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/review-next-all/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/review-next-all/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/review-next-all/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "T1", "source": "test-writer", "severity": "Medium", "disposition": "fixed",
+     "note": "inbox-page.spec.ts schedule test used the past date 2026-12-01; now uses a date two days ahead"}
+  ],
+  "validation": [
+    {"command": "npm --prefix web run check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
