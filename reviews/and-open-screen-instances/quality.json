@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task": "and-open-screen-instances",
+  "reviewed_revision": "512ee9ad643b16c04610e63e2dc836af89fc1297",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-open-screen-instances/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-open-screen-instances/review.md"},
+    "fixer":         {"status": "not_required", "reason": "no defects found: the only finding (CR-1, P3) is accepted behaviour required by the task; test-writer found no production bugs"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "singleTask makes an icon tap clear activities above MainActivity (e.g. camera for a note photo); singleTask is required by the task; recorded with tasks.py assume"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' --tests 'ch.sonensei.cockpit.reminders.*'", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
