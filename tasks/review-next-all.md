@@ -23,9 +23,10 @@ Out of scope: any other review step (no mind sweep, no "get creative" capture, n
 - [x] SPEC.md §8.6 step 6 says: all open Next actions, stale ones (> 30 days unchanged) first and marked, choices
   done / keep / someday / delete
   - verified (2026-12-02 07:14+0100 by dell26/agent-1): grep -n 'Next Actions' SPEC.md -> §8.6 step 6: 'all open Next actions, stale ones (> 30 days unchanged) first and marked — done / keep / someday / delete'
-- [ ] Server: the review returns every open Next action (not in a tickler, as today), stale ones first (least recently
+- [x] Server: the review returns every open Next action (not in a tickler, as today), stale ones first (least recently
   changed first), then the others in list order, each with a `stale` flag; `api/openapi.yaml` and the web client are
   regenerated. Server tests cover the ordering, the flag and the 30-day boundary
+  - verified (2026-12-02 07:36+0100 by dell26/agent-1): cd server && UPDATE_OPENAPI=1 ./gradlew test --tests '*OpenApiContractTest' --tests 'ch.sonensei.cockpit.review.*' -> all passed (test-writer rerun: 84 review tests passed), covering order (stale by updatedAt/id, then list order), stale flag, 30-day boundary (exactly 30 d not stale, +1 s stale); api/openapi.yaml + npm run api:gen regenerated, api:check clean
 - [ ] Web: step 6 lists all next actions, marks stale ones visibly (e.g. "unchanged since <date>"), and offers
   Done (completes the task) besides Keep / Someday / Delete; the empty text reads "No next actions."; new strings in
   English and German (`messages.de.xlf`); component tests cover it
