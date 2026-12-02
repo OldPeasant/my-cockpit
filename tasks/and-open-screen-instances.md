@@ -38,8 +38,9 @@ Fix:
   after any mix of icon starts and OPEN_SCREEN requests there is exactly one `MainActivity`
   (on an emulator or device: `adb shell dumpsys activity activities`; if neither is available, skip with the reason)
   - skipped (2026-12-02 08:04+0100 by dell26/agent-1): no adb, emulator or device on this machine (which adb -> not found); singleTask checked in Robolectric instead (LauncherStoppedShellTest: the main activity is singleTask, passed)
-- [ ] Screen and reminder open requests are only taken while the activity is at least STARTED; a stopped instance
+- [x] Screen and reminder open requests are only taken while the activity is at least STARTED; a stopped instance
   leaves a pending request for the visible one
+  - verified (2026-12-02 08:14+0100 by dell26/agent-1): android/gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' -> LauncherStoppedShellTest: stopped (CREATED) shell leaves screen and reminder requests pending, resumed shell takes them once; STARTED (paused) shell takes them; 8/8 passed
 - [ ] Reminder notifications still open their item, also when the app is already running; the existing rules above
   (Recents/recreation, login, Back to Dashboard) still hold
 - [ ] Robolectric tests cover a request arriving while the app is already running (`onNewIntent`) and a request
