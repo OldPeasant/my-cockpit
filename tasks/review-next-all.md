@@ -27,9 +27,10 @@ Out of scope: any other review step (no mind sweep, no "get creative" capture, n
   changed first), then the others in list order, each with a `stale` flag; `api/openapi.yaml` and the web client are
   regenerated. Server tests cover the ordering, the flag and the 30-day boundary
   - verified (2026-12-02 07:36+0100 by dell26/agent-1): cd server && UPDATE_OPENAPI=1 ./gradlew test --tests '*OpenApiContractTest' --tests 'ch.sonensei.cockpit.review.*' -> all passed (test-writer rerun: 84 review tests passed), covering order (stale by updatedAt/id, then list order), stale flag, 30-day boundary (exactly 30 d not stale, +1 s stale); api/openapi.yaml + npm run api:gen regenerated, api:check clean
-- [ ] Web: step 6 lists all next actions, marks stale ones visibly (e.g. "unchanged since <date>"), and offers
+- [x] Web: step 6 lists all next actions, marks stale ones visibly (e.g. "unchanged since <date>"), and offers
   Done (completes the task) besides Keep / Someday / Delete; the empty text reads "No next actions."; new strings in
   English and German (`messages.de.xlf`); component tests cover it
+  - verified (2026-12-02 07:36+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/review --include src/locale -> 124 passed (after round-2 tests: review 114 + step-lists/inbox 129 passed); step-lists.spec covers all items listed, stale .flag + 'unchanged since Aug 14, 2026', Done -> completeTask with If-Match, empty 'No next actions.'; messages.de.xlf has staleFlag/unchangedSince/done/completed/empty
 - [ ] Android: the same as web in the review wizard's Next Actions step; new strings in `res/values/` and
   `res/values-de/`; unit/Compose tests cover it
 - [ ] `sh scripts/check.sh` passes
