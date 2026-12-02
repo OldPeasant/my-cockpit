@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task": "and-open-screen-mail",
+  "reviewed_revision": "bbe1e620c5364d7b17eab49a6e5d7f197b7b0cbe",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-open-screen-mail/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-open-screen-mail/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-open-screen-mail/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "stale 'four public values' test comment; changed to five in the round-2 test commit, verified by fixer, delta review confirms"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*'", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
