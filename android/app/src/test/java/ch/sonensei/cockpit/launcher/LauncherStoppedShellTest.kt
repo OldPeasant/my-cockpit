@@ -15,6 +15,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ch.sonensei.cockpit.MainActivity
+import ch.sonensei.cockpit.gtd.task.TaskRoutes
 import ch.sonensei.cockpit.reminders.OpenItemRequest
 import ch.sonensei.cockpit.reminders.ReminderOpenRequests
 import ch.sonensei.cockpit.ui.CockpitShellFrame
@@ -23,6 +24,7 @@ import ch.sonensei.cockpit.ui.screenTag
 import ch.sonensei.cockpit.ui.theme.CockpitTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +66,14 @@ class LauncherStoppedShellTest {
         composeRule.activityRule.scenario.moveToState(state)
         composeRule.waitForIdle()
     }
+
+    private fun back() {
+        composeRule.runOnIdle { navController.popBackStack() }
+        composeRule.waitForIdle()
+    }
+
+    private fun screenRequest(screen: String): Intent =
+        Intent(ScreenOpenRequests.ACTION_OPEN_SCREEN).putExtra(ScreenOpenRequests.EXTRA_SCREEN, screen)
 
     @Test
     fun `the main activity is singleTask`() {
@@ -117,6 +127,78 @@ class LauncherStoppedShellTest {
 
         composeRule.onNodeWithTag(screenTag(CockpitDestination.Notes)).assertIsDisplayed()
         assertNull("taken once", ReminderOpenRequests.requests.value)
+    }
+
+    @Test
+    fun `a task reminder taken after a restart opens the detail above Next`() {
+        val taskId = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a6c"
+        showShell()
+        moveTo(Lifecycle.State.CREATED)
+
+        ReminderOpenRequests.offer(
+            Intent(ReminderOpenRequests.ACTION_OPEN_ITEM)
+                .putExtra(ReminderOpenRequests.EXTRA_ITEM_TYPE, "TASK")
+                .putExtra(ReminderOpenRequests.EXTRA_ITEM_ID, taskId),
+        )
+        composeRule.waitForIdle()
+        assertEquals("still pending", OpenItemRequest("TASK", taskId), ReminderOpenRequests.requests.value)
+
+        moveTo(Lifecycle.State.RESUMED)
+
+        assertEquals(TaskRoutes.DETAIL, currentRoute())
+        assertEquals(
+            taskId,
+            composeRule.runOnUiThread { navController.currentBackStackEntry?.arguments?.getString(TaskRoutes.ARG_ID) },
+        )
+        assertNull("taken once", ReminderOpenRequests.requests.value)
+        back()
+        assertEquals(CockpitDestination.Next.route, currentRoute())
+    }
+
+    @Test
+    fun `a later request while stopped replaces the pending one and only it opens, above the start screen`() {
+        showShell()
+        moveTo(Lifecycle.State.CREATED)
+
+        ScreenOpenRequests.offer(screenRequest("inbox"))
+        ScreenOpenRequests.offer(screenRequest("upcoming"))
+        composeRule.waitForIdle()
+        assertEquals("the later one is pending", LauncherScreen.UPCOMING, ScreenOpenRequests.requests.value)
+        assertEquals(CockpitDestination.start.route, currentRoute())
+
+        moveTo(Lifecycle.State.RESUMED)
+
+        assertEquals(CockpitDestination.Calendar.route, currentRoute())
+        assertNull("taken once", ScreenOpenRequests.requests.value)
+        back()
+        assertEquals("Back returns to the start screen", CockpitDestination.start.route, currentRoute())
+        assertFalse("nothing below the start screen", composeRule.runOnUiThread { navController.previousBackStackEntry != null })
+    }
+
+    @Test
+    fun `stopping and starting again does not reopen a request that was already taken`() {
+        showShell()
+        ScreenOpenRequests.offer(screenRequest("today"))
+        composeRule.waitForIdle()
+        assertEquals(CockpitDestination.Today.route, currentRoute())
+        back()
+
+        moveTo(Lifecycle.State.CREATED)
+        moveTo(Lifecycle.State.RESUMED)
+
+        assertEquals(CockpitDestination.start.route, currentRoute())
+    }
+
+    @Test
+    fun `a paused but still started shell takes a request`() {
+        showShell()
+        moveTo(Lifecycle.State.STARTED)
+
+        ScreenOpenRequests.offer(screenRequest("waitingOverdue"))
+        composeRule.waitForIdle()
+
+        assertEquals(CockpitDestination.Waiting.route, currentRoute())
+        assertNull("taken once", ScreenOpenRequests.requests.value)
     }
 
     @Test
