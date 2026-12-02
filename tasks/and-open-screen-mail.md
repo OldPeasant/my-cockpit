@@ -27,5 +27,6 @@ opening the GTD Inbox.
   (`inbox.tasks.count == 0 && inbox.unreadMail.count > 0` -> `mail`, else `inbox`; when a part is
   `available: false`, use `inbox`)
   - verified (2026-12-02 07:49+0100 by dell26/agent-1): grep -n mail docs/LAUNCHER.md -> table row 'mail | Mail', example comment lists "mail", new paragraph + Kotlin snippet: tasks.count == 0 && unreadMail.count > 0 -> mail, else inbox; available:false -> inbox; 'five values' rule
-- [ ] Unit/Robolectric tests in `android/app/src/test/java/ch/sonensei/cockpit/launcher` cover `mail` (parse and
+- [x] Unit/Robolectric tests in `android/app/src/test/java/ch/sonensei/cockpit/launcher` cover `mail` (parse and
   shell navigation); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-02 07:58+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> exit 0, 6025 tests 0 failures; launcher tests cover mail parse + shell navigation; sh scripts/check.sh -> all checks passed
