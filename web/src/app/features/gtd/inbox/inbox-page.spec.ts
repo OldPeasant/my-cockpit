@@ -241,14 +241,15 @@ describe('InboxPage', () => {
     const date = element.querySelector<HTMLInputElement>('.prompt input[type=date]')!;
     expect(document.activeElement).toBe(date);
     expect(date.value).toBe(addDays(localDate(), 1));
-    date.value = '2026-12-01';
+    const future = addDays(localDate(), 2);
+    date.value = future;
     date.dispatchEvent(new Event('input'));
     element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
     await refresh();
 
     expect(callsOf(moveTask)[0].params['body']).toEqual({
       list: 'SCHEDULED',
-      scheduledDate: '2026-12-01',
+      scheduledDate: future,
     });
   });
 
