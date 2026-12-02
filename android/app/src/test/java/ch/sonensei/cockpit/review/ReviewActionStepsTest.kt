@@ -78,6 +78,7 @@ class ReviewActionStepsTest {
             setProjectStatus = { project, status -> calls += "status:${project.title}:${status.name}" },
             setNextStepDraft = { project, text -> calls += "draft:${project.title}:$text" },
             addNextStep = { calls += "addNextStep:${it.title}" },
+            completeNextAction = { calls += "doneNext:${it.title}" },
             keepNextAction = { calls += "keepNext:${it.title}" },
             moveToSomeday = { calls += "toSomeday:${it.title}" },
             deleteNextAction = { calls += "deleteNext:${it.title}" },
@@ -188,7 +189,7 @@ class ReviewActionStepsTest {
         composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("No active projects left to review.")
 
         state = wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(emptyList())))
-        composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("No stale next actions.")
+        composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("No next actions.")
 
         state = wizard(ReviewStep.SOMEDAY, ReviewUiState(someday = StepData(emptyList())))
         composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("Nothing on Someday/Maybe.")
@@ -288,15 +289,24 @@ class ReviewActionStepsTest {
     }
 
     @Test
-    fun `next actions - a row shows when it last changed, and keeps, moves to someday or deletes it`() {
-        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(bike)))))
+    fun `next actions - a stale row is marked, and done, keep, someday or delete decide it`() {
+        val staleBike = bike.copy(stale = true)
+        val fresh = ReviewTask(id(8), "Water the plants", version = 1, updatedAt = Instant.parse("2026-11-30T08:00:00Z"))
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(staleBike, fresh)))))
 
-        shows(bike.id, "last changed")
+        shows(bike.id, "Stale · unchanged since")
+        composeRule
+            .onNode(hasText("unchanged since", substring = true) and hasAnyAncestor(hasTestTag(ReviewTags.item(fresh.id))))
+            .assertDoesNotExist()
+        choice(bike.id, ReviewTags.DONE).assertTextEquals("Done").performClick()
         choice(bike.id, ReviewTags.KEEP).assertTextEquals("Keep").performClick()
         choice(bike.id, ReviewTags.TO_SOMEDAY).assertTextEquals("Move to someday").performClick()
         choice(bike.id, ReviewTags.DELETE).assertTextEquals("Delete").performClick()
 
-        assertEquals(listOf("keepNext:Fix the bike", "toSomeday:Fix the bike", "deleteNext:Fix the bike"), decided())
+        assertEquals(
+            listOf("doneNext:Fix the bike", "keepNext:Fix the bike", "toSomeday:Fix the bike", "deleteNext:Fix the bike"),
+            decided(),
+        )
     }
 
     @Test
@@ -357,7 +367,7 @@ class ReviewActionStepsTest {
             """
             review_waiting_for_whom review_waiting_since review_keep_waiting review_waiting_done review_waiting_empty
             review_has_next_step review_open_project review_next_step review_next_step_for review_next_step_add
-            review_project_status review_looks_good review_projects_empty review_last_changed review_keep
+            review_project_status review_looks_good review_projects_empty review_stale_since review_next_done review_keep
             review_to_someday review_delete review_next_empty review_kind_project review_kind_task review_activate
             review_someday_empty review_action_failed review_item_changed review_next_step_not_set review_decided_waiting
             review_decided_followed_up review_decided_completed review_decided_kept review_decided_someday

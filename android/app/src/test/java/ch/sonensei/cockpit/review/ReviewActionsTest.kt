@@ -9,6 +9,8 @@ import ch.sonensei.cockpit.core.network.generated.models.MoveTaskRequest
 import ch.sonensei.cockpit.core.network.generated.models.NextStepRequest
 import ch.sonensei.cockpit.core.network.generated.models.ProjectPatchRequest
 import ch.sonensei.cockpit.core.network.generated.models.ProjectResponse
+import ch.sonensei.cockpit.core.network.generated.models.ReviewNextActionListResponse
+import ch.sonensei.cockpit.core.network.generated.models.ReviewNextActionResponse
 import ch.sonensei.cockpit.core.network.generated.models.ReviewProjectListResponse
 import ch.sonensei.cockpit.core.network.generated.models.ReviewSomedayResponse
 import ch.sonensei.cockpit.core.network.generated.models.ReviewTaskListResponse
@@ -109,18 +111,25 @@ class ReviewActionsTest {
         }
 
     @Test
-    fun `projects map status and version, stale next actions ask for 30 days`() =
+    fun `projects map status and version, next actions ask for 30 days and keep the stale flag and order`() =
         runTest {
             coEvery { reviews.getReviewProjects() } returns
                 Response.success(
                     ReviewProjectListResponse(listOf(projectResponse(10, "Redo the garden", stalled = true, version = 9))),
                 )
-            val stale = ReviewTaskListResponse(listOf(taskResponse(2, "Fix bike")))
-            coEvery { reviews.getReviewStaleNextActions(30) } returns Response.success(stale)
+            val next =
+                ReviewNextActionListResponse(
+                    listOf(
+                        ReviewNextActionResponse(task = taskResponse(2, "Fix bike"), stale = true),
+                        ReviewNextActionResponse(task = taskResponse(4, "Water plants"), stale = false),
+                    ),
+                )
+            coEvery { reviews.getReviewNextActions(30) } returns Response.success(next)
 
             assertEquals(ReviewResult.Ok(listOf(garden)), actions.projects())
-            assertEquals(listOf("Fix bike"), (actions.nextActions() as ReviewResult.Ok).value.map { it.title })
-            coVerify(exactly = 1) { reviews.getReviewStaleNextActions(ReviewActions.STALE_DAYS) }
+            val tasks = (actions.nextActions() as ReviewResult.Ok).value
+            assertEquals(listOf("Fix bike" to true, "Water plants" to false), tasks.map { it.title to it.stale })
+            coVerify(exactly = 1) { reviews.getReviewNextActions(ReviewActions.STALE_DAYS) }
         }
 
     @Test
@@ -147,7 +156,7 @@ class ReviewActionsTest {
         runTest {
             coEvery { reviews.getReviewWaitingFor() } throws IOException("no network")
             coEvery { reviews.getReviewProjects() } returns error(503)
-            coEvery { reviews.getReviewStaleNextActions(any()) } returns error(403)
+            coEvery { reviews.getReviewNextActions(any()) } returns error(403)
             coEvery { reviews.getReviewSomeday() } returns Response.success<ReviewSomedayResponse>(200, null)
 
             assertEquals(ReviewResult.Offline, actions.waitingFor())

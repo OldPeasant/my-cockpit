@@ -382,6 +382,23 @@ class ReviewDecisionsViewModelTest {
         }
 
     @Test
+    fun `next actions - done completes the task and removes it`() =
+        runTest(dispatcher) {
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.complete(bike) } returns ReviewResult.Ok(Unit)
+            val vm = vm()
+            vm.loadStep(ReviewStep.NEXT_ACTIONS)
+            advanceUntilIdle()
+
+            vm.completeNextAction(bike)
+            advanceUntilIdle()
+
+            assertEquals(ReviewDecision(ReviewDecision.Kind.COMPLETED, bike.title), vm.state.decision)
+            assertEquals(emptyList<ReviewTask>(), vm.state.nextActions.value)
+            coVerify(exactly = 1) { actions.complete(bike) }
+        }
+
+    @Test
     fun `next actions - keep, move to someday and delete each remove the item with their decision`() =
         runTest(dispatcher) {
             val old = ReviewTask(id(5), "Call the fictitious insurer", version = 1)
