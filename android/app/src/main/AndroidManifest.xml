@@ -20,7 +20,11 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
+            <!-- singleTask: one instance only, so an app icon tap after a start by OPEN_SCREEN or a reminder does not
+                 stack a second one, and later requests reach the visible instance through onNewIntent. -->
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

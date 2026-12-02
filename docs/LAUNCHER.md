@@ -69,7 +69,14 @@ reuse the running activity (it gets the request through `onNewIntent`) instead o
 the launcher needs a `<queries>` entry for `ch.sonensei.cockpit` (or the intent action) to resolve the intent first;
 `startActivity` itself works without it.
 
-Adb, to try it: `adb shell am start -a ch.sonensei.cockpit.action.OPEN_SCREEN -p ch.sonensei.cockpit --es screen inbox`.
+`MainActivity` is `singleTask`: there is only ever one instance, whether the app was started from its icon, by an
+open-screen request or by a reminder notification, and a request while the app runs reaches the visible instance. The
+screen is only opened by an activity that is visible (at least started); a request never lands in a hidden one.
+
+Adb, to try it, with the launcher's flags (`0x34000000` = NEW_TASK | CLEAR_TOP | SINGLE_TOP):
+`adb shell am start -f 0x34000000 -a ch.sonensei.cockpit.action.OPEN_SCREEN -p ch.sonensei.cockpit --es screen inbox`.
+Without these flags, a running app may only be brought to the front without switching the screen. Check the
+instances with `adb shell dumpsys activity activities | grep MainActivity`.
 
 Implementation: `android/app/src/main/java/ch/sonensei/cockpit/launcher/ScreenOpenRequests.kt`.
 

@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -106,19 +109,26 @@ internal fun CockpitShellFrame(
     val selected = CockpitDestination.bottomBarItemFor(underlying)
     val showsFab = current != null && current !in CockpitDestination.withOwnFab
 
-    LaunchedEffect(navController) {
-        ReminderOpenRequests.requests.collect { request ->
-            if (request != null && ReminderOpenRequests.take(request)) {
-                navController.open(request.destination)
-                // A task opens in its detail screen on top of Next, as when tapped there.
-                request.taskId?.let { navController.navigate(TaskRoutes.detail(it)) }
+    // Open requests are taken only while the shell is visible (at least STARTED): a stopped activity, e.g. one hidden
+    // behind another, leaves the pending request for the visible one.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(navController, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            ReminderOpenRequests.requests.collect { request ->
+                if (request != null && ReminderOpenRequests.take(request)) {
+                    navController.open(request.destination)
+                    // A task opens in its detail screen on top of Next, as when tapped there.
+                    request.taskId?.let { navController.navigate(TaskRoutes.detail(it)) }
+                }
             }
         }
     }
-    LaunchedEffect(navController) {
+    LaunchedEffect(navController, lifecycle) {
         // Another app (the owner's launcher) asked for a screen: open it on top of the start screen, so Back returns there.
-        ScreenOpenRequests.requests.collect { screen ->
-            if (screen != null && ScreenOpenRequests.take(screen)) navController.openAboveStart(screen.destination)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            ScreenOpenRequests.requests.collect { screen ->
+                if (screen != null && ScreenOpenRequests.take(screen)) navController.openAboveStart(screen.destination)
+            }
         }
     }
 
