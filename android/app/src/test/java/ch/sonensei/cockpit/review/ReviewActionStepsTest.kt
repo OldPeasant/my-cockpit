@@ -310,6 +310,50 @@ class ReviewActionStepsTest {
     }
 
     @Test
+    fun `next actions - a row being saved disables done and the other choices, other rows stay enabled`() {
+        val fresh = ReviewTask(id(8), "Water the plants", version = 1)
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(bike, fresh)), busy = setOf(bike.id))))
+
+        listOf(ReviewTags.DONE, ReviewTags.KEEP, ReviewTags.TO_SOMEDAY, ReviewTags.DELETE).forEach {
+            choice(bike.id, it).assertIsNotEnabled()
+        }
+        choice(fresh.id, ReviewTags.DONE).assertIsEnabled()
+        choice(bike.id, ReviewTags.DONE).performClick()
+
+        assertEquals(emptyList<String>(), decided())
+    }
+
+    @Test
+    fun `next actions - a stale row without a change date shows no date line`() {
+        val undated = ReviewTask(id(9), "Fictitious undated chore", version = 1, stale = true)
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(undated)))))
+
+        shows(undated.id, "Fictitious undated chore")
+        composeRule
+            .onNode(hasText("unchanged since", substring = true) and hasAnyAncestor(hasTestTag(ReviewTags.item(undated.id))))
+            .assertDoesNotExist()
+        choice(undated.id, ReviewTags.DONE).assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `in German a stale next action is marked and done is offered`() {
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(listOf(bike.copy(stale = true))))))
+
+        shows(bike.id, "Veraltet · unverändert seit")
+        choice(bike.id, ReviewTags.DONE).assertTextEquals("Erledigt")
+        choice(bike.id, ReviewTags.KEEP).assertTextEquals("Behalten")
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `in German the empty next actions step says there are none`() {
+        show(wizard(ReviewStep.NEXT_ACTIONS, ReviewUiState(nextActions = StepData(emptyList()))))
+
+        composeRule.onNodeWithTag(ReviewTags.ITEMS_EMPTY).assertTextEquals("Keine nächsten Aktionen.")
+    }
+
+    @Test
     fun `someday - tasks and projects are labelled, and are activated, kept or deleted`() {
         show(wizard(ReviewStep.SOMEDAY, ReviewUiState(someday = StepData(listOf(lisbon, italian)))))
 

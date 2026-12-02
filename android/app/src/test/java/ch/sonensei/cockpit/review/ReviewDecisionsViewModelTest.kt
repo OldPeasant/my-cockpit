@@ -399,6 +399,76 @@ class ReviewDecisionsViewModelTest {
         }
 
     @Test
+    fun `next actions - a failed or offline done keeps the action, frees it and says why`() =
+        runTest(dispatcher) {
+            val staleBike = bike.copy(stale = true)
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(staleBike))
+            coEvery { actions.complete(staleBike) } returnsMany listOf(ReviewResult.Failed(500), ReviewResult.Offline)
+            val vm = vm()
+            vm.loadStep(ReviewStep.NEXT_ACTIONS)
+            advanceUntilIdle()
+
+            vm.completeNextAction(staleBike)
+            advanceUntilIdle()
+            assertEquals(ReviewMessage.ACTION_FAILED, vm.state.message)
+            assertEquals(listOf(staleBike), vm.state.nextActions.value)
+            assertEquals(emptySet<UUID>(), vm.state.busy)
+            assertNull(vm.state.decision)
+
+            vm.completeNextAction(staleBike)
+            advanceUntilIdle()
+            assertEquals(ReviewMessage.SAVE_OFFLINE, vm.state.message)
+            assertEquals(listOf(staleBike), vm.state.nextActions.value)
+            coVerify(exactly = 2) { actions.complete(staleBike) }
+            coVerify(exactly = 1) { actions.nextActions() }
+        }
+
+    @Test
+    fun `next actions - done on an action changed elsewhere reloads the step`() =
+        runTest(dispatcher) {
+            val fresh = ReviewTask(id(7), "Water the fictitious plants", version = 1)
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike, fresh)) andThen ReviewResult.Ok(listOf(fresh))
+            coEvery { actions.complete(bike) } returns ReviewResult.Failed(412)
+            val vm = vm()
+            vm.loadStep(ReviewStep.NEXT_ACTIONS)
+            advanceUntilIdle()
+
+            vm.completeNextAction(bike)
+            advanceUntilIdle()
+
+            assertEquals(ReviewMessage.ITEM_CHANGED, vm.state.message)
+            assertEquals(listOf(fresh), vm.state.nextActions.value)
+            coVerify(exactly = 2) { actions.nextActions() }
+        }
+
+    @Test
+    fun `next actions - done is busy while saved and ignores a second tap or another choice`() =
+        runTest(dispatcher) {
+            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
+            val pending = CompletableDeferred<ReviewResult<Unit>>()
+            coEvery { actions.complete(bike) } coAnswers { pending.await() }
+            val vm = vm()
+            vm.loadStep(ReviewStep.NEXT_ACTIONS)
+            advanceUntilIdle()
+
+            vm.completeNextAction(bike)
+            runCurrent()
+            assertEquals(setOf(bike.id), vm.state.busy)
+            vm.completeNextAction(bike)
+            vm.keepNextAction(bike)
+            runCurrent()
+            assertEquals(listOf(bike), vm.state.nextActions.value)
+            assertNull(vm.state.decision)
+
+            pending.complete(ReviewResult.Ok(Unit))
+            advanceUntilIdle()
+            assertEquals(emptySet<UUID>(), vm.state.busy)
+            assertEquals(emptyList<ReviewTask>(), vm.state.nextActions.value)
+            assertEquals(ReviewDecision(ReviewDecision.Kind.COMPLETED, bike.title), vm.state.decision)
+            coVerify(exactly = 1) { actions.complete(bike) }
+        }
+
+    @Test
     fun `next actions - keep, move to someday and delete each remove the item with their decision`() =
         runTest(dispatcher) {
             val old = ReviewTask(id(5), "Call the fictitious insurer", version = 1)

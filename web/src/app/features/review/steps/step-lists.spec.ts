@@ -563,6 +563,66 @@ describe('Review step lists', () => {
       expect(choice('Fictional tax form', 'Someday')?.disabled).toBe(false);
     });
 
+    it('completes only once on a double click and disables only that action while it runs', async () => {
+      await render(NextActionsStep);
+      hold(completeTask);
+      const done = choice('Fictional tax form', 'Done')!;
+
+      done.click();
+      done.click();
+      await refresh();
+      for (const label of ['Done', 'Keep', 'Someday', 'Delete']) {
+        expect(choice('Fictional tax form', label)?.disabled).toBe(true);
+      }
+      expect(choice('Fictional bike repair', 'Done')?.disabled).toBe(false);
+
+      // Another decision on the same action while Done runs is ignored too.
+      const keep = choice('Fictional tax form', 'Keep')!;
+      keep.disabled = false;
+      await click(keep);
+      expect(status()).toBe('');
+
+      held!.release();
+      await refresh();
+
+      expect(callsOf(completeTask)).toHaveLength(1);
+      expect(titles()).toEqual(['Fictional bike repair']);
+      expect(status()).toBe('Completed “Fictional tax form”.');
+    });
+
+    it('can complete the action again after a failed Done', async () => {
+      await render(NextActionsStep);
+      failing = completeTask;
+
+      await click(choice('Fictional tax form', 'Done'));
+      expect(choice('Fictional tax form', 'Done')?.disabled).toBe(false);
+      await click(choice('Fictional tax form', 'Done'));
+
+      expect(callsOf(completeTask)).toHaveLength(2);
+      expect(titles()).toEqual(['Fictional bike repair']);
+      expect(status()).toBe('Completed “Fictional tax form”.');
+    });
+
+    it('shows the server order and marks every stale action, also after a fresh one', async () => {
+      tasks = [
+        task('t1', { title: 'Fictional tax form', updatedAt: '2026-08-14T10:00:00Z' }),
+        task('t2', { title: 'Fictional bike repair' }),
+        task('t3', { title: 'Fictional library book', updatedAt: '2026-07-01T10:00:00Z' }),
+      ];
+      staleIds = new Set(['t1', 't3']);
+      await render(NextActionsStep);
+
+      expect(titles()).toEqual([
+        'Fictional tax form',
+        'Fictional bike repair',
+        'Fictional library book',
+      ]);
+      expect(
+        [...element.querySelectorAll('.item')].map((e) => e.classList.contains('stale')),
+      ).toEqual([true, false, true]);
+      expect(element.querySelectorAll('.item .flag')).toHaveLength(2);
+    });
+
     it('deletes only once on a double click', async () => {
       await render(NextActionsStep);
       hold(deleteTask);

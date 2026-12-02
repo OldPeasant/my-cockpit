@@ -417,6 +417,39 @@ class WeeklyReviewEdgeCaseTests(
 	}
 
 	@Test
+	fun `stale next actions ignore the list position, the others follow the Next list's position order`() {
+		// Created in one order, positioned in another: list order (position) differs from creation and change order.
+		val sameChange = NOW.minus(Duration.ofDays(45))
+		task("Fresh C", TaskList.NEXT, NOW.minus(Duration.ofDays(2)), TaskChanges(position = Change(30)))
+		task("Stale tie first", TaskList.NEXT, sameChange, TaskChanges(position = Change(90)))
+		task("Fresh A", TaskList.NEXT, NOW.minus(Duration.ofDays(20)), TaskChanges(position = Change(10)))
+		task("Stale tie second", TaskList.NEXT, sameChange, TaskChanges(position = Change(1)))
+		task("Stale oldest", TaskList.NEXT, NOW.minus(Duration.ofDays(400)), TaskChanges(position = Change(50)))
+		task("Fresh B", TaskList.NEXT, NOW, TaskChanges(position = Change(20)))
+
+		val items = step("next-actions").get("items").toList()
+		items.map { it.get("task").get("title").asString() } shouldContainExactly
+			listOf("Stale oldest", "Stale tie first", "Stale tie second", "Fresh A", "Fresh B", "Fresh C")
+		items.map { it.get("stale").asBoolean() } shouldContainExactly listOf(true, true, true, false, false, false)
+
+		val nextList = read(mockMvc.get("/api/v1/tasks?list=NEXT").andExpect { status { isOk() } }).get("items").toList()
+		val freshInView = nextList.map { it.get("title").asString() }.filter { it.startsWith("Fresh") }
+		freshInView shouldContainExactly listOf("Fresh A", "Fresh B", "Fresh C")
+	}
+
+	@Test
+	fun `each next action carries its full task with id and version`() {
+		val id = task("Fictional dentist call", TaskList.NEXT, NOW.minus(Duration.ofDays(31)))
+
+		val item = step("next-actions").get("items").toList().single()
+		item.get("stale").asBoolean() shouldBe true
+		item.get("task").get("id").asString() shouldBe id.toString()
+		item.get("task").get("list").asString() shouldBe "NEXT"
+		item.get("task").get("version").isNumber shouldBe true
+		Instant.parse(item.get("task").get("updatedAt").asString()) shouldBe NOW.minus(Duration.ofDays(31))
+	}
+
+	@Test
 	fun `olderThanDays must be a number`() {
 		mockMvc.get("$REVIEWS/steps/next-actions?olderThanDays=abc").andExpect { status { isBadRequest() } }
 		mockMvc.get("$REVIEWS/steps/next-actions?olderThanDays=-1").andExpect { status { isBadRequest() } }
