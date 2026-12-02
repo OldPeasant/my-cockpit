@@ -53,6 +53,65 @@ class LauncherActivityIntentTest {
     }
 
     @Test
+    fun `a cold start with mail keeps the mail request across the login screen`() {
+        controller = Robolectric.buildActivity(MainActivity::class.java, openScreen("mail")).setup()
+
+        assertEquals(LauncherScreen.MAIL, ScreenOpenRequests.requests.value)
+        assertNull(ReminderOpenRequests.requests.value)
+    }
+
+    @Test
+    fun `a mail request while the app runs is handed on through onNewIntent`() {
+        controller = Robolectric.buildActivity(MainActivity::class.java, Intent(context, MainActivity::class.java)).setup()
+        assertNull(ScreenOpenRequests.requests.value)
+        val request = openScreen("mail")
+
+        controller!!.newIntent(request)
+
+        assertEquals(LauncherScreen.MAIL, ScreenOpenRequests.requests.value)
+        assertEquals(request, controller!!.get().intent)
+    }
+
+    @Test
+    fun `a mail request replaces an earlier pending inbox request`() {
+        controller = Robolectric.buildActivity(MainActivity::class.java, openScreen("inbox")).setup()
+
+        controller!!.newIntent(openScreen("mail"))
+
+        assertEquals(LauncherScreen.MAIL, ScreenOpenRequests.requests.value)
+    }
+
+    @Test
+    fun `mail is neither reopened on recreate nor from Recents`() {
+        controller = Robolectric.buildActivity(MainActivity::class.java, openScreen("mail")).setup()
+        ScreenOpenRequests.take(ScreenOpenRequests.requests.value!!)
+        controller!!.recreate()
+        assertNull("recreate", ScreenOpenRequests.requests.value)
+        controller!!.pause().stop().destroy()
+
+        controller =
+            Robolectric
+                .buildActivity(
+                    MainActivity::class.java,
+                    openScreen("mail").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
+                ).setup()
+        assertNull("Recents", ScreenOpenRequests.requests.value)
+    }
+
+    @Test
+    fun `a differently cased or extended mail request opens the app normally`() {
+        controller = Robolectric.buildActivity(MainActivity::class.java, openScreen("Mail")).setup()
+        assertNull("Mail", ScreenOpenRequests.requests.value)
+
+        controller!!.newIntent(openScreen("MAIL"))
+        assertNull("MAIL", ScreenOpenRequests.requests.value)
+
+        controller!!.newIntent(openScreen("mail").putExtra(ReminderOpenRequests.EXTRA_ITEM_ID, "x"))
+        assertNull("extra extra", ScreenOpenRequests.requests.value)
+        assertNull(ReminderOpenRequests.requests.value)
+    }
+
+    @Test
     fun `a request while the app runs is handed on through onNewIntent`() {
         controller = Robolectric.buildActivity(MainActivity::class.java, Intent(context, MainActivity::class.java)).setup()
         assertNull(ScreenOpenRequests.requests.value)

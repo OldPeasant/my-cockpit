@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Only the four public values of the exported open-screen intent are requests; everything else is ignored. */
+/** Only the five public values of the exported open-screen intent are requests; everything else is ignored. */
 @RunWith(AndroidJUnit4::class)
 class ScreenOpenRequestsTest {
     @After
@@ -44,6 +44,34 @@ class ScreenOpenRequestsTest {
         listOf(null, "", "Today", "TODAY", "calendar", "settings", "dashboard", " inbox").forEach {
             assertNull("value $it", ScreenOpenRequests.parse(request(it)))
         }
+    }
+
+    @Test
+    fun `mail is matched exactly, like the other values`() {
+        listOf("Mail", "MAIL", " mail", "mail ", "mails", "unreadMail").forEach {
+            assertNull("value $it", ScreenOpenRequests.parse(request(it)))
+        }
+        assertEquals(LauncherScreen.MAIL, LauncherScreen.fromValue("mail"))
+    }
+
+    @Test
+    fun `a mail request with extra data is no request`() {
+        assertNull("other extra", ScreenOpenRequests.parse(request("mail").putExtra("messageId", "x")))
+        assertNull("data URI", ScreenOpenRequests.parse(request("mail").setData(Uri.parse("cockpit://open/mail"))))
+        assertNull("other action", ScreenOpenRequests.parse(Intent(Intent.ACTION_VIEW).putExtra(ScreenOpenRequests.EXTRA_SCREEN, "mail")))
+    }
+
+    @Test
+    fun `an offered mail request is taken once, and a later value replaces it`() {
+        assertTrue(ScreenOpenRequests.offer(request("inbox")))
+        assertTrue(ScreenOpenRequests.offer(request("mail")))
+        assertEquals(LauncherScreen.MAIL, ScreenOpenRequests.requests.value)
+        assertFalse("replaced", ScreenOpenRequests.take(LauncherScreen.INBOX))
+
+        assertFalse("invalid keeps the pending one", ScreenOpenRequests.offer(request("Mail")))
+        assertTrue(ScreenOpenRequests.take(LauncherScreen.MAIL))
+        assertFalse("taken once", ScreenOpenRequests.take(LauncherScreen.MAIL))
+        assertNull(ScreenOpenRequests.requests.value)
     }
 
     @Test

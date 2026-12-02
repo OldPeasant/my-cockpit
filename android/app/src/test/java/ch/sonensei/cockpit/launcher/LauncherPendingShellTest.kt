@@ -64,4 +64,19 @@ class LauncherPendingShellTest {
         composeRule.waitForIdle()
         assertEquals(CockpitDestination.start.route, composeRule.runOnUiThread { navController.currentDestination?.route })
     }
+
+    @Test
+    fun `a mail request pending from before the login opens Mail when the shell appears`() {
+        ScreenOpenRequests.offer(
+            Intent(ScreenOpenRequests.ACTION_OPEN_SCREEN).putExtra(ScreenOpenRequests.EXTRA_SCREEN, "mail"),
+        )
+
+        showShell()
+
+        composeRule.onNodeWithTag(screenTag(CockpitDestination.Mail)).assertIsDisplayed()
+        assertNull("taken once", ScreenOpenRequests.requests.value)
+        composeRule.runOnIdle { navController.popBackStack() }
+        composeRule.waitForIdle()
+        assertEquals(CockpitDestination.start.route, composeRule.runOnUiThread { navController.currentDestination?.route })
+    }
 }

@@ -100,6 +100,43 @@ class LauncherShellTest {
         assertFalse("nothing below the start screen", composeRule.runOnUiThread { navController.previousBackStackEntry != null })
     }
 
+    @Test
+    fun `mail while the Inbox is open replaces it above the start screen`() {
+        composeRule.runOnIdle { navController.navigate(CockpitDestination.Inbox.route) }
+        composeRule.runOnIdle { navController.navigate(CockpitDestination.Notes.route) }
+        composeRule.waitForIdle()
+
+        ScreenOpenRequests.offer(request("mail"))
+        composeRule.waitForIdle()
+
+        assertEquals(CockpitDestination.Mail.route, route())
+        composeRule.onNodeWithTag(screenTag(CockpitDestination.Mail)).assertIsDisplayed()
+        assertNull("taken once", ScreenOpenRequests.requests.value)
+        back()
+        assertEquals(CockpitDestination.start.route, route())
+        assertFalse("nothing below the start screen", composeRule.runOnUiThread { navController.previousBackStackEntry != null })
+    }
+
+    @Test
+    fun `mail while Mail is already shown keeps a single Mail entry`() {
+        ScreenOpenRequests.offer(request("mail"))
+        composeRule.waitForIdle()
+        ScreenOpenRequests.offer(request("mail"))
+        composeRule.waitForIdle()
+
+        assertEquals(CockpitDestination.Mail.route, route())
+        back()
+        assertEquals(CockpitDestination.start.route, route())
+    }
+
+    @Test
+    fun `a differently cased mail request leaves the start screen shown`() {
+        ScreenOpenRequests.offer(request("Mail"))
+        composeRule.waitForIdle()
+
+        assertEquals(CockpitDestination.start.route, route())
+    }
+
     private fun tab(label: String): SemanticsNodeInteraction = composeRule.onNode(hasText(label) and isSelectable())
 
     private fun assertUpcomingOpensCalendarAboveStart() {
