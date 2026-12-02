@@ -9,7 +9,7 @@ import {
   deleteTask,
   getReviewProjects,
   getReviewSomeday,
-  getReviewStaleNextActions,
+  getReviewNextActions,
   getReviewWaitingFor,
   moveTask,
   ProjectResponse,
@@ -55,17 +55,14 @@ function project(id: string, fields: Partial<ProjectResponse> = {}): ProjectResp
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
-const LOADERS = [
-  getReviewWaitingFor,
-  getReviewProjects,
-  getReviewStaleNextActions,
-  getReviewSomeday,
-];
+const LOADERS = [getReviewWaitingFor, getReviewProjects, getReviewNextActions, getReviewSomeday];
 
 describe('Review step lists', () => {
   let calls: Call[];
   let tasks: TaskResponse[];
   let projects: ProjectResponse[];
+  /** Ids of the tasks the next-actions step gets as stale. */
+  let staleIds: Set<string>;
   let element: HTMLElement;
   /** Makes the next call of `fn` fail. */
   let failing: unknown;
@@ -123,6 +120,7 @@ describe('Review step lists', () => {
     calls = [];
     tasks = [];
     projects = [];
+    staleIds = new Set();
     failing = undefined;
     loadFails = false;
     loadGate = undefined;
@@ -140,8 +138,9 @@ describe('Review step lists', () => {
           if (loadFails) throw new Error('offline');
         }
         const body = params['body'] as Record<string, unknown> | undefined;
-        if (fn === getReviewWaitingFor || fn === getReviewStaleNextActions) {
-          return { items: tasks };
+        if (fn === getReviewWaitingFor) return { items: tasks };
+        if (fn === getReviewNextActions) {
+          return { items: tasks.map((t) => ({ task: t, stale: staleIds.has(t.id) })) };
         }
         if (fn === getReviewProjects) return { items: projects };
         if (fn === getReviewSomeday) return { tasks, projects };
@@ -483,14 +482,40 @@ describe('Review step lists', () => {
       ];
     });
 
-    it('loads next actions unchanged for more than 30 days', async () => {
+    it('loads every next action and marks the stale ones', async () => {
+      staleIds = new Set(['t1']);
       await render(NextActionsStep);
 
-      expect(callsOf(getReviewStaleNextActions)[0].params).toEqual({ olderThanDays: 30 });
+      expect(callsOf(getReviewNextActions)[0].params).toEqual({ olderThanDays: 30 });
       expect(titles()).toEqual(['Fictional tax form', 'Fictional bike repair']);
-      expect(element.querySelector('.item .meta')?.textContent?.trim()).toBe(
-        'last changed Aug 14, 2026',
+      const [stale, fresh] = [...element.querySelectorAll('.item')];
+      expect(stale.classList).toContain('stale');
+      expect(stale.querySelector('.flag')?.textContent?.trim()).toBe('Stale');
+      expect(stale.querySelector('.meta span:last-child')?.textContent?.trim()).toBe(
+        'unchanged since Aug 14, 2026',
       );
+      expect(fresh.classList).not.toContain('stale');
+      expect(fresh.querySelector('.meta')).toBeNull();
+    });
+
+    it('done completes the action with If-Match and removes it', async () => {
+      await render(NextActionsStep);
+
+      await click(choice('Fictional tax form', 'Done'));
+
+      expect(callsOf(completeTask)[0].params).toEqual({ id: 't1', 'If-Match': '"2"' });
+      expect(titles()).toEqual(['Fictional bike repair']);
+      expect(status()).toBe('Completed “Fictional tax form”.');
+    });
+
+    it('keeps the action when completing it fails', async () => {
+      await render(NextActionsStep);
+      failing = completeTask;
+
+      await click(choice('Fictional tax form', 'Done'));
+
+      expect(titles()).toEqual(['Fictional tax form', 'Fictional bike repair']);
+      expect(status()).toBe('');
     });
 
     it('keep removes the action without calling the server', async () => {
@@ -643,7 +668,7 @@ describe('Review step lists', () => {
   describe.each([
     ['Waiting For', WaitingStep, 'Nothing left to check here.'],
     ['Projects', ProjectsStep, 'No active projects left to review.'],
-    ['Next actions', NextActionsStep, 'No stale next actions.'],
+    ['Next actions', NextActionsStep, 'No next actions.'],
     ['Someday/Maybe', SomedayStep, 'Nothing on Someday/Maybe.'],
   ] as const)('%s shared behavior', (_name, step, empty) => {
     beforeEach(() => {

@@ -1,15 +1,22 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import {
+  completeTask,
   deleteTask,
-  getReviewStaleNextActions,
+  getReviewNextActions,
   moveTask,
   TaskResponse,
 } from '../../../api/generated';
 import { etag } from '../../gtd/data';
 import { StepList } from './step-list';
 
-/** Step 6: next actions not changed for more than 30 days — keep, someday, or delete. */
+/** A next action of the step, `stale` when it was not changed for more than 30 days. */
+export type ReviewNextAction = TaskResponse & { readonly stale: boolean };
+
+/**
+ * Step 6: every open next action, stale ones (> 30 days unchanged) first and marked — done, keep,
+ * someday, or delete.
+ */
 @Component({
   selector: 'app-review-next-actions-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,14 +27,28 @@ import { StepList } from './step-list';
     @if (loaded()) {
       <ul class="items">
         @for (task of items(); track task.id) {
-          <li class="item">
+          <li class="item" [class.stale]="task.stale">
             <div class="what">
               <span class="title">{{ task.title }}</span>
-              <span class="meta" i18n="@@review.next.changed"
-                >last changed {{ task.updatedAt | date: 'mediumDate' }}</span
-              >
+              @if (task.stale) {
+                <span class="meta">
+                  <span class="flag" i18n="@@review.next.staleFlag">Stale</span>
+                  <span i18n="@@review.next.unchangedSince"
+                    >unchanged since {{ task.updatedAt | date: 'mediumDate' }}</span
+                  >
+                </span>
+              }
             </div>
             <div class="choices" role="group" [attr.aria-label]="task.title">
+              <button
+                type="button"
+                class="choice"
+                [disabled]="busy().has(task.id)"
+                (click)="done(task)"
+                i18n="@@review.next.done"
+              >
+                Done
+              </button>
               <button
                 type="button"
                 class="choice"
@@ -58,7 +79,7 @@ import { StepList } from './step-list';
             </div>
           </li>
         } @empty {
-          <li class="empty" i18n="@@review.next.empty">No stale next actions.</li>
+          <li class="empty" i18n="@@review.next.empty">No next actions.</li>
         }
       </ul>
     } @else if (failed()) {
@@ -73,16 +94,25 @@ import { StepList } from './step-list';
     }
   `,
 })
-export class NextActionsStep extends StepList<TaskResponse> {
-  protected async fetch(): Promise<TaskResponse[]> {
-    return (await this.api.invoke(getReviewStaleNextActions, { olderThanDays: 30 })).items;
+export class NextActionsStep extends StepList<ReviewNextAction> {
+  protected async fetch(): Promise<ReviewNextAction[]> {
+    const { items } = await this.api.invoke(getReviewNextActions, { olderThanDays: 30 });
+    return items.map(({ task, stale }) => ({ ...task, stale }));
   }
 
-  protected keep(task: TaskResponse): void {
+  protected done(task: ReviewNextAction): void {
+    void this.decide(
+      task,
+      $localize`:@@review.next.completed:Completed “${task.title}:title:”.`,
+      () => this.api.invoke(completeTask, { id: task.id, 'If-Match': etag(task.version) }),
+    );
+  }
+
+  protected keep(task: ReviewNextAction): void {
     void this.decide(task, $localize`:@@review.kept:Kept “${task.title}:title:”.`);
   }
 
-  protected someday(task: TaskResponse): void {
+  protected someday(task: ReviewNextAction): void {
     void this.decide(
       task,
       $localize`:@@review.movedSomeday:Moved “${task.title}:title:” to Someday.`,
@@ -95,7 +125,7 @@ export class NextActionsStep extends StepList<TaskResponse> {
     );
   }
 
-  protected remove(task: TaskResponse): void {
+  protected remove(task: ReviewNextAction): void {
     void this.decide(
       task,
       $localize`:@@review.deleted:Moved “${task.title}:title:” to the trash.`,

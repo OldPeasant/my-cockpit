@@ -11032,12 +11032,28 @@
           <context context-type="linenumber">17,19</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.next.changed" datatype="html">
-        <source>last changed <x id="INTERPOLATION" equiv-text="{{ task.updatedAt | date: &apos;mediumDate&apos; }}"/></source>
-        <target state="translated">zuletzt geändert am <x id="INTERPOLATION" equiv-text="{{ task.updatedAt | date: &apos;mediumDate&apos; }}"/></target>
+      <trans-unit id="review.next.staleFlag" datatype="html">
+        <source>Stale</source>
+        <target state="translated">Veraltet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">27,28</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.unchangedSince" datatype="html">
+        <source>unchanged since <x id="INTERPOLATION" equiv-text="{{ task.updatedAt | date: &apos;mediumDate&apos; }}"/></source>
+        <target state="translated">unverändert seit <x id="INTERPOLATION" equiv-text="{{ task.updatedAt | date: &apos;mediumDate&apos; }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.done" datatype="html">
+        <source> Done </source>
+        <target state="translated">Erledigt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">47,48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.keep" datatype="html">
@@ -11073,11 +11089,19 @@
         </context-group>
       </trans-unit>
       <trans-unit id="review.next.empty" datatype="html">
-        <source>No stale next actions.</source>
-        <target state="translated">Keine veralteten nächsten Aktionen.</target>
+        <source>No next actions.</source>
+        <target state="translated">Keine nächsten Aktionen.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
           <context context-type="linenumber">61,64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.completed" datatype="html">
+        <source>Completed “<x id="title" equiv-text="task.title"/>”.</source>
+        <target state="translated">„<x id="title" equiv-text="task.title"/>“ erledigt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.kept" datatype="html">
