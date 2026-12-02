@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [SPEC.md,server/src/main/kotlin/ch/sonensei/cockpit/review,server/src/test/kotlin/ch/sonensei/cockpit/review,api/openapi.yaml,web/src/app/api/generated,web/src/app/features/review,web/src/locale,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/test/java/ch/sonensei/cockpit/review,android/app/src/main/res/values/strings_review.xml,android/app/src/main/res/values-de/strings_review.xml]
 prio: 2
-lease_until: 2026-12-02T06:33:36Z
+lease_until: 2026-12-02T06:38:37Z
 ---
 ## Goal
 The owner wants the weekly review to follow GTD's "Review action lists": step 6 (Next Actions) should show
