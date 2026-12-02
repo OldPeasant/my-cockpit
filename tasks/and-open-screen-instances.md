@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [and-open-screen-mail]
 touches: [android/app/src/main/AndroidManifest.xml,android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt,android/app/src/main/java/ch/sonensei/cockpit/ui/CockpitShell.kt,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/main/java/ch/sonensei/cockpit/reminders/ReminderOpenRequests.kt,android/app/src/test/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/reminders,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-02T07:21:54Z
+lease_until: 2026-12-02T07:23:55Z
 ---
 ## Goal
 Bug reported 2026-12-02 by the owner's launcher (OnePlus 13, Android 17, versionCode 342): the launcher's documented
