@@ -31,7 +31,8 @@ Out of scope: any other review step (no mind sweep, no "get creative" capture, n
   Done (completes the task) besides Keep / Someday / Delete; the empty text reads "No next actions."; new strings in
   English and German (`messages.de.xlf`); component tests cover it
   - verified (2026-12-02 07:36+0100 by dell26/agent-1): npm --prefix web run test:ci -- --include src/app/features/review --include src/locale -> 124 passed (after round-2 tests: review 114 + step-lists/inbox 129 passed); step-lists.spec covers all items listed, stale .flag + 'unchanged since Aug 14, 2026', Done -> completeTask with If-Match, empty 'No next actions.'; messages.de.xlf has staleFlag/unchangedSince/done/completed/empty
-- [ ] Android: the same as web in the review wizard's Next Actions step; new strings in `res/values/` and
+- [x] Android: the same as web in the review wizard's Next Actions step; new strings in `res/values/` and
   `res/values-de/`; unit/Compose tests cover it
+  - verified (2026-12-02 07:36+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.review.*' -> 196 passed; ReviewActionsTest (stale flag/order mapping), ReviewDecisionsViewModelTest (completeNextAction, failures, 412), ReviewActionStepsTest Compose (stale row 'Stale · unchanged since', Done/Keep/Someday/Delete, German strings, en/de key parity)
 - [ ] `sh scripts/check.sh` passes
 - ASSUMPTION (2026-12-02 07:10+0100 by dell26/agent-1): Step 6 endpoint renamed to GET /review/steps/next-actions (operation getReviewNextActions, replaces getReviewStaleNextActions); items are {task, stale}; olderThanDays kept as the stale threshold
