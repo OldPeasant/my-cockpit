@@ -20,10 +20,25 @@ overdue sections. This page is the contract between that launcher and the cockpi
 | `inbox` | Inbox |
 | `upcoming` | Calendar |
 | `waitingOverdue` | Waiting |
+| `mail` | Mail (the Inbox card's target when the GTD Inbox is empty but mail is unread) |
+
+Which screen to open for the Inbox section: the launcher decides itself from the counts it already has from the
+[dashboard summary](#server-dashboard-summary-for-third-party-clients), like the Android dashboard's Inbox card.
+The cockpit app loads no counts for the request, and `inbox` always opens the GTD Inbox.
+
+```kotlin
+val screen =
+    if (inbox.tasks.available && inbox.unreadMail.available &&
+        inbox.tasks.count == 0 && inbox.unreadMail.count > 0
+    ) "mail" else "inbox"
+```
+
+That is: `inbox.tasks.count == 0 && inbox.unreadMail.count > 0` -> `mail`, otherwise `inbox`; when a part is
+`available: false` (its count is 0 then, not the real number), use `inbox`.
 
 Rules:
 
-- Only these four values are accepted (case-sensitive). A missing or unknown value, any other extra, or a data URI
+- Only these five values are accepted (case-sensitive). A missing or unknown value, any other extra, or a data URI
   makes the request invalid: the app then opens normally on its start screen (Dashboard), as from the home screen.
   The request never opens an item, and no other screen can be asked for.
 - Nothing is returned to the caller (start it with `startActivity`, not for a result).
@@ -39,7 +54,7 @@ fun openCockpitScreen(context: Context, screen: String) {
     val intent =
         Intent("ch.sonensei.cockpit.action.OPEN_SCREEN")
             .setPackage("ch.sonensei.cockpit")
-            .putExtra("screen", screen) // "today" | "inbox" | "upcoming" | "waitingOverdue"
+            .putExtra("screen", screen) // "today" | "inbox" | "upcoming" | "waitingOverdue" | "mail"
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     try {
         context.startActivity(intent)

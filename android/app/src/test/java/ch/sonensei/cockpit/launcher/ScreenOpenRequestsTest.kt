@@ -31,6 +31,7 @@ class ScreenOpenRequestsTest {
                 "inbox" to CockpitDestination.Inbox,
                 "upcoming" to CockpitDestination.Calendar,
                 "waitingOverdue" to CockpitDestination.Waiting,
+                "mail" to CockpitDestination.Mail,
             )
         expected.forEach { (value, destination) ->
             assertEquals(value, destination, ScreenOpenRequests.parse(request(value))?.destination)

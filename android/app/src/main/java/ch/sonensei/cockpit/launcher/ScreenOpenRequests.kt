@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The screens another app (the owner's launcher, docs/LAUNCHER.md) may open: the targets of the Android dashboard cards
- * of the same sections. [value] is the public `screen` extra; nothing else can be asked for.
+ * of the same sections, plus Mail (the Inbox card's other target). [value] is the public `screen` extra; nothing else can be asked for.
  */
 enum class LauncherScreen(
     val value: String,
@@ -18,6 +18,9 @@ enum class LauncherScreen(
     INBOX("inbox", CockpitDestination.Inbox),
     UPCOMING("upcoming", CockpitDestination.Calendar),
     WAITING_OVERDUE("waitingOverdue", CockpitDestination.Waiting),
+
+    /** The Inbox card's target when the GTD Inbox is empty but mail is unread; the launcher picks it from its counts. */
+    MAIL("mail", CockpitDestination.Mail),
     ;
 
     companion object {
