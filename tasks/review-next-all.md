@@ -1,0 +1,32 @@
+---
+title: Weekly review: show all Next actions (stale ones first)
+status: todo
+owner:
+deps: []
+touches: [SPEC.md,server/src/main/kotlin/ch/sonensei/cockpit/review,server/src/test/kotlin/ch/sonensei/cockpit/review,api/openapi.yaml,web/src/app/api/generated,web/src/app/features/review,web/src/locale,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/test/java/ch/sonensei/cockpit/review,android/app/src/main/res/values/strings_review.xml,android/app/src/main/res/values-de/strings_review.xml]
+prio: 2
+---
+## Goal
+The owner wants the weekly review to follow GTD's "Review action lists": step 6 (Next Actions) should show
+**every** open next action, not only the ones unchanged for more than 30 days. The point of the step is a quick look
+over the whole list: tick off what is done, drop or defer what is no longer relevant, and spot follow-up steps.
+Stale ones (> 30 days unchanged) should still stand out, so the old benefit is kept.
+
+Today: `ReviewDataService.staleNextActions` + `GET /api/v1/review/steps/stale-next-actions` (operation
+`getReviewStaleNextActions`), used by `web/src/app/features/review/steps/next-actions-step.ts` and Android
+`review/ReviewViewModel.kt` / `ReviewActionSteps.kt`. Choices per item today: Keep / Someday / Delete.
+
+Out of scope: any other review step (no mind sweep, no "get creative" capture, no checklists step).
+
+## Acceptance criteria
+- [ ] SPEC.md §8.6 step 6 says: all open Next actions, stale ones (> 30 days unchanged) first and marked, choices
+  done / keep / someday / delete
+- [ ] Server: the review returns every open Next action (not in a tickler, as today), stale ones first (least recently
+  changed first), then the others in list order, each with a `stale` flag; `api/openapi.yaml` and the web client are
+  regenerated. Server tests cover the ordering, the flag and the 30-day boundary
+- [ ] Web: step 6 lists all next actions, marks stale ones visibly (e.g. "unchanged since <date>"), and offers
+  Done (completes the task) besides Keep / Someday / Delete; the empty text reads "No next actions."; new strings in
+  English and German (`messages.de.xlf`); component tests cover it
+- [ ] Android: the same as web in the review wizard's Next Actions step; new strings in `res/values/` and
+  `res/values-de/`; unit/Compose tests cover it
+- [ ] `sh scripts/check.sh` passes
