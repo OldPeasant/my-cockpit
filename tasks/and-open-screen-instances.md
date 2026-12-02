@@ -50,6 +50,7 @@ Fix:
 - [x] `docs/LAUNCHER.md`: the adb example uses the launcher's flags (`-f 0x34000000`, NEW_TASK | CLEAR_TOP |
   SINGLE_TOP), with a note that without them a running app is only brought to the front; mention the single instance
   - verified (2026-12-02 08:04+0100 by dell26/agent-1): git diff docs/LAUNCHER.md -> adb example uses -f 0x34000000 (NEW_TASK 0x10000000 | CLEAR_TOP 0x04000000 | SINGLE_TOP 0x20000000), note that without the flags a running app is only brought to the front, singleTask single-instance paragraph added
-- [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- [x] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-02 08:14+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug -> BUILD SUCCESSFUL; sh scripts/check.sh -> == all checks passed
 - ASSUMPTION (2026-12-02 08:04+0100 by dell26/agent-1): singleTask on a real device assumed to give one MainActivity and route OPEN_SCREEN/reminder intents to onNewIntent (standard Android behaviour); not checked with dumpsys because no device/emulator is available
 - ASSUMPTION (2026-12-02 08:06+0100 by dell26/agent-1): singleTask side effect accepted (review CR-1): an app icon tap now clears activities above MainActivity in its task (e.g. the camera opened for a note photo); the task requires singleTask and ShareActivity/CaptureActivity live in their own tasks
