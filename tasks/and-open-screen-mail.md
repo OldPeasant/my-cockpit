@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-02T07:08:49Z
+lease_until: 2026-12-02T07:13:50Z
 ---
 ## Goal
 Requested by the owner (2026-12-02): the custom launcher shows the Inbox section (ToDos + unread mail) from
