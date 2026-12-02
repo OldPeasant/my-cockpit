@@ -31,3 +31,4 @@ Out of scope: any other review step (no mind sweep, no "get creative" capture, n
 - [ ] Android: the same as web in the review wizard's Next Actions step; new strings in `res/values/` and
   `res/values-de/`; unit/Compose tests cover it
 - [ ] `sh scripts/check.sh` passes
+- ASSUMPTION (2026-12-02 07:10+0100 by dell26/agent-1): Step 6 endpoint renamed to GET /review/steps/next-actions (operation getReviewNextActions, replaces getReviewStaleNextActions); items are {task, stale}; olderThanDays kept as the stale threshold
