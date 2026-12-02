@@ -44,7 +44,8 @@ Fix:
   (Recents/recreation, login, Back to Dashboard) still hold
 - [ ] Robolectric tests cover a request arriving while the app is already running (`onNewIntent`) and a request
   not taken by a stopped shell; existing launcher and reminder tests pass
-- [ ] `docs/LAUNCHER.md`: the adb example uses the launcher's flags (`-f 0x34000000`, NEW_TASK | CLEAR_TOP |
+- [x] `docs/LAUNCHER.md`: the adb example uses the launcher's flags (`-f 0x34000000`, NEW_TASK | CLEAR_TOP |
   SINGLE_TOP), with a note that without them a running app is only brought to the front; mention the single instance
+  - verified (2026-12-02 08:04+0100 by dell26/agent-1): git diff docs/LAUNCHER.md -> adb example uses -f 0x34000000 (NEW_TASK 0x10000000 | CLEAR_TOP 0x04000000 | SINGLE_TOP 0x20000000), note that without the flags a running app is only brought to the front, singleTask single-instance paragraph added
 - [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-12-02 08:04+0100 by dell26/agent-1): singleTask on a real device assumed to give one MainActivity and route OPEN_SCREEN/reminder intents to onNewIntent (standard Android behaviour); not checked with dumpsys because no device/emulator is available
