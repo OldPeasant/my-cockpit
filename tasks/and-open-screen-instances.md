@@ -1,11 +1,11 @@
 ---
 title: Android: launcher/reminder open requests land in a hidden MainActivity (singleTask + lifecycle-aware)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [and-open-screen-mail]
 touches: [android/app/src/main/AndroidManifest.xml,android/app/src/main/java/ch/sonensei/cockpit/MainActivity.kt,android/app/src/main/java/ch/sonensei/cockpit/ui/CockpitShell.kt,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/main/java/ch/sonensei/cockpit/reminders/ReminderOpenRequests.kt,android/app/src/test/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/reminders,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-02T07:34:03Z
+lease_until: 
 ---
 ## Goal
 Bug reported 2026-12-02 by the owner's launcher (OnePlus 13, Android 17, versionCode 342): the launcher's documented
@@ -54,3 +54,4 @@ Fix:
   - verified (2026-12-02 08:14+0100 by dell26/agent-1): android/gradlew -p android ktlintCheck testDebugUnitTest lintDebug -> BUILD SUCCESSFUL; sh scripts/check.sh -> == all checks passed
 - ASSUMPTION (2026-12-02 08:04+0100 by dell26/agent-1): singleTask on a real device assumed to give one MainActivity and route OPEN_SCREEN/reminder intents to onNewIntent (standard Android behaviour); not checked with dumpsys because no device/emulator is available
 - ASSUMPTION (2026-12-02 08:06+0100 by dell26/agent-1): singleTask side effect accepted (review CR-1): an app icon tap now clears activities above MainActivity in its task (e.g. the camera opened for a note photo); the task requires singleTask and ShareActivity/CaptureActivity live in their own tasks
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 77s on 74edd8670; criteria verified 5/6, skipped #1
