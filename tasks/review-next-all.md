@@ -34,5 +34,6 @@ Out of scope: any other review step (no mind sweep, no "get creative" capture, n
 - [x] Android: the same as web in the review wizard's Next Actions step; new strings in `res/values/` and
   `res/values-de/`; unit/Compose tests cover it
   - verified (2026-12-02 07:36+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.review.*' -> 196 passed; ReviewActionsTest (stale flag/order mapping), ReviewDecisionsViewModelTest (completeNextAction, failures, 412), ReviewActionStepsTest Compose (stale row 'Stale · unchanged since', Done/Keep/Someday/Delete, German strings, en/de key parity)
-- [ ] `sh scripts/check.sh` passes
+- [x] `sh scripts/check.sh` passes
+  - verified (2026-12-02 07:45+0100 by dell26/agent-1): sh scripts/check.sh at 9f5895856 (server check, web lint+tests+build, android ktlint+unit tests+lint) -> all checks passed, exit 0
 - ASSUMPTION (2026-12-02 07:10+0100 by dell26/agent-1): Step 6 endpoint renamed to GET /review/steps/next-actions (operation getReviewNextActions, replaces getReviewStaleNextActions); items are {task, stale}; olderThanDays kept as the stale threshold
