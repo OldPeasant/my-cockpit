@@ -18,10 +18,11 @@ least one unread mail -> `mail`, otherwise `inbox`. The cockpit app does not loa
 opening the GTD Inbox.
 
 ## Acceptance criteria
-- [ ] The exported `OPEN_SCREEN` intent accepts `screen=mail` and opens Mail (`CockpitDestination.Mail`, the same
+- [x] The exported `OPEN_SCREEN` intent accepts `screen=mail` and opens Mail (`CockpitDestination.Mail`, the same
   screen as the Dashboard Inbox card's Mail target), with the same rules as the other values (login first, reuse of
   the running activity, Back returns to the Dashboard, no reopen on recreate/Recents); the four existing values and the
   strict validation (unknown/missing value, extra extras, data URI -> start screen) are unchanged
+  - verified (2026-12-02 07:58+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (Robolectric, real MainActivity + CockpitShell): ScreenOpenRequestsTest/LauncherActivityIntentTest/LauncherShellTest/LauncherPendingShellTest cover screen=mail -> CockpitDestination.Mail (cold start across login, onNewIntent reuse, Back to Dashboard, no reopen on recreate/Recents, Mail/MAIL/extra extra rejected); existing four values + invalid-request tests unchanged -> all pass (32 launcher tests, 6025 total, 0 failures)
 - [x] `docs/LAUNCHER.md` lists `mail` in the table and the example, and describes the recommended launcher rule
   (`inbox.tasks.count == 0 && inbox.unreadMail.count > 0` -> `mail`, else `inbox`; when a part is
   `available: false`, use `inbox`)
