@@ -47,3 +47,4 @@ Fix:
 - [ ] `docs/LAUNCHER.md`: the adb example uses the launcher's flags (`-f 0x34000000`, NEW_TASK | CLEAR_TOP |
   SINGLE_TOP), with a note that without them a running app is only brought to the front; mention the single instance
 - [ ] `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- ASSUMPTION (2026-12-02 08:04+0100 by dell26/agent-1): singleTask on a real device assumed to give one MainActivity and route OPEN_SCREEN/reminder intents to onNewIntent (standard Android behaviour); not checked with dumpsys because no device/emulator is available
