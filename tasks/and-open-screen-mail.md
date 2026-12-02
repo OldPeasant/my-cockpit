@@ -1,11 +1,11 @@
 ---
 title: Android: launcher intent can open Mail (screen=mail)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-02T07:18:54Z
+lease_until: 
 ---
 ## Goal
 Requested by the owner (2026-12-02): the custom launcher shows the Inbox section (ToDos + unread mail) from
@@ -30,3 +30,4 @@ opening the GTD Inbox.
 - [x] Unit/Robolectric tests in `android/app/src/test/java/ch/sonensei/cockpit/launcher` cover `mail` (parse and
   shell navigation); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
   - verified (2026-12-02 07:58+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> exit 0, 6025 tests 0 failures; launcher tests cover mail parse + shell navigation; sh scripts/check.sh -> all checks passed
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 84s on 24b8bd66d; criteria verified 3/3
