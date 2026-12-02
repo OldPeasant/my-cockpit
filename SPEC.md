@@ -517,7 +517,8 @@ completed_at, step)`):
 3. **Review upcoming calendar** (next 14 days).
 4. **Waiting For:** each item — still waiting / follow up / done.
 5. **Projects:** each active project — has next step? (stalled ones first), status change.
-6. **Next Actions:** stale (> 30 days) items — keep / someday / delete.
+6. **Next Actions:** all open Next actions, stale ones (> 30 days unchanged) first and marked —
+   done / keep / someday / delete.
 7. **Someday/Maybe:** activate / keep / delete.
 8. **Habits & journal reflection** (optional free text saved as journal entry).
 

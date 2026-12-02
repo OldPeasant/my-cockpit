@@ -164,27 +164,29 @@ class WeeklyReviewController(
 	@ApiResponse(responseCode = "200", description = "The projects")
 	fun projects(): ReviewProjectListResponse = ReviewProjectListResponse(data.projects().map(ProjectResponse::of))
 
-	@GetMapping("/steps/stale-next-actions", produces = [MediaType.APPLICATION_JSON_VALUE, PROBLEM_JSON])
+	@GetMapping("/steps/next-actions", produces = [MediaType.APPLICATION_JSON_VALUE, PROBLEM_JSON])
 	@Operation(
-		operationId = "getReviewStaleNextActions",
-		summary = "Step 6: stale next actions",
-		description = "Open Next actions not changed for more than `olderThanDays` days, least recently changed first.",
+		operationId = "getReviewNextActions",
+		summary = "Step 6: next actions",
+		description =
+			"Every open Next action (not in a tickler). Stale ones (not changed for more than `olderThanDays` days) come " +
+				"first, least recently changed first, then the others in list order.",
 	)
 	@ApiResponse(
 		responseCode = "200",
 		description = "The tasks",
-		content = [Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = Schema(implementation = ReviewTaskListResponse::class))],
+		content = [Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = Schema(implementation = ReviewNextActionListResponse::class))],
 	)
 	@ReviewBadRequestResponse
-	fun staleNextActions(
-		@Parameter(description = "Days without a change (1 to 3650)")
+	fun nextActions(
+		@Parameter(description = "Days without a change after which a next action is stale (1 to 3650)")
 		@RequestParam(required = false, defaultValue = "${ReviewDataService.STALE_DAYS}")
 		olderThanDays: Int,
-	): ReviewTaskListResponse {
+	): ReviewNextActionListResponse {
 		if (olderThanDays !in 1..ReviewDataService.MAX_STALE_DAYS) {
 			throw InvalidRequestException("olderThanDays", "must be between 1 and ${ReviewDataService.MAX_STALE_DAYS}")
 		}
-		return ReviewTaskListResponse(data.staleNextActions(olderThanDays).map(TaskResponse::of))
+		return ReviewNextActionListResponse(data.nextActions(olderThanDays).map(ReviewNextActionResponse::of))
 	}
 
 	@GetMapping("/steps/someday", produces = [MediaType.APPLICATION_JSON_VALUE])

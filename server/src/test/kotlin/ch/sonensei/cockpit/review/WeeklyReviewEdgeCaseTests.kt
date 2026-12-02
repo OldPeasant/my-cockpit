@@ -120,6 +120,15 @@ class WeeklyReviewEdgeCaseTests(
 		field: String = "items",
 	): List<String> = node.get(field).toList().map { it.get("title").asString() }
 
+	private fun nextTitles(node: JsonNode): List<String> = node.get("items").toList().map { it.get("task").get("title").asString() }
+
+	private fun staleTitles(node: JsonNode): List<String> =
+		node
+			.get("items")
+			.toList()
+			.filter { it.get("stale").asBoolean() }
+			.map { it.get("task").get("title").asString() }
+
 	private fun <T> atTime(
 		instant: Instant,
 		action: () -> T,
@@ -348,7 +357,7 @@ class WeeklyReviewEdgeCaseTests(
 		tasks.move(someday, TaskMove(TaskList.SOMEDAY, ticklerDate = inFiveDays)) {}
 
 		titles(step("waiting-for")) shouldContainExactly listOf("Visible waiting")
-		titles(step("stale-next-actions")) shouldContainExactly listOf("Visible stale")
+		nextTitles(step("next-actions")) shouldContainExactly listOf("Visible stale")
 		titles(step("someday"), "tasks") shouldContainExactly listOf("Visible someday")
 	}
 
@@ -380,7 +389,7 @@ class WeeklyReviewEdgeCaseTests(
 		project("Dropped", ProjectStatus.DROPPED)
 
 		titles(step("waiting-for")) shouldContainExactly listOf("Kept waiting")
-		titles(step("stale-next-actions")) shouldContainExactly listOf("Kept stale")
+		nextTitles(step("next-actions")) shouldContainExactly listOf("Kept stale")
 		val someday = step("someday")
 		titles(someday, "tasks") shouldContainExactly listOf("Kept someday")
 		titles(someday, "projects") shouldContainExactly listOf("Kept someday project")
@@ -397,16 +406,20 @@ class WeeklyReviewEdgeCaseTests(
 		tasks.update(touched, TaskChanges(notesMd = Change("Still relevant"))) {}
 		task("A day and a second", TaskList.NEXT, NOW.minus(Duration.ofDays(1)).minusSeconds(1))
 
-		titles(step("stale-next-actions")) shouldContainExactly listOf("Just over 30 days")
-		titles(step("stale-next-actions?olderThanDays=1")) shouldContainExactly
+		val defaults = step("next-actions")
+		staleTitles(defaults) shouldContainExactly listOf("Just over 30 days")
+		// The others follow in list order, unflagged.
+		nextTitles(defaults) shouldContainExactly listOf("Just over 30 days", "Exactly 30 days", "Changed today", "A day and a second")
+		staleTitles(step("next-actions?olderThanDays=1")) shouldContainExactly
 			listOf("Just over 30 days", "Exactly 30 days", "A day and a second")
-		titles(step("stale-next-actions?olderThanDays=3650")) shouldContainExactly emptyList<String>()
+		staleTitles(step("next-actions?olderThanDays=3650")) shouldContainExactly emptyList<String>()
+		nextTitles(step("next-actions?olderThanDays=3650")) shouldHaveSize 4
 	}
 
 	@Test
 	fun `olderThanDays must be a number`() {
-		mockMvc.get("$REVIEWS/steps/stale-next-actions?olderThanDays=abc").andExpect { status { isBadRequest() } }
-		mockMvc.get("$REVIEWS/steps/stale-next-actions?olderThanDays=-1").andExpect { status { isBadRequest() } }
+		mockMvc.get("$REVIEWS/steps/next-actions?olderThanDays=abc").andExpect { status { isBadRequest() } }
+		mockMvc.get("$REVIEWS/steps/next-actions?olderThanDays=-1").andExpect { status { isBadRequest() } }
 	}
 
 	// --- more than one service page
@@ -433,7 +446,7 @@ class WeeklyReviewEdgeCaseTests(
 		waiting.first() shouldBe "Waiting %03d".format(count - 1)
 		waiting shouldContainExactly (count - 1 downTo 0).map { "Waiting %03d".format(it) }
 
-		val stale = titles(step("stale-next-actions"))
+		val stale = nextTitles(step("next-actions"))
 		stale shouldHaveSize count
 		stale shouldContainExactly (count - 1 downTo 0).map { "Stale %03d".format(it) }
 	}

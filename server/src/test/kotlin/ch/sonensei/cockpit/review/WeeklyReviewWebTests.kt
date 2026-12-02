@@ -107,6 +107,8 @@ class WeeklyReviewWebTests(
 		field: String = "items",
 	): List<String> = node.get(field).toList().map { it.get("title").asString() }
 
+	private fun nextTitles(node: JsonNode): List<String> = node.get("items").toList().map { it.get("task").get("title").asString() }
+
 	/** Creates a task at [at] (its last change), then sets the clock back to [NOW]. */
 	private fun task(
 		title: String,
@@ -214,23 +216,27 @@ class WeeklyReviewWebTests(
 	// --- step data
 
 	@Test
-	fun `stale next actions are open Next tasks unchanged for more than 30 days, oldest first`() {
+	fun `next actions are every open Next task, stale ones first and flagged, the others in list order`() {
 		val old = task("Old", TaskList.NEXT, NOW.minus(Duration.ofDays(40)))
 		val older = task("Older", TaskList.NEXT, NOW.minus(Duration.ofDays(50)))
-		task("Recent", TaskList.NEXT, NOW.minus(Duration.ofDays(10)))
+		val recent = task("Recent", TaskList.NEXT, NOW.minus(Duration.ofDays(10)))
+		val fresh = task("Fresh", TaskList.NEXT)
 		task("Old inbox", TaskList.INBOX, NOW.minus(Duration.ofDays(40)))
 		val done = task("Old done", TaskList.NEXT, NOW.minus(Duration.ofDays(40)))
 		clock.set(NOW.minus(Duration.ofDays(35)))
 		tasks.complete(done) {}
 		clock.set(NOW)
 
-		val stale = step("stale-next-actions")
-		titles(stale) shouldContainExactly listOf("Older", "Old")
-		stale.get("items").toList().map { it.get("id").asString() } shouldContainExactly listOf(older.toString(), old.toString())
+		val items = step("next-actions").get("items").toList()
+		items.map { it.get("task").get("id").asString() } shouldContainExactly
+			listOf(older, old, recent, fresh).map(UUID::toString)
+		items.map { it.get("stale").asBoolean() } shouldContainExactly listOf(true, true, false, false)
 
-		titles(step("stale-next-actions?olderThanDays=5")) shouldContainExactly listOf("Older", "Old", "Recent")
-		mockMvc.get("$REVIEWS/steps/stale-next-actions?olderThanDays=0").andExpect { status { isBadRequest() } }
-		mockMvc.get("$REVIEWS/steps/stale-next-actions?olderThanDays=3651").andExpect { status { isBadRequest() } }
+		val fiveDays = step("next-actions?olderThanDays=5")
+		nextTitles(fiveDays) shouldContainExactly listOf("Older", "Old", "Recent", "Fresh")
+		fiveDays.get("items").toList().map { it.get("stale").asBoolean() } shouldContainExactly listOf(true, true, true, false)
+		mockMvc.get("$REVIEWS/steps/next-actions?olderThanDays=0").andExpect { status { isBadRequest() } }
+		mockMvc.get("$REVIEWS/steps/next-actions?olderThanDays=3651").andExpect { status { isBadRequest() } }
 	}
 
 	@Test

@@ -191,6 +191,8 @@ export type { RespondToInvitationRequest } from './models/respond-to-invitation-
 export type { RestoreReportResponse } from './models/restore-report-response';
 export type { RestoreResultResponse } from './models/restore-result-response';
 export type { ReviewEventsResponse } from './models/review-events-response';
+export type { ReviewNextActionListResponse } from './models/review-next-action-list-response';
+export type { ReviewNextActionResponse } from './models/review-next-action-response';
 export type { ReviewProjectListResponse } from './models/review-project-list-response';
 export type { ReviewSomedayResponse } from './models/review-someday-response';
 export type { ReviewTaskListResponse } from './models/review-task-list-response';

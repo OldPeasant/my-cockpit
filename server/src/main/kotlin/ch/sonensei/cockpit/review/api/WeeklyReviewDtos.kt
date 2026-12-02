@@ -4,6 +4,7 @@ import ch.sonensei.cockpit.calendar.api.OccurrenceResponse
 import ch.sonensei.cockpit.gtd.api.ProjectResponse
 import ch.sonensei.cockpit.gtd.api.TaskResponse
 import ch.sonensei.cockpit.review.domain.ReviewEvents
+import ch.sonensei.cockpit.review.domain.ReviewNextAction
 import ch.sonensei.cockpit.review.domain.ReviewStep
 import ch.sonensei.cockpit.review.domain.SomedayItems
 import ch.sonensei.cockpit.review.domain.WeeklyReview
@@ -55,6 +56,22 @@ data class MoveWeeklyReviewRequest(
 @Schema(description = "Tasks of a review step, in the order the step shows them")
 data class ReviewTaskListResponse(
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val items: List<TaskResponse>,
+)
+
+@Schema(description = "A next action of the review step, with whether it is stale")
+data class ReviewNextActionResponse(
+	@get:Schema(requiredMode = RequiredMode.REQUIRED) val task: TaskResponse,
+	@get:Schema(description = "`true` when the task was not changed for longer than the stale limit", requiredMode = RequiredMode.REQUIRED)
+	val stale: Boolean,
+) {
+	companion object {
+		fun of(item: ReviewNextAction) = ReviewNextActionResponse(TaskResponse.of(item.task), item.stale)
+	}
+}
+
+@Schema(description = "Next actions of the review: stale ones first (least recently changed first), then the others in list order")
+data class ReviewNextActionListResponse(
+	@get:Schema(requiredMode = RequiredMode.REQUIRED) val items: List<ReviewNextActionResponse>,
 )
 
 @Schema(description = "Projects of a review step, in the order the step shows them")

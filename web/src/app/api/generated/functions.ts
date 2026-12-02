@@ -423,14 +423,14 @@ export type { GetCurrentWeeklyReview$Params as GetCurrentWeeklyReview$Params } f
 export { getCurrentWeeklyReview as getCurrentWeeklyReview } from './fn/weekly-review/get-current-weekly-review';
 export type { GetWeeklyReviewStatus$Params as GetWeeklyReviewStatus$Params } from './fn/weekly-review/get-weekly-review-status';
 export { getWeeklyReviewStatus as getWeeklyReviewStatus } from './fn/weekly-review/get-weekly-review-status';
+export type { GetReviewNextActions$Params as GetReviewNextActions$Params } from './fn/weekly-review/get-review-next-actions';
+export { getReviewNextActions as getReviewNextActions } from './fn/weekly-review/get-review-next-actions';
 export type { GetReviewPastEvents$Params as GetReviewPastEvents$Params } from './fn/weekly-review/get-review-past-events';
 export { getReviewPastEvents as getReviewPastEvents } from './fn/weekly-review/get-review-past-events';
 export type { GetReviewProjects$Params as GetReviewProjects$Params } from './fn/weekly-review/get-review-projects';
 export { getReviewProjects as getReviewProjects } from './fn/weekly-review/get-review-projects';
 export type { GetReviewSomeday$Params as GetReviewSomeday$Params } from './fn/weekly-review/get-review-someday';
 export { getReviewSomeday as getReviewSomeday } from './fn/weekly-review/get-review-someday';
-export type { GetReviewStaleNextActions$Params as GetReviewStaleNextActions$Params } from './fn/weekly-review/get-review-stale-next-actions';
-export { getReviewStaleNextActions as getReviewStaleNextActions } from './fn/weekly-review/get-review-stale-next-actions';
 export type { GetReviewUpcomingEvents$Params as GetReviewUpcomingEvents$Params } from './fn/weekly-review/get-review-upcoming-events';
 export { getReviewUpcomingEvents as getReviewUpcomingEvents } from './fn/weekly-review/get-review-upcoming-events';
 export type { GetReviewWaitingFor$Params as GetReviewWaitingFor$Params } from './fn/weekly-review/get-review-waiting-for';

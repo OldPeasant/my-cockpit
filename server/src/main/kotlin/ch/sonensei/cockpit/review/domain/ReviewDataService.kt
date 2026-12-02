@@ -26,6 +26,12 @@ data class SomedayItems(
 	val projects: List<ProjectView>,
 )
 
+/** A Next action of the review, [stale] when it was not changed for longer than the stale limit. */
+data class ReviewNextAction(
+	val task: Task,
+	val stale: Boolean,
+)
+
 /** The occurrences of a calendar step, from [from] (inclusive) to [to] (exclusive). */
 data class ReviewEvents(
 	val from: Instant,
@@ -46,12 +52,15 @@ class ReviewDataService(
 	private val settings: SettingsService,
 	private val clock: Clock,
 ) {
-	/** Open Next actions not changed for more than [olderThanDays] days, least recently changed first. */
-	fun staleNextActions(olderThanDays: Int = STALE_DAYS): List<Task> {
-		val cutoff = clock.instant().minus(Duration.ofDays(olderThanDays.toLong()))
-		return allTasks(TaskList.NEXT)
-			.filter { checkNotNull(it.updatedAt).isBefore(cutoff) }
-			.sortedWith(compareBy<Task>({ it.updatedAt }, { it.id }))
+	/**
+	 * Every open Next action (not in a tickler): the stale ones (not changed for more than [staleAfterDays] days) first,
+	 * least recently changed first, then the others in list order.
+	 */
+	fun nextActions(staleAfterDays: Int = STALE_DAYS): List<ReviewNextAction> {
+		val cutoff = clock.instant().minus(Duration.ofDays(staleAfterDays.toLong()))
+		val (stale, fresh) = allTasks(TaskList.NEXT).partition { checkNotNull(it.updatedAt).isBefore(cutoff) }
+		return stale.sortedWith(compareBy<Task>({ it.updatedAt }, { it.id })).map { ReviewNextAction(it, stale = true) } +
+			fresh.map { ReviewNextAction(it, stale = false) }
 	}
 
 	/** Open Waiting For tasks, waiting longest first (those without a date last), then in list order. */
