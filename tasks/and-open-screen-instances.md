@@ -44,8 +44,9 @@ Fix:
 - [x] Reminder notifications still open their item, also when the app is already running; the existing rules above
   (Recents/recreation, login, Back to Dashboard) still hold
   - verified (2026-12-02 08:14+0100 by dell26/agent-1): android/gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' --tests 'ch.sonensei.cockpit.reminders.*' -> 155 passed, 0 failed: ReminderActivityIntentTest (onNewIntent while open, no reopen on recreate/Recents), LauncherPendingShellTest (request survives login, Back to Dashboard), LauncherStoppedShellTest (TASK reminder opens detail above Next after restart)
-- [ ] Robolectric tests cover a request arriving while the app is already running (`onNewIntent`) and a request
+- [x] Robolectric tests cover a request arriving while the app is already running (`onNewIntent`) and a request
   not taken by a stopped shell; existing launcher and reminder tests pass
+  - verified (2026-12-02 08:14+0100 by dell26/agent-1): LauncherActivityIntentTest (onNewIntent while running, 13 passed) + new LauncherStoppedShellTest (request not taken by a stopped shell, 8 passed); all launcher and reminder tests pass (155/155)
 - [x] `docs/LAUNCHER.md`: the adb example uses the launcher's flags (`-f 0x34000000`, NEW_TASK | CLEAR_TOP |
   SINGLE_TOP), with a note that without them a running app is only brought to the front; mention the single instance
   - verified (2026-12-02 08:04+0100 by dell26/agent-1): git diff docs/LAUNCHER.md -> adb example uses -f 0x34000000 (NEW_TASK 0x10000000 | CLEAR_TOP 0x04000000 | SINGLE_TOP 0x20000000), note that without the flags a running app is only brought to the front, singleTask single-instance paragraph added
