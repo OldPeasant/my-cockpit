@@ -41,8 +41,9 @@ Fix:
 - [x] Screen and reminder open requests are only taken while the activity is at least STARTED; a stopped instance
   leaves a pending request for the visible one
   - verified (2026-12-02 08:14+0100 by dell26/agent-1): android/gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' -> LauncherStoppedShellTest: stopped (CREATED) shell leaves screen and reminder requests pending, resumed shell takes them once; STARTED (paused) shell takes them; 8/8 passed
-- [ ] Reminder notifications still open their item, also when the app is already running; the existing rules above
+- [x] Reminder notifications still open their item, also when the app is already running; the existing rules above
   (Recents/recreation, login, Back to Dashboard) still hold
+  - verified (2026-12-02 08:14+0100 by dell26/agent-1): android/gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.launcher.*' --tests 'ch.sonensei.cockpit.reminders.*' -> 155 passed, 0 failed: ReminderActivityIntentTest (onNewIntent while open, no reopen on recreate/Recents), LauncherPendingShellTest (request survives login, Back to Dashboard), LauncherStoppedShellTest (TASK reminder opens detail above Next after restart)
 - [ ] Robolectric tests cover a request arriving while the app is already running (`onNewIntent`) and a request
   not taken by a stopped shell; existing launcher and reminder tests pass
 - [x] `docs/LAUNCHER.md`: the adb example uses the launcher's flags (`-f 0x34000000`, NEW_TASK | CLEAR_TOP |
