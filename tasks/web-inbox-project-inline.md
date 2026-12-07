@@ -24,8 +24,9 @@ None) instead of through a separate "To project" action that preselects the firs
 - [ ] With **New project…**, the actions that use the project stay disabled until the name isn't blank; the project is
   created on the action (a retry after a failed move reuses it, as `createdProjects` does today). A stalled project
   gets the item as its next step, as "To project" does today
-- [ ] The separate "To project" action (button, keyboard shortcut if any, prompt) is removed; help/shortcut texts that
+- [x] The separate "To project" action (button, keyboard shortcut if any, prompt) is removed; help/shortcut texts that
   mention it are updated
+  - verified (2026-12-07 08:23+0100 by dell26/agent-1): grep 'To project|inbox.action.project' web/src web/e2e -> none left; inbox-actions.spec maps key p to null; xlf units removed (en+de); phase1 e2e uses the inline select + N; ng test inbox -> 112 passed
 - [ ] Unit tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without a
   project, clearing a captured project, new project (blank name disabled, retry reuses it);
   `cd web && npm run check` and `sh scripts/check.sh` pass
