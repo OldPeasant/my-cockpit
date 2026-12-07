@@ -705,5 +705,5 @@ private fun InboxActionKind.confirmLabel() =
         InboxActionKind.WAITING -> R.string.inbox_confirm_waiting
         InboxActionKind.SCHEDULE -> R.string.inbox_confirm_schedule
         InboxActionKind.TICKLER -> R.string.inbox_confirm_tickler
-        else -> R.string.inbox_confirm_tickler
+        else -> error("$this needs no prompt")
     }

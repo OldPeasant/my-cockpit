@@ -107,9 +107,10 @@ data class InboxUiState(
     fun enabled(kind: InboxActionKind): Boolean = actionsEnabled && !(kind.usesProject() && clarification.projectIncomplete)
 }
 
-/** Whether [this] files the item under the chosen project. */
-fun InboxActionKind.usesProject(): Boolean =
-    this == InboxActionKind.NEXT || this == InboxActionKind.WAITING || this == InboxActionKind.SCHEDULE || this == InboxActionKind.SOMEDAY
+/** Whether [this] files the item under the chosen project ("Next", "Waiting", "Schedule", "Someday"); the only definition of that set. */
+fun InboxActionKind.usesProject(): Boolean = this in PROJECT_KINDS
+
+private val PROJECT_KINDS = setOf(InboxActionKind.NEXT, InboxActionKind.WAITING, InboxActionKind.SCHEDULE, InboxActionKind.SOMEDAY)
 
 /** The Inbox and its processing mode (SPEC.md §5.3): one item at a time, clarified inline, then moved out. */
 @HiltViewModel

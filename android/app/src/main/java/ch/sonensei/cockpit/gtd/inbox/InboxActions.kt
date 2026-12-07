@@ -97,9 +97,22 @@ sealed interface ProcessResult {
     ) : ProcessResult
 }
 
-/** Whether [this] files the item under the chosen project ("Next", "Waiting", "Schedule", "Someday"). */
-fun InboxAction.usesProject(): Boolean =
-    this == InboxAction.Next || this == InboxAction.Someday || this is InboxAction.Waiting || this is InboxAction.Schedule
+/** The button that runs [this]. */
+fun InboxAction.kind(): InboxActionKind =
+    when (this) {
+        InboxAction.Done -> InboxActionKind.DONE
+        InboxAction.Next -> InboxActionKind.NEXT
+        InboxAction.Someday -> InboxActionKind.SOMEDAY
+        is InboxAction.Waiting -> InboxActionKind.WAITING
+        is InboxAction.Schedule -> InboxActionKind.SCHEDULE
+        is InboxAction.Tickler -> InboxActionKind.TICKLER
+        InboxAction.Trash -> InboxActionKind.TRASH
+        InboxAction.ToReference -> InboxActionKind.REFERENCE
+        is InboxAction.ToCalendar -> InboxActionKind.CALENDAR
+    }
+
+/** Whether [this] files the item under the chosen project: the same set as [InboxActionKind.usesProject]. */
+fun InboxAction.usesProject(): Boolean = kind().usesProject()
 
 /** The estimates offered inline, in minutes (as on the web). */
 val ESTIMATE_OPTIONS = listOf(5, 15, 30, 60, 120)

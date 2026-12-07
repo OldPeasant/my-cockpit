@@ -128,7 +128,8 @@ class InboxRepository
             action: InboxAction,
         ): Clarification {
             if (!action.usesProject()) {
-                val current = clarified[task.id]?.takeIf { it.version > task.version }?.projectId ?: task.projectId
+                val saved = clarified[task.id]?.takeIf { it.version > task.version }
+                val current = if (saved != null) saved.projectId else task.projectId
                 return clarification.copy(projectId = current, newProject = null)
             }
             val title = clarification.newProject?.trim() ?: return clarification.also { createdProjects.remove(task.id) }

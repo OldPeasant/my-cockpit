@@ -258,7 +258,7 @@ class ProjectsScreenTest {
         composeRule.onNodeWithTag(ProjectsTags.EMPTY).assertIsDisplayed()
         composeRule
             .onNodeWithText(
-                "No projects yet. Create one with + or turn an inbox item into one with “To project”.",
+                "No projects yet. Create one with + or file an inbox item under “+ New project…” in its “Project” row.",
             ).assertIsDisplayed()
     }
 
