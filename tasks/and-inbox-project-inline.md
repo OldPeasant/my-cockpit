@@ -17,8 +17,9 @@ clarification attribute, like contexts/energy/estimate, with no preselected proj
 - [x] The processing mode shows a "Project" chip row among the inline attributes: **None**, the active projects, and
   **+ New project…** (tapping it shows a name field). Exactly one is selected
   - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxScreenTest 'the project row offers none, the active projects and a new one, none selected by default' and 'a new project shows a name field...' pass
-- [ ] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
+- [x] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
   active) starts with that project selected. The first project in the list is never selected by default
+  - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxViewModelTest 'the project starts as none, the first project is never chosen for the user', 'an item captured with an active project starts with that project', 'an item whose project is not active starts with none' pass
 - [ ] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
   keep the selected project as well. Choosing None for an item that has a project clears it (the move request keeps
   an omitted `projectId`, so clearing needs the task PATCH with `projectId: null`, e.g. via `Clarification`)
