@@ -1,11 +1,11 @@
 ---
 title: Android Next/Today rows show the task's project
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/today,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/today,android/app/src/main/res/values/strings_next_today.xml,android/app/src/main/res/values-de/strings_next_today.xml]
 prio: 2
-lease_until: 2026-12-07T07:32:42Z
+lease_until: 
 ---
 ## Goal
 Android Next Actions rows show contexts and the estimate (`TaskRow` in `gtd/next/TaskListUi.kt`) but not the project,
@@ -32,3 +32,4 @@ so the user can't see at a glance which project a next action belongs to.
   next action, similar to context".
 - Tapping the row still opens the task; the project label is not a separate tap target.
 - ASSUMPTION (2026-12-07 07:56+0100 by dell26/agent-1): Project title on Next/Today rows uses all cached projects (any status, ProjectRepository.observe) so a task in a Someday/completed project still shows it; the project text shrinks/ellipsizes first, contexts/estimate keep their width
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 309s on 5063cb16e; criteria verified 5/5
