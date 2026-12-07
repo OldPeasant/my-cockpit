@@ -20,9 +20,10 @@ clarification attribute, like contexts/energy/estimate, with no preselected proj
 - [x] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
   active) starts with that project selected. The first project in the list is never selected by default
   - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxViewModelTest 'the project starts as none, the first project is never chosen for the user', 'an item captured with an active project starts with that project', 'an item whose project is not active starts with none' pass
-- [ ] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
+- [x] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
   keep the selected project as well. Choosing None for an item that has a project clears it (the move request keeps
   an omitted `projectId`, so clearing needs the task PATCH with `projectId: null`, e.g. via `Clarification`)
+  - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxRepositoryTest 'next under an existing project patches the project first...', 'waiting, schedule and someday keep the chosen project...', 'choosing none for an item with a project clears it with projectId null' pass (mock server asserts PATCH bodies)
 - [ ] With **+ New project…**, the actions that use the project stay disabled until the name isn't blank; the project
   is created on the action (a retry after a failed move reuses it, as `createdProjects` does today). A project without a
   next step (new or stalled) gets the item as its next step, as "To project" does today
