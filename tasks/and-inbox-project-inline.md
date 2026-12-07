@@ -1,10 +1,11 @@
 ---
 title: Android inbox: choose the project inline, default None
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/main/res/values/strings_inbox.xml,android/app/src/main/res/values-de/strings_inbox.xml]
 prio: 2
+lease_until: 2026-12-07T06:47:32Z
 ---
 ## Goal
 Processing an Inbox item on Android: choosing a project for a next action is indirect ("To project", then a chip,
