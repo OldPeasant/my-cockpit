@@ -58,6 +58,9 @@ object TaskListTags {
 
     /** The "New today" marker of a task released from Scheduled today. */
     fun newToday(id: UUID) = "task-new-today-$id"
+
+    /** The title of the task's project in its details line. */
+    fun project(id: UUID) = "task-project-$id"
 }
 
 /** The cached list is shown read-only while the server is unreachable (SPEC.md §9.3). */
@@ -113,8 +116,9 @@ fun LoadFailedBanner(
 }
 
 /**
- * One open task: a checkbox to complete it (disabled while [readOnly]), its title and what it needs; [newToday] shows
- * the "New today" marker of a task released from Scheduled today.
+ * One open task: a checkbox to complete it (disabled while [readOnly]), its title, its project (title from [projects],
+ * none when the project is not cached) and what it needs; [newToday] shows the "New today" marker of a task released
+ * from Scheduled today.
  */
 @Composable
 fun TaskRow(
@@ -125,7 +129,9 @@ fun TaskRow(
     onComplete: (GtdTask) -> Unit,
     modifier: Modifier = Modifier,
     newToday: Boolean = false,
+    projects: Map<UUID, String> = emptyMap(),
 ) {
+    val project = task.projectId?.let { projects[it] }
     val details =
         listOfNotNull(
             task.contextIds
@@ -162,7 +168,7 @@ fun TaskRow(
             },
         headlineContent = { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent =
-            if (details.isEmpty() && due == null) {
+            if (details.isEmpty() && due == null && project == null) {
                 null
             } else {
                 {
@@ -172,6 +178,19 @@ fun TaskRow(
                                 text,
                                 color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(end = 12.dp),
+                            )
+                        }
+                        // The project shrinks first (weight: measured after the rest), so contexts and estimate stay in view.
+                        project?.let {
+                            Text(
+                                it,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier =
+                                    Modifier
+                                        .weight(1f, fill = false)
+                                        .padding(end = if (details.isEmpty()) 0.dp else 12.dp)
+                                        .testTag(TaskListTags.project(task.id)),
                             )
                         }
                         if (details.isNotEmpty()) Text(details, maxLines = 1, overflow = TextOverflow.Ellipsis)

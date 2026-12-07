@@ -225,6 +225,7 @@ fun NextContent(
                                 state.offline,
                                 callbacks.complete,
                                 newToday = isNewToday(task, state.today),
+                                projects = state.projectTitles,
                             )
                         }
                     }

@@ -120,6 +120,8 @@ data class NextUiState(
     val areas: List<Area> = emptyList(),
     /** The active projects to choose from: those of the chosen area if there is one. */
     val projects: List<GtdProject> = emptyList(),
+    /** The title of every cached project (any status), by id: the rows show their task's project. */
+    val projectTitles: Map<UUID, String> = emptyMap(),
     val presets: PresetsUiState = PresetsUiState(),
     val refreshedAt: Instant? = null,
     /** The server is unreachable: the cached list is shown read-only, completing is disabled. */
@@ -227,6 +229,7 @@ class NextViewModel internal constructor(
                     refs.projects.filter {
                         it.status == ProjectStatus.ACTIVE && (shown.areaId == null || it.areaId == shown.areaId)
                     },
+                projectTitles = refs.projectTitles,
                 presets = PresetsUiState(p.presets, p.presets.firstOrNull { it.filter == shown }, p.editor, p.message),
                 refreshedAt = next.refreshedAt,
                 offline = next.offline,
@@ -382,7 +385,9 @@ class NextViewModel internal constructor(
         val contexts: List<GtdContext>,
         val projects: List<GtdProject>,
         val areas: List<Area>,
-    )
+    ) {
+        val projectTitles: Map<UUID, String> = projects.associate { it.id to it.title }
+    }
 
     private data class PresetParts(
         val presets: List<NextPreset>,

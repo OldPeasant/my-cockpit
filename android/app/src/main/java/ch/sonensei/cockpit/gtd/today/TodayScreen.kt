@@ -130,7 +130,7 @@ fun TodayContent(
                         state.sections.forEach { section ->
                             item(key = section.kind) { SectionHeader(section) }
                             items(section.tasks, key = { it.id }) { task ->
-                                TaskRow(task, contexts, state.today, state.offline, callbacks.complete)
+                                TaskRow(task, contexts, state.today, state.offline, callbacks.complete, projects = state.projectTitles)
                             }
                         }
                         if (state.sections.isEmpty() && !state.loading && !state.firstLoadFailed) {

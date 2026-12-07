@@ -2,23 +2,31 @@ package ch.sonensei.cockpit.gtd.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ch.sonensei.cockpit.gtd.data.Cached
 import ch.sonensei.cockpit.gtd.data.ContextRepository
 import ch.sonensei.cockpit.gtd.data.GtdContext
+import ch.sonensei.cockpit.gtd.data.GtdProject
 import ch.sonensei.cockpit.gtd.data.GtdTask
+import ch.sonensei.cockpit.gtd.data.ProjectRepository
 import ch.sonensei.cockpit.gtd.data.TaskRepository
 import ch.sonensei.cockpit.gtd.data.TaskView
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.TaskCompleter
 import ch.sonensei.cockpit.gtd.next.TaskCompletionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 import javax.inject.Inject
 
 /** The task sections of the Today view, in this order. */
@@ -33,6 +41,8 @@ data class TodayUiState(
     /** The sections that have tasks; a task shows in the first section it belongs to. */
     val sections: List<TodaySection> = emptyList(),
     val contexts: List<GtdContext> = emptyList(),
+    /** The title of every cached project (any status), by id: the rows show their task's project. */
+    val projectTitles: Map<UUID, String> = emptyMap(),
     /** When the shown lists were loaded (the older of the two); `null` while one was never loaded. */
     val refreshedAt: Instant? = null,
     /** The server is unreachable: the cached lists are shown read-only, completing is disabled. */
@@ -62,13 +72,19 @@ class TodayViewModel internal constructor(
     contexts: ContextRepository,
     completion: TaskCompletionRepository,
     private val clock: Clock,
+    projects: Flow<Cached<List<GtdProject>>> = emptyFlow(),
 ) : ViewModel() {
     @Inject
     constructor(
         tasks: TaskRepository,
         contexts: ContextRepository,
         completion: TaskCompletionRepository,
-    ) : this(tasks, contexts, completion, Clock.systemDefaultZone())
+        projects: ProjectRepository,
+    ) : this(tasks, contexts, completion, Clock.systemDefaultZone(), projects.observe())
+
+    /** The project titles by id; empty until the projects are loaded, so the lists don't wait for them. */
+    private val projectTitles: Flow<Map<UUID, String>> =
+        projects.map { cached -> cached.data.associate { it.id to it.title } }.onStart { emit(emptyMap()) }
 
     private val completer = TaskCompleter(viewModelScope, completion)
 
@@ -77,14 +93,16 @@ class TodayViewModel internal constructor(
             tasks.observe(TaskView.TODAY),
             tasks.observe(TaskView.NEXT),
             contexts.observe(),
+            projectTitles,
             completer.state,
-        ) { due, next, contextList, done ->
+        ) { due, next, contextList, titles, done ->
             val today = LocalDate.now(clock)
             val open = (due.data + next.data).filterNot(done::hides).distinctBy { it.id }
             val kinds = open.groupBy { sectionOf(it, today) }
             TodayUiState(
                 sections = TodaySectionKind.entries.mapNotNull { kind -> kinds[kind]?.let { TodaySection(kind, it) } },
                 contexts = contextList.data,
+                projectTitles = titles,
                 refreshedAt = if (due.refreshedAt == null || next.refreshedAt == null) null else minOf(due.refreshedAt, next.refreshedAt),
                 offline = due.offline || next.offline,
                 snackbar = done.snackbar,
