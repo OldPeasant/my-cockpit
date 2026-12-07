@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "task": "and-next-row-project",
+  "reviewed_revision": "62637e7d8598583dc0d82d48c9f422aaeda117bf",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-next-row-project/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-next-row-project/review.md"},
+    "fixer":         {"status": "not_required", "reason": "code-reviewer (rounds 1 and 2) and test-writer reported no findings and no production bugs"}
+  },
+  "fixes_required": false,
+  "findings": [],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests '*NextRowProjectTest' --tests '*NextViewModelProjectTitlesTest' --tests '*TodayProjectTitlesTest' --tests '*NextScreenTest' --tests '*TodayScreenTest' --tests '*TodayViewModelTest'", "result": "pass"}
+  ]
+}
