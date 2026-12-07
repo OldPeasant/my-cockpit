@@ -17,8 +17,9 @@ so the user can't see at a glance which project a next action belongs to.
   - verified (2026-12-07 08:11+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests *NextRowProjectTest (with project: title before contexts+estimate on one line; without project: none) -> pass
 - [x] Today shows the project the same way (it uses the same `TaskRow`)
   - verified (2026-12-07 08:11+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests *TodayProjectTitlesTest (TodayContent rows with/without/uncached project, via TodayViewModel) -> pass
-- [ ] A long project title is shortened (ellipsis) without pushing the contexts/estimate out of view: the details line
+- [x] A long project title is shortened (ellipsis) without pushing the contexts/estimate out of view: the details line
   stays one line
+  - verified (2026-12-07 08:11+0100 by dell26/agent-1): NextRowProjectTest 'long project title is ellipsized on one line while contexts and estimate stay in view' (Robolectric: project box narrower than full title, maxLines 1 Ellipsis, contexts/estimate full width same line) -> pass
 - [ ] The project's title is current: renaming a project updates the rows; a task whose project is not in the local
   cache shows no project (no placeholder id)
 - [ ] Unit/Compose tests cover a row with project, without project, and a long title;
