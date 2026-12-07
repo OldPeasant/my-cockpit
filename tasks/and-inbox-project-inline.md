@@ -36,3 +36,4 @@ clarification attribute, like contexts/energy/estimate, with no preselected proj
 - The web gets the same change in `web-inbox-project-inline`; keep the behavior identical.
 - Ordering the action buttons: "To project" disappears from the "Act" group (`ACTION_GROUPS` in `InboxScreen.kt`).
 - ASSUMPTION (2026-12-07 07:29+0100 by dell26/agent-1): Android: the chosen project applies only to Next/Waiting/Schedule/Someday (they set or clear it via the task PATCH before moving); Done/Tickler keep the item's current project, Trash/Reference/Calendar save nothing. Only Next makes the item the next step of a stalled project.
+- ASSUMPTION (2026-12-07 07:30+0100 by dell26/agent-1): Android: an item whose projectId points to a non-active project starts with None, and Next/Waiting/Schedule/Someday then clear that project (None is what the user saw selected).
