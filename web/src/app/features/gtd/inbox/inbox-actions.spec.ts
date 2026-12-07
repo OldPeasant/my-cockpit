@@ -5,6 +5,7 @@ import {
   clarificationPatch,
   INBOX_ACTION_GROUPS,
   isPromptAction,
+  usesProject,
 } from './inbox-actions';
 
 function task(fields: Partial<TaskResponse> = {}): TaskResponse {
@@ -102,7 +103,26 @@ describe('isPromptAction', () => {
   });
 });
 
+describe('usesProject', () => {
+  it('is true for the actions that file the item under the chosen project', () => {
+    for (const action of ['next', 'waiting', 'schedule', 'someday'] as const) {
+      expect(usesProject(action)).toBe(true);
+    }
+  });
+
+  it('is false for the actions that keep or have no project', () => {
+    for (const action of ['done', 'tickler', 'reference', 'calendar', 'trash'] as const) {
+      expect(usesProject(action)).toBe(false);
+    }
+  });
+});
+
 describe('clarificationOf', () => {
+  it('copies the project of the task', () => {
+    expect(clarificationOf(task({ projectId: 'p1' })).projectId).toBe('p1');
+    expect(clarificationOf(task()).projectId).toBeUndefined();
+  });
+
   it('copies the attributes of the task', () => {
     expect(
       clarificationOf(
@@ -181,6 +201,40 @@ describe('clarificationPatch', () => {
     expect(
       clarificationPatch(clarified, { ...clarificationOf(clarified), contextIds: ['c1', 'c3'] }),
     ).toEqual({ contextIds: ['c1', 'c3'] });
+  });
+
+  it('sets a project the task did not have', () => {
+    expect(clarificationPatch(task(), { ...clarificationOf(task()), projectId: 'p1' })).toEqual({
+      projectId: 'p1',
+    });
+  });
+
+  it('changes the project to another one', () => {
+    const filed = task({ projectId: 'p1' });
+    expect(clarificationPatch(filed, { ...clarificationOf(filed), projectId: 'p2' })).toEqual({
+      projectId: 'p2',
+    });
+  });
+
+  it('clears the project with null, as a move cannot', () => {
+    const filed = task({ projectId: 'p1' });
+    const patch = clarificationPatch(filed, { ...clarificationOf(filed), projectId: undefined });
+    expect(patch).toEqual({ projectId: null });
+    expect(patch).toHaveProperty('projectId', null);
+  });
+
+  it('leaves out an unchanged project, set or not', () => {
+    const filed = task({ projectId: 'p1' });
+    expect(clarificationPatch(filed, clarificationOf(filed))).toEqual({});
+    expect(clarificationPatch(filed, clarificationOf(filed))).not.toHaveProperty('projectId');
+    expect(clarificationPatch(task(), clarificationOf(task()))).not.toHaveProperty('projectId');
+  });
+
+  it('combines a project change with other changes', () => {
+    const filed = task({ projectId: 'p1' });
+    expect(
+      clarificationPatch(filed, { ...clarificationOf(filed), energy: 'LOW', projectId: undefined }),
+    ).toEqual({ energy: 'LOW', projectId: null });
   });
 
   it('does not change the task or the clarification it is given', () => {

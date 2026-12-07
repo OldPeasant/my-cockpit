@@ -1262,6 +1262,204 @@ describe('InboxPage', () => {
     });
   });
 
+  describe('inline project', () => {
+    const form = () => element.querySelector<HTMLFormElement>('.prompt')!;
+    const submit = () => element.querySelector<HTMLButtonElement>('.prompt button[type=submit]')!;
+    /** The plain JSON sent: drops `undefined` fields, keeps `null`. */
+    const bodies = (fn: unknown) =>
+      callsOf(fn).map((call) => JSON.parse(JSON.stringify(call.params['body'])) as object);
+    const index = (fn: unknown) => calls.findIndex((call) => call.fn === fn);
+
+    /** Runs `action` with its key, confirming its prompt (if any) with the default value. */
+    async function run(key: string): Promise<void> {
+      await press(key);
+      if (element.querySelector('.prompt')) {
+        form().requestSubmit();
+        await refresh();
+      }
+    }
+
+    it.each([
+      ['w', { list: 'WAITING' }],
+      ['s', { list: 'SCHEDULED', scheduledDate: addDays(localDate(), 1) }],
+      ['m', { list: 'SOMEDAY' }],
+    ])(
+      'key %s files the item under the chosen project: PATCH, then a move without it',
+      async (key, body) => {
+        await render([task('t1')]);
+        await press('p');
+        await chooseProject('p1');
+        await run(key);
+
+        expect(bodies(updateTask)).toEqual([{ projectId: 'p1' }]);
+        expect(bodies(moveTask)).toEqual([body]);
+        expect(index(updateTask)).toBeLessThan(index(moveTask));
+        expect(element.textContent).toContain('Inbox zero.');
+      },
+    );
+
+    it.each(['n', 'w', 's', 'm'])('key %s with None sends no project at all', async (key) => {
+      await render([task('t1')]);
+      await press('p');
+      expect(projectSelect().value).toBe('');
+      await run(key);
+
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(callsOf(moveTask)).toHaveLength(1);
+      expect(bodies(moveTask)[0]).not.toHaveProperty('projectId');
+    });
+
+    it.each(['n', 'w', 's', 'm'])(
+      'key %s with None clears the project captured with the item',
+      async (key) => {
+        await render([task('t1', { projectId: 'p1' })]);
+        await press('p');
+        expect(projectSelect().value).toBe('p1');
+        await chooseProject('');
+        await run(key);
+
+        expect(bodies(updateTask)).toEqual([{ projectId: null }]);
+        expect(callsOf(moveTask)).toHaveLength(1);
+        expect(bodies(moveTask)[0]).not.toHaveProperty('projectId');
+        expect(index(updateTask)).toBeLessThan(index(moveTask));
+      },
+    );
+
+    it('preselects the open project captured with the item and keeps it without a PATCH', async () => {
+      await render([task('t1', { projectId: 'p1' }), task('t2')]);
+      await press('p');
+      expect(projectSelect().value).toBe('p1');
+      await press('w');
+      form().requestSubmit();
+      await refresh();
+
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(bodies(moveTask)).toEqual([{ list: 'WAITING' }]);
+      // The next item has no project: the choice starts at None again.
+      expect(title()).toBe('Item t2');
+      expect(projectSelect().value).toBe('');
+    });
+
+    it('does not carry a chosen project over to the next item', async () => {
+      await render([task('t1'), task('t2')]);
+      await press('p');
+      await chooseProject('p1');
+      await press('n');
+      expect(title()).toBe('Item t2');
+      expect(projectSelect().value).toBe('');
+      await press('n');
+
+      expect(bodies(updateTask)).toEqual([{ projectId: 'p1' }]);
+      expect(callsOf(updateTask)[0].params['id']).toBe('t1');
+    });
+
+    it.each(['d', 't'])(
+      'key %s keeps the project of the item, whatever the choice',
+      async (key) => {
+        await render([task('t1', { projectId: 'p1' }), task('t2', { projectId: 'p1' })]);
+        await press('p');
+        await chooseProject('');
+        await run(key);
+        // A different project and a blank new project change nothing either.
+        await chooseProject('new', '');
+        await run(key);
+
+        expect(callsOf(updateTask)).toHaveLength(0);
+        expect(callsOf(createProject)).toHaveLength(0);
+        expect(element.textContent).toContain('Inbox zero.');
+      },
+    );
+
+    it('Done and Tickler of an item without a project send no project', async () => {
+      await render([task('t1'), task('t2')]);
+      await press('p');
+      await chooseProject('p1');
+      await run('d');
+      await chooseProject('p1');
+      await run('t');
+
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(callsOf(completeTask)).toHaveLength(1);
+      expect(bodies(moveTask)).toEqual([{ list: 'INBOX', ticklerDate: addDays(localDate(), 1) }]);
+    });
+
+    it.each(['w', 's'])(
+      'a blank new project name disables the confirm of the open prompt of key %s',
+      async (key) => {
+        await render([task('t1')]);
+        await press('p');
+        await press(key);
+        expect(submit().disabled).toBe(false);
+
+        await chooseProject('new', '  ');
+        expect(submit().disabled).toBe(true);
+        form().requestSubmit();
+        await refresh();
+        expect(callsOf(moveTask)).toHaveLength(0);
+        expect(callsOf(createProject)).toHaveLength(0);
+
+        const input = projectName()!;
+        input.value = 'Garden shed';
+        input.dispatchEvent(new Event('input'));
+        await refresh();
+        expect(submit().disabled).toBe(false);
+      },
+    );
+
+    it('a blank new project name ignores the keys W and S', async () => {
+      await render([task('t1')]);
+      await press('p');
+      await chooseProject('new', '');
+      await press('w');
+      await press('s');
+
+      expect(element.querySelector('.prompt')).toBeNull();
+      expect(callsOf(moveTask)).toHaveLength(0);
+    });
+
+    it('keeps the project a failed attempt created for the retry, with another item queued', async () => {
+      await render([task('t1'), task('t2')]);
+      answer = (fn) => (fn === moveTask ? Promise.reject(new Error('412')) : undefined);
+      await press('p');
+      await chooseProject('new', 'Plan the trip');
+      await press('n');
+      expect(callsOf(createProject)).toHaveLength(1);
+      expect(title()).toBe('Item t1');
+
+      // Either the created project or the kept "New project…" with its name: never None.
+      const choice = projectSelect().value;
+      expect(['new', 'p2']).toContain(choice);
+      if (choice === 'new') expect(projectName()!.value).toBe('Plan the trip');
+      answer = undefined;
+      await press('n');
+
+      expect(callsOf(createProject)).toHaveLength(1);
+      expect(bodies(updateTask).at(-1)).toEqual({ projectId: 'p2' });
+      expect(title()).toBe('Item t2');
+      // t2 starts at None, not at the project created for t1.
+      expect(projectSelect().value).toBe('');
+    });
+
+    it.each([
+      ['w', 'Waiting'],
+      ['s', 'Schedule'],
+      ['m', 'Someday'],
+    ])('key %s creates the new project, then files the item under it', async (key, label) => {
+      await render([task('t1')]);
+      await press('p');
+      await chooseProject('new', ' Garden shed ');
+      expect(button(label)!.disabled).toBe(false);
+      await run(key);
+
+      expect(bodies(createProject)).toEqual([{ title: 'Garden shed' }]);
+      expect(bodies(updateTask)).toEqual([{ projectId: 'p2' }]);
+      expect(callsOf(moveTask)).toHaveLength(1);
+      expect(index(createProject)).toBeLessThan(index(updateTask));
+      // Only Next makes the item the next step of a stalled project.
+      expect(callsOf(setProjectNextStep)).toHaveLength(0);
+    });
+  });
+
   describe('processing', () => {
     it('runs an action from its button', async () => {
       await render([task('t1'), task('t2')]);
