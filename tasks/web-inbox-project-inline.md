@@ -1,0 +1,33 @@
+---
+title: Web inbox: choose the project inline, default None
+status: todo
+owner:
+deps: []
+touches: [web/src/app/features/gtd/inbox]
+prio: 2
+---
+## Goal
+Same as `and-inbox-project-inline`, on the web: when processing an Inbox item, the project is chosen inline (default
+None) instead of through a separate "To project" action that preselects the first open project
+(`web/src/app/features/gtd/inbox/inbox-page.ts:190-196`).
+
+## Acceptance criteria
+- [ ] The processing mode shows a project choice among the inline attributes: **None**, the open (ACTIVE) projects, and
+  **New project…** (shows a name field). Exactly one is selected
+- [ ] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
+  open) starts with that project selected. The first project is never selected by default
+- [ ] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
+  keep the selected project as well. Choosing None for an item that has a project clears it (the move request keeps an
+  omitted `projectId`, so clearing needs the task PATCH with `projectId: null`)
+- [ ] With **New project…**, the actions that use the project stay disabled until the name isn't blank; the project is
+  created on the action (a retry after a failed move reuses it, as `createdProjects` does today). A stalled project
+  gets the item as its next step, as "To project" does today
+- [ ] The separate "To project" action (button, keyboard shortcut if any, prompt) is removed; help/shortcut texts that
+  mention it are updated
+- [ ] Unit tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without a
+  project, clearing a captured project, new project (blank name disabled, retry reuses it);
+  `cd web && npm run check` and `sh scripts/check.sh` pass
+
+## Notes
+- Owner's request (2026-12-07): "Everything should be direct and straight forward, and no dangerous defaults."
+- Keep the behavior identical to the Android task `and-inbox-project-inline`.
