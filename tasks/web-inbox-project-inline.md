@@ -13,8 +13,9 @@ None) instead of through a separate "To project" action that preselects the firs
 (`web/src/app/features/gtd/inbox/inbox-page.ts:190-196`).
 
 ## Acceptance criteria
-- [ ] The processing mode shows a project choice among the inline attributes: **None**, the open (ACTIVE) projects, and
+- [x] The processing mode shows a project choice among the inline attributes: **None**, the open (ACTIVE) projects, and
   **New project…** (shows a name field). Exactly one is selected
+  - verified (2026-12-07 08:23+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include=src/app/features/gtd/inbox -> 112 passed; 'needs a title for a new project and offers only active projects' asserts options None/New project… (+ active projects), one select value, name field shown for New project…
 - [ ] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
   open) starts with that project selected. The first project is never selected by default
 - [ ] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
