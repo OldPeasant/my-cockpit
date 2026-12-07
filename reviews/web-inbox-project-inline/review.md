@@ -64,3 +64,24 @@ None.
 ## Review conclusion
 
 Material issues found; fix before completing the task.
+
+## Round 2
+
+Date: 2026-12-07
+
+Reviewed revision: 3edd061c4aedafaae5c3a1c5ba99b7c014c442c6 (delta `git diff 982dcda9c..3edd061c4 -- web`: test-writer tests, CR-1 and CR-3 fixes). The branch was since rebased to 3e0dad7ce; `git diff 3edd061c4..3e0dad7ce -- web` is empty (only `tasks/web-inbox-project-inline.md` differs), so this review applies to it unchanged.
+
+Summary: 0 P0, 0 P1, 0 P2, 0 P3 (new)
+
+Round-1 findings:
+- CR-1 (P1): fixed. `web/e2e/phase1/demo.spec.ts:144-153` now selects `new` in `.project-choice select` (the option value is `NEW_PROJECT = 'new'`, inbox-page.ts:40), fills the field labelled `New project name` (matches `@@inbox.project.name` in inbox-page.html:141), blurs it so the `n` key is not swallowed by the text input, and presses `n`. The following assertions on the created "Garden shed" project are unchanged. No uses of `form.prompt select`, `New project title` or `To project` remain under `web/e2e`. The phase1 e2e itself was only type-checked, not run against the stack; the parent worker must record that criterion's evidence accordingly.
+- CR-2 (P3): unchanged in code, as suggested (outside the task's touches); the parent records the SPEC.md drift as an assumption or follow-up.
+- CR-3 (P3): fixed. `projectChoice` returns the item's own `projectId` while `ProjectStore.loaded()` is false (inbox-page.ts:135-136). `ListStore.load` sets `loaded` only on success, so a failed project load also keeps the captured project instead of sending `projectId: null`. The regression test "keeps the captured project without a PATCH while the projects are not loaded" covers it.
+
+New tests (inbox-page.spec.ts, inbox-actions.spec.ts) assert observable behavior: requests sent (PATCH presence and body, move body), disabled state of the submit button, ignored W and S keys with a blank new project name, no carry-over of a chosen project to the next item, and the retry reuse of a project created by a failed attempt. No existing tests were weakened.
+
+Observation, not a finding: while projects are still loading and the item has a captured project, the select has no matching option and briefly shows no selection. This is transient and harmless (the save keeps the project).
+
+## Round 2 conclusion
+
+No material issues found.

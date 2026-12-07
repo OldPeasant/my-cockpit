@@ -110,3 +110,42 @@ Values below use covered/total (percentage); statements from `coverage-final.jso
 ## Summary
 
 Tests added and all validation passed. The new tests found no production defects. Task-scoped coverage: `inbox-actions.ts` is fully covered. `inbox-page.ts` has one uncovered task line (137), which looks unreachable and is not a gap in required behavior.
+
+## Round 2 (after the fixer, revision 3edd061c4aedafaae5c3a1c5ba99b7c014c442c6)
+
+Scope: `git diff 1148163fa..3edd061c4` (fixes for CR-1 and CR-3, see `fixes.md`). Production change: `inbox-page.ts` line 136, `projectChoice` returns the item's own project (or None) while `ProjectStore` has not loaded. The fixer added the test `keeps the captured project without a PATCH while the projects are not loaded` and rewrote the "Measure the shed" step of `web/e2e/phase1/demo.spec.ts`.
+
+Tests added or updated in round 2: 0. The fixer's test covers the new branch (item with a project, projects pending, an action keeps it without a PATCH). The loaded path is covered by the round-1 tests. The switch from the pending to the loaded state is a recomputation of the same Angular `computed`, and its loaded result is already covered, so no further test was added. The one uncovered arm, the `?? NO_PROJECT` fallback for an item without a project while projects are pending, yields None, which is the same result as the loaded path; low risk, left uncovered.
+
+Focused test execution: `cd web && npx ng test --watch=false --include=src/app/features/gtd/inbox` -> Pass (2 files, 144 tests).
+
+Full test execution (with coverage): `cd web && npm run coverage` -> Pass (203 files, 5279 tests).
+
+E2E: `web/e2e/phase1/demo.spec.ts` not run here; the parent runs it if a criterion needs it.
+
+### Round-2 coverage
+
+Status: verified.
+
+- Task id, base, measured HEAD: `web-inbox-project-inline`, base 290491fec3ba2e0c948171f02ea44550c996d892, measured HEAD 3edd061c4aedafaae5c3a1c5ba99b7c014c442c6 (working tree only changes `tasks/web-inbox-project-inline.md`).
+- Snapshot (sha256, unchanged before and after the run): `inbox-actions.ts` 6278aed1ee74..., `inbox-page.ts` f48d217b9cee..., `inbox-page.html` 76f1794d8dfe..., `inbox-actions.spec.ts` 1cd5bef3ae22..., `inbox-page.spec.ts` 8eff438682b9...
+- Included files: `web/src/app/features/gtd/inbox/inbox-actions.ts`, `inbox-page.ts`. Exclusions as in round 1.
+- Provider, command: Vitest 5.0.5 + `@vitest/coverage-v8` 5.0.5, `npm run coverage` in `web/`, full web suite.
+- Run: 2026-12-07T08:29:06+01:00 to 08:30:09+01:00, all tests passed.
+- Reports: `web/coverage/web/coverage-final.json` (sha256 0969939a31c8...), `web/coverage/web/lcov.info` (sha256 baa438799720..., mtime 08:30:08), both rewritten by this run.
+- Final run after the latest test additions and production fixes: yes.
+
+| Changed file | Statements | Branches | Functions | Lines |
+|---|---:|---:|---:|---:|
+| `web/src/app/features/gtd/inbox/inbox-actions.ts` | 24/24 (100%) | 24/24 (100%) | 8/8 (100%) | 19/19 (100%) |
+| `web/src/app/features/gtd/inbox/inbox-page.ts` | 212/219 (96.80%) | 129/138 (93.48%) | 46/48 (95.83%) | 176/177 (99.44%) |
+| Aggregate (summed, both files) | 236/243 (97.12%) | 153/162 (94.44%) | 54/56 (96.43%) | 195/196 (99.49%) |
+
+| File and uncovered lines/branch locations | Required behavior or risk | Action/test added or reason left uncovered |
+|---|---|---|
+| `inbox-page.ts:136` (`?? NO_PROJECT` arm while projects are pending) | CR-3: an unloaded store must not clear the project | Gives None for an item that has no project, the same as the loaded path; no test. |
+| `inbox-page.ts:139` (was 137 in round 1: offer the project a failed attempt created) | AC4 retry | Unchanged from round 1; covered behaviorally through `projectFor`. |
+| `inbox-page.ts:134` (no current item) | Defensive | Unchanged from round 1. |
+| `inbox-page.ts:251, 287, 299, 372, 391-392, 51, 175` | Older guards not changed by this task | Line numbers shifted by 2 since round 1; outside the task's changed behavior. |
+
+Round-2 summary: Tests and task-scoped coverage are sufficient; no production defects found.
