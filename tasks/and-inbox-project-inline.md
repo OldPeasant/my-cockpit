@@ -1,11 +1,11 @@
 ---
 title: Android inbox: choose the project inline, default None
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/main/res/values/strings_inbox.xml,android/app/src/main/res/values-de/strings_inbox.xml]
 prio: 2
-lease_until: 2026-12-07T07:12:38Z
+lease_until: 
 ---
 ## Goal
 Processing an Inbox item on Android: choosing a project for a next action is indirect ("To project", then a chip,
@@ -46,3 +46,4 @@ clarification attribute, like contexts/energy/estimate, with no preselected proj
 - ASSUMPTION (2026-12-07 07:30+0100 by dell26/agent-1): Android: an item whose projectId points to a non-active project starts with None, and Next/Waiting/Schedule/Someday then clear that project (None is what the user saw selected).
 - ASSUMPTION (2026-12-07 07:40+0100 by dell26/agent-1): SPEC.md §5.3 still lists the 'To project' action; per the owner's request (2026-12-07) Android replaces it with the inline Project row. SPEC.md itself is left for the web twin task or a human to update.
 - ASSUMPTION (2026-12-07 07:45+0100 by dell26/agent-1): Android: review P3 CR-1 deferred - if the chosen project is completed/dropped elsewhere while the item is open, no chip shows selected but the action still files under it; rare concurrent edge case, not fixed in this task
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 103s on bd1991e66; criteria verified 7/7
