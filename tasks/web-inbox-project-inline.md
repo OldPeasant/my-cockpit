@@ -30,9 +30,10 @@ None) instead of through a separate "To project" action that preselects the firs
 - [x] The separate "To project" action (button, keyboard shortcut if any, prompt) is removed; help/shortcut texts that
   mention it are updated
   - verified (2026-12-07 08:23+0100 by dell26/agent-1): grep 'To project|inbox.action.project' web/src web/e2e -> none left; inbox-actions.spec maps key p to null; xlf units removed (en+de); phase1 e2e uses the inline select + N; ng test inbox -> 112 passed
-- [ ] Unit tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without a
+- [x] Unit tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without a
   project, clearing a captured project, new project (blank name disabled, retry reuses it);
   `cd web && npm run check` and `sh scripts/check.sh` pass
+  - verified (2026-12-07 08:32+0100 by dell26/agent-1): unit tests cover all listed cases (inbox spec 144 passed, see 2-4); cd web && npm run coverage -> 5279 passed; sh scripts/check.sh (includes npm run check) -> all checks passed (web 5279 tests)
 
 ## Notes
 - Owner's request (2026-12-07): "Everything should be direct and straight forward, and no dangerous defaults."
