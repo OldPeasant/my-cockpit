@@ -23,9 +23,10 @@ None) instead of through a separate "To project" action that preselects the firs
   keep the selected project as well. Choosing None for an item that has a project clears it (the move request keeps an
   omitted `projectId`, so clearing needs the task PATCH with `projectId: null`)
   - verified (2026-12-07 08:29+0100 by dell26/agent-1): same run (144 passed): 'inline project' tests: Next/Waiting/Schedule/Someday PATCH {projectId} then move without projectId; None sends no projectId; None on captured project PATCHes projectId:null; Done/Tickler keep the project
-- [ ] With **New project…**, the actions that use the project stay disabled until the name isn't blank; the project is
+- [x] With **New project…**, the actions that use the project stay disabled until the name isn't blank; the project is
   created on the action (a retry after a failed move reuses it, as `createdProjects` does today). A stalled project
   gets the item as its next step, as "To project" does today
+  - verified (2026-12-07 08:29+0100 by dell26/agent-1): same run (144 passed): blank/whitespace new-project name disables Next/Waiting/Schedule/Someday buttons, keys and prompt confirm; New project created on the action (trimmed), retry after failed move reuses it (createProject called once); stalled project gets setNextStep
 - [x] The separate "To project" action (button, keyboard shortcut if any, prompt) is removed; help/shortcut texts that
   mention it are updated
   - verified (2026-12-07 08:23+0100 by dell26/agent-1): grep 'To project|inbox.action.project' web/src web/e2e -> none left; inbox-actions.spec maps key p to null; xlf units removed (en+de); phase1 e2e uses the inline select + N; ng test inbox -> 112 passed
