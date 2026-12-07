@@ -1,5 +1,6 @@
 package ch.sonensei.cockpit.gtd.inbox
 
+import ch.sonensei.cockpit.core.network.generated.models.ConvertToEventRequest
 import ch.sonensei.cockpit.gtd.data.Creativity
 import ch.sonensei.cockpit.gtd.data.Energy
 import ch.sonensei.cockpit.gtd.data.GtdTask
@@ -11,6 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.util.UUID
 
 /** The pure rules of processing: which PATCH a clarification makes, and when a prompt may run. */
@@ -152,6 +154,39 @@ class InboxActionsTest {
             listOf(InboxActionKind.NEXT, InboxActionKind.WAITING, InboxActionKind.SCHEDULE, InboxActionKind.SOMEDAY),
             kinds,
         )
+    }
+
+    @Test
+    fun `every action belongs to its own button, and an action uses the project exactly when its button does`() {
+        val calendar =
+            ConvertToEventRequest(
+                allDay = true,
+                calendarId = id(9),
+                start = OffsetDateTime.parse("2026-10-20T00:00:00+02:00"),
+                end = OffsetDateTime.parse("2026-10-21T00:00:00+02:00"),
+                timeZone = "Europe/Zurich",
+            )
+        val buttons =
+            mapOf(
+                InboxAction.Done to InboxActionKind.DONE,
+                InboxAction.Next to InboxActionKind.NEXT,
+                InboxAction.Someday to InboxActionKind.SOMEDAY,
+                InboxAction.Waiting("Alex") to InboxActionKind.WAITING,
+                InboxAction.Waiting(null) to InboxActionKind.WAITING,
+                InboxAction.Schedule(today) to InboxActionKind.SCHEDULE,
+                InboxAction.Tickler(today) to InboxActionKind.TICKLER,
+                InboxAction.Trash to InboxActionKind.TRASH,
+                InboxAction.ToReference to InboxActionKind.REFERENCE,
+                InboxAction.ToCalendar(calendar) to InboxActionKind.CALENDAR,
+            )
+
+        buttons.forEach { (action, kind) -> assertEquals(action.toString(), kind, action.kind()) }
+        assertEquals(InboxActionKind.entries.toSet(), buttons.values.toSet())
+        buttons.keys.forEach { assertEquals(it.toString(), it.kind().usesProject(), it.usesProject()) }
+        assertFalse(InboxAction.ToCalendar(calendar).usesProject())
+        listOf(InboxActionKind.WAITING, InboxActionKind.SCHEDULE, InboxActionKind.TICKLER).forEach { kind ->
+            assertEquals(kind, InboxPrompt(kind, today, text = "Alex").action().kind())
+        }
     }
 
     @Test

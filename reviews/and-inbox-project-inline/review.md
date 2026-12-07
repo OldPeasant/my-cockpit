@@ -4,31 +4,33 @@ Date: 2026-12-07
 
 Task: and-inbox-project-inline - Android inbox: choose the project inline, default None
 
-Scope: implementation commit f1968e905 (`git diff f1968e905~1 f1968e905`); HEAD 99cd8eead differs from it only in `tasks/and-inbox-project-inline.md` (assumptions). Committed code only; the uncommitted test changes of the parallel test-writer were not reviewed.
+Scope: round 2, final code of the task. Task diff `git diff e5cdd43db HEAD -- android` (the parent named it `f1968e905~1..c189d8cd1`; after the rebase those commits are ebb1d4ae2, a33b96206 and 8352fafe6, and `git diff c189d8cd1 HEAD -- android` is empty, so the reviewed Android tree is identical). Committed code only; an uncommitted change to `InboxActionsTest.kt` from the test-writer running in parallel was not reviewed.
 
 Requirements:
-- tasks/and-inbox-project-inline.md (acceptance criteria and the two recorded assumptions)
+- tasks/and-inbox-project-inline.md (acceptance criteria and the three recorded assumptions, including the SPEC.md section 5.3 deviation)
 - SPEC.md section 5.3 (Inbox processing mode)
 - AGENTS.md project notes and conventions
-- Server contract read for the PATCH and move semantics: server/src/main/kotlin/ch/sonensei/cockpit/gtd/domain/TaskService.kt (move keeps the project when `projectId` is omitted; PATCH `projectId: null` clears it)
+- Round-1 findings: reviews/and-inbox-project-inline/review.md (CR-1 to CR-5, earlier version), reviews/and-inbox-project-inline/tests.md (TW-1); fix report reviews/and-inbox-project-inline/fixes.md
 
 Git range:
 - Branch: main
-- HEAD: 99cd8eead
-- Base/start: f1968e905~1
-- Commits reviewed: 1 (f1968e905)
+- HEAD: 8352fafe6
+- Base/start: e5cdd43db (merge base with origin/main)
+- Commits reviewed: 3 (ebb1d4ae2 implementation, a33b96206 tests, 8352fafe6 fixes)
 
-Summary: 0 P0, 1 P1, 0 P2, 4 P3
+Summary: 0 P0, 0 P1, 0 P2, 1 P3
 
-Review method: code reading only. Per the parent's instruction Gradle was not run (a test-writer works on the inbox tests in parallel).
+Review method: code reading only. Per the parent's instruction Gradle was not run (a test-writer runs Gradle in parallel). The fixer reports `ktlintFormat ktlintCheck testDebugUnitTest` for the inbox and projects packages as passing (434 tests); `lintDebug`, the full unit suite and `sh scripts/check.sh` remain for the parent to run and record.
 
-Criteria checked against the code:
-- Project chip row (None, active projects, "+ New project…" with name field, single selection): implemented in `InboxScreen.kt` `ProjectRow`; the selection is modelled so that None, one project and New are mutually exclusive (`selectProject` clears `newProject`, `selectNewProject` clears `projectId`).
-- Default None, captured active `#project` preselected, never the first project: `InboxViewModel.clarificationOf` keeps `task.projectId` only if it is among the active projects; the old `state.projects.firstOrNull()` fallback is gone.
-- Next/Waiting/Schedule/Someday file under the selection, None clears via the task PATCH: `Clarification.patchFrom` emits `projectId` (JsonNull for None) and `InboxRepository.withProject` resolves the selection before `clarify`; the move requests no longer carry a `projectId`. Done/Tickler keep the current project and conversions/Trash save nothing, matching the recorded assumption.
-- New project: actions that use the project are disabled while the name is blank (`InboxUiState.enabled`, also enforced in `choose`/`confirmPrompt`); the project is created on the action and reused on a retry with the same title via `createdProjects`; Next makes the item the next step of a stalled project.
-- "To project" button, prompt branch and strings removed; Next is chip tap plus Next.
-- Strings added in English and German.
+Status of the round-1 findings:
+- CR-1 (tests used the removed API, criterion 7 uncovered): resolved. `git grep` for `ToProject`, `ProjectChoice`, `InboxActionKind.PROJECT` and the removed string names finds nothing under `android/`; the only "To project" hit is the negative assertion in `InboxScreenTest.kt:363`. The rewritten tests in `InboxActionsTest`, `InboxRepositoryTest`, `InboxViewModelTest` and `InboxScreenTest` cover the default (None, captured active project, non-active project), Next/Waiting/Schedule/Someday with and without a project, clearing via `projectId: null`, Done/Tickler keeping the project, the blank new-project name disabling exactly the project actions (also through `choose`/`confirmPrompt`), creation on the action, retry reuse and the next-step only on Next. They assert request bodies and If-Match headers against a mock server rather than internals.
+- CR-2 (Projects empty state named "To project"): resolved in EN and DE (`strings_projects_lists.xml:54`), labels match `inbox_project` / `inbox_project_new`; `ProjectsScreenTest.kt:261` updated to the new text.
+- CR-3 (SPEC.md deviation unrecorded): resolved by the recorded assumption in the task file (third ASSUMPTION line).
+- CR-4 (misleading `confirmLabel` fallback): resolved, `InboxScreen.kt:708` now `error("$this needs no prompt")`, consistent with `InboxPrompt.action`. Only WAITING, SCHEDULE and TICKLER reach `PromptPanel` (CALENDAR is rendered by `ToCalendarDialog`), so the branch cannot be hit.
+- CR-5 (two definitions of the project actions; stale selection): first half resolved. `InboxAction.kind()` is an exhaustive `when` over the sealed interface and `InboxAction.usesProject()` delegates to the single `PROJECT_KINDS` set (`InboxViewModel.kt:110-113`). The second half was not addressed; see CR-1 below.
+- TW-1 (Done/Tickler after a failed Next with None re-attached the cleared project): resolved. `InboxRepository.kt:131-133` now uses the saved version's `projectId` whenever a newer saved version exists, including null; the regression test `done after a failed next that cleared the project keeps it cleared` asserts that only the `{"projectId":null}` PATCH is sent and Done completes version 4.
+
+New problems introduced by the fixes: none found. The `kind()` mapping has no `else`, so a new `InboxAction` subtype fails compilation instead of silently skipping the project; the TW-1 change does not alter the path without a saved version.
 
 ## P0 Critical
 
@@ -36,12 +38,7 @@ None.
 
 ## P1 High
 
-- [ ] **CR-1 | Committed unit tests still use the removed "To project" API; acceptance criterion 7 is not met at this revision**
-    - File: `android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox/InboxRepositoryTest.kt` (also `InboxViewModelTest.kt`, `InboxActionsTest.kt`, `InboxScreenTest.kt` in the same folder)
-    - Category: Tests
-    - Problem: The implementation commit removes `InboxAction.ToProject`, `ProjectChoice` and `InboxActionKind.PROJECT`, but the committed tests still reference them (`git grep` at HEAD: 18 matches in InboxRepositoryTest, 8 in InboxViewModelTest, 6 in InboxActionsTest, 2 in InboxScreenTest). The test source set therefore does not compile at f1968e905, so `testDebugUnitTest` and `sh scripts/check.sh` cannot pass, and none of the behaviour required by criterion 7 (default None, captured `#project`, Next/Waiting/Someday/Schedule with and without a project, clearing a captured project, new project with blank name disabled and retry reuse) is covered by committed tests.
-    - Why it matters: Criterion 7 requires these tests and a passing check; `done` would fail the check.
-    - Suggested fix: Complete the test rewrite now in progress (repository: PATCH body contains `projectId` / `projectId: null` before the move, created project reused on retry, next step only for a stalled project on Next, Done/Tickler keep the project; view model: default None, captured active project, non-active project starts as None, `enabled` false for Next/Waiting/Schedule/Someday with a blank new name; Compose: chip row tags and the name field). Then re-run `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh`, and re-review the final revision.
+None.
 
 ## P2 Medium
 
@@ -49,34 +46,13 @@ None.
 
 ## P3 Low
 
-- [ ] **CR-2 | Projects empty state still tells the user to use "To project"**
-    - File: `android/app/src/main/res/values/strings_projects_lists.xml:54` and `android/app/src/main/res/values-de/strings_projects_lists.xml:54` (asserted in `android/app/src/test/java/ch/sonensei/cockpit/gtd/projects/ProjectsScreenTest.kt:261`)
-    - Category: Quality
-    - Problem: `projects_empty` reads "... turn an inbox item into one with “To project”" / "... mit „Zum Projekt“ eines", an action this task removes.
-    - Why it matters: User-facing text points to a button that no longer exists.
-    - Suggested fix: Reword to the new flow (for example "+ New project…" in the inbox Project row) in both languages and update the ProjectsScreenTest assertion. The file is outside the task's `touches`, so the parent may decide to do it here or in a follow-up task.
-
-- [ ] **CR-3 | SPEC.md section 5.3 still lists "To project" as a processing action; no deviation recorded**
-    - File: `SPEC.md:280`
-    - Category: Quality
-    - Problem: The task deliberately removes the "To project" action, but the spec still lists it and the recorded assumptions cover only the project semantics, not this deviation.
-    - Why it matters: AGENTS.md requires a deviation from SPEC.md to be recorded; the spec is the source of truth for later tasks (the web counterpart `web-inbox-project-inline` makes the same change).
-    - Suggested fix: Record the deviation with `tasks.py assume` (or coordinate a small SPEC.md wording change with the web task: project chosen inline, "+ New project…").
-
-- [ ] **CR-4 | Misleading fallback in `confirmLabel`**
-    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxScreen.kt:708`
-    - Category: Quality
-    - Problem: The former `else -> R.string.inbox_confirm_project` became `else -> R.string.inbox_confirm_tickler`, duplicating the TICKLER branch. Only WAITING, SCHEDULE and TICKLER reach the prompt panel, so the branch is unreachable, but it suggests that other kinds confirm with "Hide until then".
-    - Why it matters: A future prompt kind would silently get the tickler label.
-    - Suggested fix: Make the unreachable case explicit (for example `else -> error("...")`, as `InboxPrompt.action` does) or list the kinds exhaustively.
-
-- [ ] **CR-5 | Two parallel definitions of which actions use the project; a selected project that stops being active shows no selection**
-    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxActions.kt:101`, `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxViewModel.kt:111`, `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxScreen.kt:477-481`
-    - Category: Quality
-    - Problem: `InboxAction.usesProject()` (repository: what is saved) and `InboxActionKind.usesProject()` (UI: what is disabled) are two hand-kept lists of the same four actions; if one changes without the other, an action could be enabled with a blank new-project name, or save a project the UI did not gate. Separately, once the user has chosen a project in the inline edit, `clarificationOf` keeps it even if that project later leaves the active list (completed or dropped elsewhere while processing); then no chip in the row is selected, contrary to "exactly one is selected", and Next would still PATCH that project id.
-    - Why it matters: Small drift risk and an edge case where the screen does not show what will be saved.
-    - Suggested fix: Derive one predicate from the other (for example map the kind to its action family in one place), and in `clarificationOf` treat an edited `projectId` that is no longer among the active projects as None, as is already done for the item's own project.
+- [ ] **CR-1 | An edited project that stops being active stays selected invisibly and is still saved (remaining part of round-1 CR-5)**
+    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxViewModel.kt:378-379`, `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxScreen.kt:241-247`
+    - Category: Correctness
+    - Problem: `clarificationOf` filters `projectId` against the active projects only for the item's own clarification; an inline edit (`l.edit`) is returned unchanged. If the user picks project P and P is then completed or dropped elsewhere while the item is open (the projects flow updates), the Project row shows no chip selected (P is no longer in `state.projects`, and None is not selected because `projectId != null`), yet Next/Waiting/Schedule/Someday still PATCH `projectId` P and Next may try to make it the next step. fixes.md lists CR-5 as fixed and "Not fixed: None", but this part was not changed.
+    - Why it matters: Criterion 1 says exactly one chip is selected; in this case none is, and the item is filed under a project the screen no longer shows. Rare (needs a concurrent project change during processing), hence low.
+    - Suggested fix: In `clarificationOf`, apply the same active-project check to the edited clarification (treat an edited `projectId` not in `active` as None), and add a view-model test that removes the chosen project from the active list and asserts None is selected and Next sends no project. Alternatively record it as accepted, but then mark CR-5 as partially fixed in quality.json rather than fixed.
 
 ## Review conclusion
 
-Material issues found; fix before completing the task. CR-1 (tests not updated, test sources do not compile at the reviewed commit) must be resolved and the final revision re-reviewed; the production code itself meets the acceptance criteria as read, with only low-priority findings.
+No material issues found. All round-1 P1 findings and TW-1 are resolved at HEAD and the fixes introduced no new problems; one low-priority edge case (CR-1, the unaddressed half of round-1 CR-5) remains for the parent to fix or accept. The parent still has to run and record `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` for criterion 7, and to review the test-writer's uncommitted `InboxActionsTest.kt` change if it is committed.
