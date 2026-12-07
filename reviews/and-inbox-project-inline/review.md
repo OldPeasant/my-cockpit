@@ -4,33 +4,36 @@ Date: 2026-12-07
 
 Task: and-inbox-project-inline - Android inbox: choose the project inline, default None
 
-Scope: round 2, final code of the task. Task diff `git diff e5cdd43db HEAD -- android` (the parent named it `f1968e905~1..c189d8cd1`; after the rebase those commits are ebb1d4ae2, a33b96206 and 8352fafe6, and `git diff c189d8cd1 HEAD -- android` is empty, so the reviewed Android tree is identical). Committed code only; an uncommitted change to `InboxActionsTest.kt` from the test-writer running in parallel was not reviewed.
+Scope: round 3, final code of the task at eddbadd0e. Full task diff `git diff e5cdd43db eddbadd0e -- android`; the delta since the round-2 review (8352fafe6) is `git diff 8352fafe6 eddbadd0e`. Committed code only.
 
 Requirements:
-- tasks/and-inbox-project-inline.md (acceptance criteria and the three recorded assumptions, including the SPEC.md section 5.3 deviation)
+- tasks/and-inbox-project-inline.md (acceptance criteria and the recorded assumptions, including the SPEC.md section 5.3 deviation)
 - SPEC.md section 5.3 (Inbox processing mode)
 - AGENTS.md project notes and conventions
-- Round-1 findings: reviews/and-inbox-project-inline/review.md (CR-1 to CR-5, earlier version), reviews/and-inbox-project-inline/tests.md (TW-1); fix report reviews/and-inbox-project-inline/fixes.md
+- Round-2 review of this task (previous version of this file) and its conclusions
 
 Git range:
 - Branch: main
-- HEAD: 8352fafe6
+- HEAD: eddbadd0e
 - Base/start: e5cdd43db (merge base with origin/main)
-- Commits reviewed: 3 (ebb1d4ae2 implementation, a33b96206 tests, 8352fafe6 fixes)
+- Commits reviewed: 5 (ebb1d4ae2 implementation, e864f22b5 review round 1, a33b96206 tests, 8352fafe6 fixes, eddbadd0e kind mapping test and review round 2); round 3 examined the delta 8352fafe6..eddbadd0e in detail
 
 Summary: 0 P0, 0 P1, 0 P2, 1 P3
 
-Review method: code reading only. Per the parent's instruction Gradle was not run (a test-writer runs Gradle in parallel). The fixer reports `ktlintFormat ktlintCheck testDebugUnitTest` for the inbox and projects packages as passing (434 tests); `lintDebug`, the full unit suite and `sh scripts/check.sh` remain for the parent to run and record.
+Review method: code reading only. Per the parent's instruction Gradle was not run (a test-writer runs Gradle in parallel). The parent still has to run and record `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` for criterion 7.
 
-Status of the round-1 findings:
-- CR-1 (tests used the removed API, criterion 7 uncovered): resolved. `git grep` for `ToProject`, `ProjectChoice`, `InboxActionKind.PROJECT` and the removed string names finds nothing under `android/`; the only "To project" hit is the negative assertion in `InboxScreenTest.kt:363`. The rewritten tests in `InboxActionsTest`, `InboxRepositoryTest`, `InboxViewModelTest` and `InboxScreenTest` cover the default (None, captured active project, non-active project), Next/Waiting/Schedule/Someday with and without a project, clearing via `projectId: null`, Done/Tickler keeping the project, the blank new-project name disabling exactly the project actions (also through `choose`/`confirmPrompt`), creation on the action, retry reuse and the next-step only on Next. They assert request bodies and If-Match headers against a mock server rather than internals.
-- CR-2 (Projects empty state named "To project"): resolved in EN and DE (`strings_projects_lists.xml:54`), labels match `inbox_project` / `inbox_project_new`; `ProjectsScreenTest.kt:261` updated to the new text.
-- CR-3 (SPEC.md deviation unrecorded): resolved by the recorded assumption in the task file (third ASSUMPTION line).
-- CR-4 (misleading `confirmLabel` fallback): resolved, `InboxScreen.kt:708` now `error("$this needs no prompt")`, consistent with `InboxPrompt.action`. Only WAITING, SCHEDULE and TICKLER reach `PromptPanel` (CALENDAR is rendered by `ToCalendarDialog`), so the branch cannot be hit.
-- CR-5 (two definitions of the project actions; stale selection): first half resolved. `InboxAction.kind()` is an exhaustive `when` over the sealed interface and `InboxAction.usesProject()` delegates to the single `PROJECT_KINDS` set (`InboxViewModel.kt:110-113`). The second half was not addressed; see CR-1 below.
-- TW-1 (Done/Tickler after a failed Next with None re-attached the cleared project): resolved. `InboxRepository.kt:131-133` now uses the saved version's `projectId` whenever a newer saved version exists, including null; the regression test `done after a failed next that cleared the project keeps it cleared` asserts that only the `{"projectId":null}` PATCH is sent and Done completes version 4.
+Delta since round 2:
+- `git diff --stat 8352fafe6 eddbadd0e` lists only `android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox/InboxActionsTest.kt` (+35) and `reviews/and-inbox-project-inline/review.md`. No production code, build file, resource, migration or API file changed, so the round-2 conclusions on the production code carry forward unchanged.
 
-New problems introduced by the fixes: none found. The `kind()` mapping has no `else`, so a new `InboxAction` subtype fails compilation instead of silently skipping the project; the TW-1 change does not alter the path without a saved version.
+New test `every action belongs to its own button, and an action uses the project exactly when its button does` (`InboxActionsTest.kt:159-190`):
+- Compiles against the current code as read: the `ConvertToEventRequest` named arguments (`allDay`, `calendarId`, `start`, `end`, `timeZone`) match the usage in `InboxConvertViewModelTest.kt:153-159`; `InboxAction.kind()` (`InboxActions.kt:101-112`), `InboxAction.usesProject()` (`InboxActions.kt:115`), `InboxActionKind.usesProject()` (`InboxViewModel.kt:111`) and `InboxPrompt.action()` (`InboxViewModel.kt:63-70`) are public; `today` and `id` are existing helpers of the class; the two new imports are used.
+- Correct: every expected pair matches the exhaustive `when` in `InboxAction.kind()`, including both `Waiting("Alex")` and `Waiting(null)`. The map keys are distinct (data objects and data classes with different values), so no entry is silently overwritten.
+- Meaningful: it pins the action-to-button mapping that `InboxRepository.kt:130` and `InboxUiState.enabled` rely on, checks that the mapped kinds cover all nine `InboxActionKind` entries (a new enum entry without an action fails here), asserts that To calendar does not use the project (the one action missing from the round-2 test at lines 145-157), and checks that the three prompt kinds round-trip through `InboxPrompt.action()` to the same kind. Together with the existing test at lines 145-157 (which asserts the exact project set by value), the project rule is now covered for all ten action shapes.
+- Minor observation, not a finding: the assertion at line 185 (`it.kind().usesProject()` equals `it.usesProject()`) is tautological because `InboxAction.usesProject()` is defined as `kind().usesProject()`; it guards only against a future reimplementation that diverges. It is harmless and the rest of the test carries the value, so no change is required.
+
+Carried forward from round 2:
+- Round-1 CR-1 to CR-4 and TW-1: resolved (see round 2); unchanged at eddbadd0e.
+- Round-1 CR-5: the single-definition half is resolved; the stale-selection half remains as CR-1 below.
 
 ## P0 Critical
 
@@ -46,13 +49,13 @@ None.
 
 ## P3 Low
 
-- [ ] **CR-1 | An edited project that stops being active stays selected invisibly and is still saved (remaining part of round-1 CR-5)**
+- [ ] **CR-1 | An edited project that stops being active stays selected invisibly and is still saved (remaining part of round-1 CR-5); deferred by the parent**
     - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxViewModel.kt:378-379`, `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxScreen.kt:241-247`
     - Category: Correctness
-    - Problem: `clarificationOf` filters `projectId` against the active projects only for the item's own clarification; an inline edit (`l.edit`) is returned unchanged. If the user picks project P and P is then completed or dropped elsewhere while the item is open (the projects flow updates), the Project row shows no chip selected (P is no longer in `state.projects`, and None is not selected because `projectId != null`), yet Next/Waiting/Schedule/Someday still PATCH `projectId` P and Next may try to make it the next step. fixes.md lists CR-5 as fixed and "Not fixed: None", but this part was not changed.
+    - Problem: `clarificationOf` filters `projectId` against the active projects only for the item's own clarification; an inline edit is returned unchanged. If the user picks project P and P is then completed or dropped elsewhere while the item is open, the Project row shows no chip selected, yet Next/Waiting/Schedule/Someday still PATCH `projectId` P and Next may try to make it the next step. Unchanged since round 2 (no production code changed).
     - Why it matters: Criterion 1 says exactly one chip is selected; in this case none is, and the item is filed under a project the screen no longer shows. Rare (needs a concurrent project change during processing), hence low.
-    - Suggested fix: In `clarificationOf`, apply the same active-project check to the edited clarification (treat an edited `projectId` not in `active` as None), and add a view-model test that removes the chosen project from the active list and asserts None is selected and Next sends no project. Alternatively record it as accepted, but then mark CR-5 as partially fixed in quality.json rather than fixed.
+    - Suggested fix: In `clarificationOf`, apply the same active-project check to the edited clarification (treat an edited `projectId` not in the active list as None), with a view-model test. Status: the parent has accepted and deferred this edge case outside this task; quality.json should record it as deferred/accepted and round-1 CR-5 as partially fixed, not fixed.
 
 ## Review conclusion
 
-No material issues found. All round-1 P1 findings and TW-1 are resolved at HEAD and the fixes introduced no new problems; one low-priority edge case (CR-1, the unaddressed half of round-1 CR-5) remains for the parent to fix or accept. The parent still has to run and record `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` for criterion 7, and to review the test-writer's uncommitted `InboxActionsTest.kt` change if it is committed.
+No material issues found. The only change since round 2 is a correct and meaningful test; no production code changed, so the round-2 assessment stands. The one remaining P3 (CR-1) is deferred by the parent. The parent still has to run and record the Android lint/unit/lintDebug commands and `sh scripts/check.sh` for criterion 7.
