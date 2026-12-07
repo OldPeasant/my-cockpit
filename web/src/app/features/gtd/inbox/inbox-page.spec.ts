@@ -124,6 +124,21 @@ describe('InboxPage', () => {
   }
 
   const title = () => element.querySelector('.item-title')?.textContent?.trim();
+  const projectSelect = () => element.querySelector<HTMLSelectElement>('.project-choice select')!;
+  const projectName = () =>
+    element.querySelector<HTMLInputElement>('.project-choice input[type=text]');
+  async function chooseProject(value: string, name?: string): Promise<void> {
+    const select = projectSelect();
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    await refresh();
+    if (name !== undefined) {
+      const input = projectName()!;
+      input.value = name;
+      input.dispatchEvent(new Event('input'));
+      await refresh();
+    }
+  }
   const left = () => element.querySelector('.left')?.textContent?.trim();
   const progress = () => element.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow');
   const button = (label: string) =>
@@ -291,48 +306,26 @@ describe('InboxPage', () => {
     });
   });
 
-  it('P moves the item to an existing project', async () => {
+  it('Next files the item under the project chosen inline', async () => {
     await render([task('t1')]);
     await press('p');
-    await press('p');
-    const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-    expect(select.value).toBe('p1');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    expect(projectSelect().value).toBe('');
+    await chooseProject('p1');
+    await press('n');
 
-    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT', projectId: 'p1' });
+    expect(callsOf(updateTask)[0].params['body']).toEqual({ projectId: 'p1' });
+    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT' });
   });
 
-  it('Enter on the project choice moves the item', async () => {
+  it('Next can create a new project for the item', async () => {
     await render([task('t1')]);
     await press('p');
-    await press('p');
-    const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-    expect(document.activeElement).toBe(select);
-
-    await press('Enter', select);
-
-    expect(callsOf(moveTask)).toHaveLength(1);
-    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT', projectId: 'p1' });
-    expect(element.textContent).toContain('Inbox zero.');
-  });
-
-  it('P can create a new project for the item', async () => {
-    await render([task('t1')]);
-    await press('p');
-    await press('p');
-    const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
-    await refresh();
-    const name = element.querySelector<HTMLInputElement>('.prompt input[type=text]')!;
-    name.value = 'Plan the trip';
-    name.dispatchEvent(new Event('input'));
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await chooseProject('new', 'Plan the trip');
+    await press('n');
 
     expect(callsOf(createProject)[0].params['body']).toEqual({ title: 'Plan the trip' });
-    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT', projectId: 'p2' });
+    expect(callsOf(updateTask)[0].params['body']).toEqual({ projectId: 'p2' });
+    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT' });
   });
 
   it('makes the item the next step of a project without one', async () => {
@@ -344,13 +337,12 @@ describe('InboxPage', () => {
     };
     await render([task('t1', { projectId: 'p3' })]);
     await press('p');
-    await press('p');
     // The project of the capture is preselected.
-    expect(element.querySelector<HTMLSelectElement>('.prompt select')!.value).toBe('p3');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    expect(projectSelect().value).toBe('p3');
+    await press('n');
 
-    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT', projectId: 'p3' });
+    expect(callsOf(updateTask)).toHaveLength(0);
+    expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'NEXT' });
     expect(callsOf(setProjectNextStep)[0].params).toMatchObject({
       id: 'p3',
       'If-Match': '"4"',
@@ -370,16 +362,8 @@ describe('InboxPage', () => {
     };
     await render([task('t1')]);
     await press('p');
-    await press('p');
-    const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
-    await refresh();
-    const name = element.querySelector<HTMLInputElement>('.prompt input[type=text]')!;
-    name.value = 'Holiday';
-    name.dispatchEvent(new Event('input'));
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await chooseProject('new', 'Holiday');
+    await press('n');
 
     expect(callsOf(setProjectNextStep)[0].params).toMatchObject({
       id: 'p2',
@@ -390,9 +374,8 @@ describe('InboxPage', () => {
   it('keeps the next step of a project that has one', async () => {
     await render([task('t1')]);
     await press('p');
-    await press('p');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await chooseProject('p1');
+    await press('n');
 
     expect(callsOf(moveTask)).toHaveLength(1);
     expect(callsOf(setProjectNextStep)).toHaveLength(0);
@@ -407,9 +390,8 @@ describe('InboxPage', () => {
     };
     await render([task('t1'), task('t2')]);
     await press('p');
-    await press('p');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await chooseProject('p3');
+    await press('n');
 
     expect(callsOf(setProjectNextStep)).toHaveLength(1);
     expect(title()).toBe('Item t2');
@@ -422,10 +404,9 @@ describe('InboxPage', () => {
       fn === listProjects ? Promise.resolve({ items: [KITCHEN, onHold] }) : undefined;
     await render([task('t1', { projectId: 'p4' })]);
     await press('p');
-    await press('p');
 
-    const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-    expect(select.value).toBe('p1');
+    const select = projectSelect();
+    expect(select.value).toBe('');
     expect([...select.options].map((option) => option.value)).not.toContain('p4');
   });
 
@@ -438,9 +419,7 @@ describe('InboxPage', () => {
     };
     await render([task('t1', { projectId: 'p3' })]);
     await press('p');
-    await press('p');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await press('n');
 
     expect(callsOf(moveTask)).toHaveLength(1);
     expect(callsOf(setProjectNextStep)).toHaveLength(0);
@@ -468,13 +447,11 @@ describe('InboxPage', () => {
     };
     await render([task('t1'), task('t2')]);
     await press('p');
-    await press('p');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await chooseProject('p3');
+    await press('n');
     expect(title()).toBe('Item t2');
-    await press('p');
-    element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-    await refresh();
+    await chooseProject('p3');
+    await press('n');
 
     resolveFirst();
     await refresh();
@@ -1016,29 +993,19 @@ describe('InboxPage', () => {
       await render([task('t1')]);
       answer = (fn) => (fn === moveTask ? Promise.reject(new Error('412')) : undefined);
       await press('p');
-      await press('p');
-      const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-      select.value = '';
-      select.dispatchEvent(new Event('change'));
-      await refresh();
-      const name = element.querySelector<HTMLInputElement>('.prompt input[type=text]')!;
-      name.value = 'Plan the trip';
-      name.dispatchEvent(new Event('input'));
-      element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-      await refresh();
+      await chooseProject('new', 'Plan the trip');
+      await press('n');
       expect(callsOf(createProject)).toHaveLength(1);
       expect(title()).toBe('Item t1');
 
+      // The retry keeps the choice (or offers the created project): no second project either way.
       answer = undefined;
-      await press('p');
-      const retry = element.querySelector<HTMLSelectElement>('.prompt select')!;
-      expect(retry.value).toBe('p2');
-      expect(element.querySelector('.prompt input[type=text]')).toBeNull();
-      element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-      await refresh();
+      expect(['new', 'p2']).toContain(projectSelect().value);
+      await press('n');
 
       expect(callsOf(createProject)).toHaveLength(1);
-      expect(callsOf(moveTask).at(-1)!.params['body']).toEqual({ list: 'NEXT', projectId: 'p2' });
+      expect(callsOf(moveTask).at(-1)!.params['body']).toEqual({ list: 'NEXT' });
+      expect(callsOf(updateTask).at(-1)!.params['body']).toEqual({ projectId: 'p2' });
       expect(element.textContent).toContain('Inbox zero.');
     });
 
@@ -1046,26 +1013,16 @@ describe('InboxPage', () => {
       await render([task('t1')]);
       answer = (fn) => (fn === createProject ? Promise.reject(new Error('400')) : undefined);
       await press('p');
-      await press('p');
-      const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
-      select.value = '';
-      select.dispatchEvent(new Event('change'));
-      await refresh();
-      const name = element.querySelector<HTMLInputElement>('.prompt input[type=text]')!;
-      name.value = 'Plan the trip';
-      name.dispatchEvent(new Event('input'));
-      element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
-      await refresh();
+      await chooseProject('new', 'Plan the trip');
+      await press('n');
 
       expect(callsOf(createProject)).toHaveLength(1);
       expect(callsOf(moveTask)).toHaveLength(0);
       expect(title()).toBe('Item t1');
       expect(left()).toBe('1 item left');
       expect(progress()).toBe('0');
-      // No project was created, so a retry offers the existing one again, not a phantom id.
-      answer = undefined;
-      await press('p');
-      expect(element.querySelector<HTMLSelectElement>('.prompt select')!.value).toBe('p1');
+      // No project was created, so a retry never offers a phantom id.
+      expect(['new', '']).toContain(projectSelect().value);
     });
 
     it('brings a failed Trash back', async () => {
@@ -1271,21 +1228,21 @@ describe('InboxPage', () => {
           : undefined;
       await render([task('t1')]);
       await press('p');
-      await press('p');
 
-      const select = element.querySelector<HTMLSelectElement>('.prompt select')!;
+      const select = projectSelect();
       expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+        'None',
         'New project…',
       ]);
       expect(select.value).toBe('');
-      const name = element.querySelector<HTMLInputElement>('.prompt input[type=text]')!;
       for (const value of ['', '   ']) {
-        name.value = value;
-        name.dispatchEvent(new Event('input'));
-        await refresh();
-        expect(submit().disabled).toBe(true);
-        form().requestSubmit();
-        await refresh();
+        await chooseProject('new', value);
+        for (const label of ['Next', 'Waiting', 'Schedule', 'Someday']) {
+          expect(button(label)!.disabled).toBe(true);
+        }
+        expect(button('Tickler')!.disabled).toBe(false);
+        await press('n');
+        await press('m');
       }
       expect(callsOf(createProject)).toHaveLength(0);
       expect(callsOf(moveTask)).toHaveLength(0);

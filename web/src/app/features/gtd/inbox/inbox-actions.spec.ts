@@ -30,7 +30,6 @@ describe('INBOX_ACTION_GROUPS', () => {
         'calendar',
         'done',
         'next',
-        'project',
         'reference',
         'schedule',
         'someday',
@@ -64,7 +63,7 @@ describe('actionForKey', () => {
   it.each([
     ['d', 'done'],
     ['n', 'next'],
-    ['p', 'project'],
+    ['p', null],
     ['w', 'waiting'],
     ['s', 'schedule'],
     ['t', 'tickler'],
@@ -93,9 +92,7 @@ describe('actionForKey', () => {
 
 describe('isPromptAction', () => {
   it('is true for the actions that need a value', () => {
-    expect(
-      ['waiting', 'schedule', 'tickler', 'project'].every((a) => isPromptAction(a as never)),
-    ).toBe(true);
+    expect(['waiting', 'schedule', 'tickler'].every((a) => isPromptAction(a as never))).toBe(true);
   });
 
   it('is false for the immediate actions', () => {

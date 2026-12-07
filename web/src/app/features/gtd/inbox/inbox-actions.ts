@@ -5,7 +5,6 @@ import { Creativity, Energy } from '../ui';
 export type InboxAction =
   | 'done'
   | 'next'
-  | 'project'
   | 'waiting'
   | 'schedule'
   | 'tickler'
@@ -14,8 +13,8 @@ export type InboxAction =
   | 'calendar'
   | 'trash';
 
-/** Actions that ask for one more value (a date, a person, a project) before they run. */
-export type PromptAction = Extract<InboxAction, 'waiting' | 'schedule' | 'tickler' | 'project'>;
+/** Actions that ask for one more value (a date, a person) before they run. */
+export type PromptAction = Extract<InboxAction, 'waiting' | 'schedule' | 'tickler'>;
 
 export interface InboxActionInfo {
   readonly action: InboxAction;
@@ -43,12 +42,6 @@ export const INBOX_ACTION_GROUPS: readonly InboxActionGroup[] = [
         keys: ['d'],
       },
       { action: 'next', label: $localize`:@@inbox.action.next:Next`, key: 'N', keys: ['n'] },
-      {
-        action: 'project',
-        label: $localize`:@@inbox.action.project:To project`,
-        key: 'P',
-        keys: ['p'],
-      },
     ],
   },
   {
@@ -108,7 +101,15 @@ export const INBOX_ACTION_GROUPS: readonly InboxActionGroup[] = [
 const ALL_ACTIONS = INBOX_ACTION_GROUPS.flatMap((group) => group.actions);
 
 export function isPromptAction(action: InboxAction): action is PromptAction {
-  return ['waiting', 'schedule', 'tickler', 'project'].includes(action);
+  return ['waiting', 'schedule', 'tickler'].includes(action);
+}
+
+/**
+ * Whether `action` files the item under the project chosen inline. The others keep the item's
+ * current project (or, for a note, an event or the trash, have none).
+ */
+export function usesProject(action: InboxAction): boolean {
+  return ['next', 'waiting', 'schedule', 'someday'].includes(action);
 }
 
 /** The action of a key press (without modifiers), or `null`. */
@@ -123,6 +124,8 @@ export interface Clarification {
   readonly creativity?: Creativity;
   readonly timeEstimateMin?: number;
   readonly contextIds: readonly string[];
+  /** The project the item goes to; `undefined` is none. */
+  readonly projectId?: string;
 }
 
 export function clarificationOf(task: TaskResponse | undefined): Clarification {
@@ -131,6 +134,7 @@ export function clarificationOf(task: TaskResponse | undefined): Clarification {
     creativity: task?.creativity,
     timeEstimateMin: task?.timeEstimateMin,
     contextIds: task?.contextIds ?? [],
+    projectId: task?.projectId,
   };
 }
 
@@ -152,5 +156,7 @@ export function clarificationPatch(
   if (before.length !== after.length || before.some((id, i) => id !== after[i])) {
     patch.contextIds = [...clarification.contextIds];
   }
+  // A move keeps an omitted project, so only this PATCH can clear one.
+  if (clarification.projectId !== task.projectId) patch.projectId = clarification.projectId ?? null;
   return patch;
 }

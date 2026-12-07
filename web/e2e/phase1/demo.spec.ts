@@ -88,7 +88,7 @@ test.describe('Phase 1 demo', () => {
     });
   });
 
-  test('2. processing the Inbox: Next with attributes, to the project as its next step', async () => {
+  test('2. processing the Inbox: Next with attributes, into the captured project as its next step', async () => {
     await page.keyboard.press('p');
     await expect(page.getByText('3 items left')).toBeVisible();
 
@@ -109,11 +109,10 @@ test.describe('Phase 1 demo', () => {
     // "Plan holiday" → the project "Holiday" (named in the capture, so preselected).
     await expect(page.getByText('2 items left')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Plan holiday' })).toBeVisible();
-    await page.keyboard.press('p');
-    await expect(page.locator('form.prompt select')).toHaveValue(
+    await expect(page.locator('.project-choice select')).toHaveValue(
       await projectId(page.request, 'Holiday'),
     );
-    await page.getByRole('button', { name: 'Move' }).click();
+    await page.keyboard.press('n');
 
     // "Buy milk" → Next.
     await expect(page.getByText('1 item left')).toBeVisible();

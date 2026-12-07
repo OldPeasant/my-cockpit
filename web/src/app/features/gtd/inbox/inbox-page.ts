@@ -31,10 +31,13 @@ import {
   InboxAction,
   isPromptAction,
   PromptAction,
+  usesProject,
 } from './inbox-actions';
 
-/** Value of the project choice that creates a new project. */
-const NEW_PROJECT = '';
+/** Value of the project choice "None". */
+const NO_PROJECT = '';
+/** Value of the project choice that creates a new project (never a project id, a UUID). */
+const NEW_PROJECT = 'new';
 
 /**
  * The Inbox (SPEC.md §5.3): the list of captured items and the processing mode, which shows one
@@ -58,6 +61,7 @@ export class InboxPage {
   private readonly dialog = inject(MatDialog);
 
   protected readonly groups = INBOX_ACTION_GROUPS;
+  protected readonly noProject = NO_PROJECT;
   protected readonly newProject = NEW_PROJECT;
 
   /** Whether the processing mode is shown (otherwise the list). */
@@ -102,10 +106,41 @@ export class InboxPage {
     ...this.changes(),
   }));
   /**
-   * Projects created by "New project" for an item whose move then failed, by item id: a retry
-   * offers that project instead of creating a second one.
+   * Projects created by "New project…" for an item whose move then failed, by item id: a retry
+   * offers that project (and reuses it for the same name) instead of creating a second one.
    */
-  private readonly createdProjects = new Map<string, string>();
+  private readonly createdProjects = new Map<
+    string,
+    { readonly id: string; readonly title: string }
+  >();
+  /** The project chosen inline for the current item (a project id, "None" or "New project…"). */
+  private readonly projectChange = linkedSignal<string | undefined, string | undefined>({
+    source: this.currentId,
+    computation: () => undefined,
+  });
+  /** The name typed for "New project…". */
+  protected readonly newProjectName = linkedSignal<string | undefined, string>({
+    source: this.currentId,
+    computation: () => '',
+  });
+  /**
+   * The project choice shown: the user's, else "None". The only exceptions are projects the user
+   * named: the one an earlier failed attempt created, or the open one captured with `#project`.
+   */
+  protected readonly projectChoice = computed(() => {
+    const changed = this.projectChange();
+    if (changed !== undefined) return changed;
+    const task = this.current();
+    if (!task) return NO_PROJECT;
+    const open = this.openProjects();
+    const created = this.createdProjects.get(task.id);
+    if (created && open.some((project) => project.id === created.id)) return created.id;
+    return open.find((project) => project.id === task.projectId)?.id ?? NO_PROJECT;
+  });
+  /** Whether "New project…" is chosen without a name: the actions that use the project wait. */
+  protected readonly projectIncomplete = computed(
+    () => this.projectChoice() === NEW_PROJECT && this.newProjectName().trim() === '',
+  );
   /** Counts actions: only the latest may set or clear {@link lastNote} and {@link lastEvent}. */
   private runSeq = 0;
   /** The action waiting for its value (a date, a person, a project), if any. */
@@ -115,7 +150,6 @@ export class InboxPage {
   });
   protected readonly promptDate = signal('');
   protected readonly promptText = signal('');
-  protected readonly promptProject = signal(NEW_PROJECT);
 
   protected readonly openProjects = computed(() =>
     this.projects.items().filter((project) => project.status === 'ACTIVE'),
@@ -124,13 +158,13 @@ export class InboxPage {
   protected readonly today = computed(() => localDate());
   /** Whether the prompt has what its action needs. */
   protected readonly promptValid = computed(() => {
-    switch (this.prompt()) {
+    const action = this.prompt();
+    if (action && !this.enabled(action)) return false;
+    switch (action) {
       case 'schedule':
         return this.promptDate() !== '';
       case 'tickler':
         return this.promptDate() > this.today();
-      case 'project':
-        return this.promptProject() !== NEW_PROJECT || this.promptText().trim() !== '';
       default:
         return true;
     }
@@ -160,6 +194,16 @@ export class InboxPage {
     this.changes.update((current) => ({ ...current, ...change }));
   }
 
+  /** Chooses the project: an id, {@link NO_PROJECT} or {@link NEW_PROJECT}. */
+  protected chooseProject(choice: string): void {
+    this.projectChange.set(choice);
+  }
+
+  /** Whether `action` can run now: those that use the project wait for a new project's name. */
+  protected enabled(action: InboxAction): boolean {
+    return !(usesProject(action) && this.projectIncomplete());
+  }
+
   /** Fetches the inbox again after a failed load. */
   protected retry(): void {
     void this.tasks.refresh();
@@ -176,7 +220,7 @@ export class InboxPage {
   /** Runs `action` on the current item, or asks for its value first. */
   protected choose(action: InboxAction): void {
     const task = this.current();
-    if (!task) return;
+    if (!task || !this.enabled(action)) return;
     if (action === 'calendar') {
       void this.toCalendar(task);
       return;
@@ -187,14 +231,6 @@ export class InboxPage {
     }
     this.promptDate.set(action === 'schedule' || action === 'tickler' ? this.tomorrow() : '');
     this.promptText.set('');
-    // The project named in the capture (`#project`) is offered first while it is open.
-    const captured = this.openProjects().find((project) => project.id === task.projectId);
-    this.promptProject.set(
-      this.createdProjects.get(task.id) ??
-        captured?.id ??
-        this.openProjects()[0]?.id ??
-        NEW_PROJECT,
-    );
     this.prompt.set(action);
   }
 
@@ -260,11 +296,8 @@ export class InboxPage {
     const task = this.current();
     if (!task) return;
     const changes = this.changes();
-    const value = {
-      date: this.promptDate(),
-      text: this.promptText().trim(),
-      project: this.promptProject(),
-    };
+    const value = { date: this.promptDate(), text: this.promptText().trim() };
+    const project = { choice: this.projectChoice(), name: this.newProjectName().trim() };
     this.prompt.set(null);
     const seq = ++this.runSeq;
     this.busy.update((ids) => new Set(ids).add(task.id));
@@ -280,10 +313,19 @@ export class InboxPage {
         // An event has no GTD attributes either: the inline changes are not saved.
         event = movedEvent(await this.tasks.convertToEvent(task, toEvent));
       } else {
-        const patch = clarificationPatch(task, { ...clarificationOf(task), ...changes });
+        const projectId = usesProject(action)
+          ? await this.projectFor(task, project.choice, project.name)
+          : task.projectId;
+        const clarification = { ...clarificationOf(task), ...changes, projectId };
+        const patch = clarificationPatch(task, clarification);
         const base = Object.keys(patch).length ? await this.tasks.update(task, patch) : task;
         await this.apply(action, base, value);
+        // A project without a next step (e.g. a new one) gets the item as its next step. The item
+        // has moved even when that fails: the project then stays stalled and the HTTP layer says why.
+        const target = action === 'next' && projectId ? this.projects.find(projectId) : undefined;
+        if (target?.stalled) await this.projects.setNextStep(target, task.id).catch(ignore);
       }
+      this.createdProjects.delete(task.id);
       // The "Moved to ..." status describes only the latest action, whatever answers last.
       if (seq === this.runSeq) {
         this.lastNote.set(note);
@@ -301,10 +343,28 @@ export class InboxPage {
     }
   }
 
+  /**
+   * The project id for the chosen project: `undefined` for "None"; "New project…" creates the
+   * project, unless an earlier failed attempt for `task` already created one with this name.
+   */
+  private async projectFor(
+    task: TaskResponse,
+    choice: string,
+    name: string,
+  ): Promise<string | undefined> {
+    if (choice === NO_PROJECT) return undefined;
+    if (choice !== NEW_PROJECT) return choice;
+    const created = this.createdProjects.get(task.id);
+    if (created?.title === name) return created.id;
+    const id = (await this.projects.create({ title: name })).id;
+    this.createdProjects.set(task.id, { id, title: name });
+    return id;
+  }
+
   private async apply(
     action: InboxAction,
     task: TaskResponse,
-    value: { date: string; text: string; project: string },
+    value: { date: string; text: string },
   ): Promise<void> {
     const move = (body: MoveTaskRequest) => this.tasks.move(task, body);
     switch (action) {
@@ -326,20 +386,6 @@ export class InboxPage {
       case 'tickler':
         await move({ list: 'INBOX', ticklerDate: value.date });
         return;
-      case 'project': {
-        let projectId = value.project;
-        if (projectId === NEW_PROJECT) {
-          projectId = (await this.projects.create({ title: value.text })).id;
-          this.createdProjects.set(task.id, projectId);
-        }
-        await move({ list: 'NEXT', projectId });
-        this.createdProjects.delete(task.id);
-        // A project without a next step (e.g. a new one) gets the item as its next step. The item
-        // has moved even when that fails: the project then stays stalled and the HTTP layer says why.
-        const project = this.projects.find(projectId);
-        if (project?.stalled) await this.projects.setNextStep(project, task.id).catch(ignore);
-        return;
-      }
       default:
         return;
     }

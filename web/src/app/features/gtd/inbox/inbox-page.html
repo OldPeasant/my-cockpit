@@ -111,6 +111,43 @@
             [selected]="clarification().contextIds"
             (selectedChange)="updateClarification({ contextIds: $event })"
           />
+          <div class="project-choice">
+            <label>
+              <span i18n="@@inbox.project">Project</span>
+              <select [value]="projectChoice()" (change)="chooseProject($any($event.target).value)">
+                <option
+                  [value]="noProject"
+                  [selected]="projectChoice() === noProject"
+                  i18n="@@inbox.project.none"
+                >
+                  None
+                </option>
+                @for (project of openProjects(); track project.id) {
+                  <option [value]="project.id" [selected]="project.id === projectChoice()">
+                    {{ project.title }}
+                  </option>
+                }
+                <option
+                  [value]="newProject"
+                  [selected]="projectChoice() === newProject"
+                  i18n="@@inbox.project.new"
+                >
+                  New project…
+                </option>
+              </select>
+            </label>
+            @if (projectChoice() === newProject) {
+              <label>
+                <span i18n="@@inbox.project.name">New project name</span>
+                <input
+                  type="text"
+                  required
+                  [value]="newProjectName()"
+                  (input)="newProjectName.set($any($event.target).value)"
+                />
+              </label>
+            }
+          </div>
         </div>
 
         @if (prompt(); as action) {
@@ -157,41 +194,6 @@
                   Hidden until then; on that day it comes back to the Inbox.
                 </p>
               }
-              @case ('project') {
-                <label>
-                  <span i18n="@@inbox.prompt.project">Project</span>
-                  <select
-                    #promptField
-                    [value]="promptProject()"
-                    (change)="promptProject.set($any($event.target).value)"
-                    (keydown.enter)="confirmPrompt($event)"
-                  >
-                    @for (project of openProjects(); track project.id) {
-                      <option [value]="project.id" [selected]="project.id === promptProject()">
-                        {{ project.title }}
-                      </option>
-                    }
-                    <option
-                      [value]="newProject"
-                      [selected]="promptProject() === newProject"
-                      i18n="@@inbox.prompt.newProject"
-                    >
-                      New project…
-                    </option>
-                  </select>
-                </label>
-                @if (promptProject() === newProject) {
-                  <label>
-                    <span i18n="@@inbox.prompt.projectTitle">New project title</span>
-                    <input
-                      type="text"
-                      required
-                      [value]="promptText()"
-                      (input)="promptText.set($any($event.target).value)"
-                    />
-                  </label>
-                }
-              }
             }
             <div class="prompt-actions">
               <button type="submit" class="primary" [disabled]="!promptValid()">
@@ -214,6 +216,7 @@
                     type="button"
                     class="action"
                     [class.trash]="info.action === 'trash'"
+                    [disabled]="!enabled(info.action)"
                     [attr.aria-keyshortcuts]="info.key"
                     (click)="choose(info.action)"
                   >

@@ -131,7 +131,8 @@ button {
   border-block: 1px solid var(--app-border);
   margin: var(--app-space-4) 0;
 
-  app-context-chips {
+  app-context-chips,
+  .project-choice {
     flex-basis: 100%;
   }
 }
@@ -169,7 +170,8 @@ button {
   }
 }
 
-.prompt {
+.prompt,
+.project-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;

@@ -4259,91 +4259,84 @@
         <source>Act on it</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.done" datatype="html">
         <source>Do it</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.next" datatype="html">
         <source>Next</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">45</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="inbox.action.project" datatype="html">
-        <source>To project</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.group.defer" datatype="html">
         <source>Defer it</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.waiting" datatype="html">
         <source>Waiting</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.schedule" datatype="html">
         <source>Schedule</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.tickler" datatype="html">
         <source>Tickler</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.someday" datatype="html">
         <source>Someday</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.group.elsewhere" datatype="html">
         <source>Move it out</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.reference" datatype="html">
         <source>To reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.calendar" datatype="html">
         <source>To calendar</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.action.trash" datatype="html">
         <source>Trash</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-actions.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.title" datatype="html">
@@ -4455,25 +4448,53 @@
           <context context-type="linenumber">84,89</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="inbox.project" datatype="html">
+        <source>Project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
+          <context context-type="linenumber">116,117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="inbox.project.none" datatype="html">
+        <source> None </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
+          <context context-type="linenumber">126,127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="inbox.project.new" datatype="html">
+        <source> New project… </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
+          <context context-type="linenumber">138,139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="inbox.project.name" datatype="html">
+        <source>New project name</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
+          <context context-type="linenumber">144,146</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="inbox.prompt.waitingFor" datatype="html">
         <source>Waiting for (optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">121,123</context>
+          <context context-type="linenumber">161,163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.prompt.scheduleDate" datatype="html">
         <source>Show in Next on</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">132,134</context>
+          <context context-type="linenumber">172,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.tickler.date" datatype="html">
         <source>Tickler date</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">145,146</context>
+          <context context-type="linenumber">185,186</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
@@ -4484,67 +4505,46 @@
         <source> Hidden until then; on that day it comes back to the Inbox. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">157,158</context>
+          <context context-type="linenumber">197,198</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
           <context context-type="linenumber">211,212</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="inbox.prompt.project" datatype="html">
-        <source>Project</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">162,164</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="inbox.prompt.newProject" datatype="html">
-        <source> New project… </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">179,180</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="inbox.prompt.projectTitle" datatype="html">
-        <source>New project title</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">185,187</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="inbox.prompt.confirm" datatype="html">
         <source>Move</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">198,199</context>
+          <context context-type="linenumber">203,204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.prompt.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">202,203</context>
+          <context context-type="linenumber">207,208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.zero" datatype="html">
         <source>Inbox zero.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">231,232</context>
+          <context context-type="linenumber">237,238</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.zeroText" datatype="html">
         <source>Everything is where it belongs.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">232,233</context>
+          <context context-type="linenumber">238,239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.zeroBack" datatype="html">
         <source> Back to the inbox </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">234,236</context>
+          <context context-type="linenumber">240,242</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.inbox" datatype="html">
