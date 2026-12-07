@@ -26,3 +26,4 @@ so the user can't see at a glance which project a next action belongs to.
 - Owner's request (2026-12-07): "when I look at next actions, it might be convenient to directly see the project of a
   next action, similar to context".
 - Tapping the row still opens the task; the project label is not a separate tap target.
+- ASSUMPTION (2026-12-07 07:56+0100 by dell26/agent-1): Project title on Next/Today rows uses all cached projects (any status, ProjectRepository.observe) so a task in a Someday/completed project still shows it; the project text shrinks/ellipsizes first, contexts/estimate keep their width
