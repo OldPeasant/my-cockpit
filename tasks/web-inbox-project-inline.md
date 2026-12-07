@@ -33,3 +33,4 @@ None) instead of through a separate "To project" action that preselects the firs
 - Owner's request (2026-12-07): "Everything should be direct and straight forward, and no dangerous defaults."
 - Keep the behavior identical to the Android task `and-inbox-project-inline`.
 - ASSUMPTION (2026-12-07 08:22+0100 by dell26/agent-1): Project choice is a <select> (None, open projects, New project…) in the inline attributes; it is applied by Next/Waiting/Schedule/Someday via the task PATCH (move keeps omitted projectId); Done/Tickler/Reference/Calendar/Trash keep the item's project, as on Android (usesProject).
+- ASSUMPTION (2026-12-07 08:22+0100 by dell26/agent-1): After a failed move the item keeps its inline project choice when it comes straight back (same item stays current), otherwise the created project is preselected; either way a retry with the same name reuses the created project instead of creating another.
