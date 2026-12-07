@@ -4,52 +4,52 @@ Date: 2026-12-07
 
 Task: and-inbox-project-inline - Android inbox: choose the project inline, default None
 
-Scope: implementation commit f1968e9051ae06e9433d282129ff90deb3f8f5dd (base = its parent 0375b36e5). HEAD 99cd8eead differs from f1968e905 only in `tasks/and-inbox-project-inline.md`, so production code at HEAD is the reviewed implementation. Uncommitted inputs: the four test files below (no production change by the test-writer).
+Scope: round 2 on the final code. Base e5cdd43db; task commits ebb1d4ae2 (implementation), a33b96206 (tests), 8352fafe6 (fixes TW-1, CR-2, CR-4, CR-5), eddbadd0e (kind-mapping test in InboxActionsTest, review round 2). Measured HEAD = eddbadd0e. Working tree clean before and after the run (`git status --short` empty), so the measured state is exactly eddbadd0e. No tests added or changed in this round.
 
 Requirements:
-- `tasks/and-inbox-project-inline.md` acceptance criteria 1-7 and its two recorded assumptions (project applies to Next/Waiting/Schedule/Someday only; a non-active project starts as None)
-- Parent instructions (removed/added APIs, repository behavior)
+- `tasks/and-inbox-project-inline.md` acceptance criteria 1-7 and its recorded assumptions (project applies to Next/Waiting/Schedule/Someday only; a non-active project starts as None; Done/Tickler keep the item's current project)
+- Parent instructions for round 2
 - `docs/ARCHITECTURE.md` "Coverage", `AGENTS.md`
 
 ## Test files changed
+
+None in round 2. Task test files (committed in a33b96206, 8352fafe6, eddbadd0e):
 
 - `android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox/InboxActionsTest.kt`
 - `android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox/InboxRepositoryTest.kt`
 - `android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox/InboxScreenTest.kt`
 - `android/app/src/test/java/ch/sonensei/cockpit/gtd/inbox/InboxViewModelTest.kt`
+- `android/app/src/test/java/ch/sonensei/cockpit/gtd/projects/ProjectsScreenTest.kt` (label update)
 
 ## Tests added or updated
 
-Count: 38 new or rewritten tests (7 InboxActionsTest, 13 InboxRepositoryTest plus the stalled-check tests switched from "To project" to "Next", 10 InboxViewModelTest, 8 InboxScreenTest). The tests that used the removed `PROJECT` / `ToProject` / `ProjectChoice` / `InboxPrompt.projectId` APIs were replaced, not skipped; one existing assertion was updated to the new default.
+Count: 0 in round 2 (the suite from round 1 plus the fixer's and the parent's additions is considered complete; no material gap in an acceptance criterion was found).
 
-- InboxActionsTest: replaced the "to project" prompt tests with: `choosing a project sends its id, clearing it sends null`, `an unchanged project is not sent`, `the typed new project name is never part of the patch`, `the clarification of a task carries its project`, `a new project is incomplete only while its name is blank`, `next, waiting, schedule and someday use the project, the others keep it`, `a nameless new project disables only the actions that use the project`.
-- InboxRepositoryTest: rewrote the project tests to the PATCH-before-move flow: `next under an existing project patches the project first and makes the item the next step of a stalled project`, `waiting, schedule and someday keep the chosen project but never set the next step`, `next, waiting, schedule and someday without a project send no project`, `a captured project kept as it is is not patched`, `choosing none for an item with a project clears it with projectId null`, `done and tickler keep the item's project even when none is shown`, `done after a failed next that cleared the project keeps it cleared` (fails, TW-1), `next with a new project creates it once, also when the move is retried, and makes it the next step`, `waiting with a new project creates it and files the item under it without a next step`, `a retry with another new project title creates that project instead of reusing the first`, `choosing an existing project forgets the project created for the item`, `processing the item another way forgets the project created for it`, `a project that cannot be created leaves the item where it is` (now via Next + new project). The stalled-check robustness tests (failed/refused/malformed project answer, connection lost) now run "Next" for an item already in the project.
-- InboxViewModelTest: removed the "to project" prompt tests; added `the project starts as none, the first project is never chosen for the user`, `an item captured with an active project starts with that project`, `an item whose project is not active starts with none`, `choosing none for a captured project passes none with the action`, `the chosen project goes with next, waiting, schedule and someday`, `a new project without a name disables the actions that use the project`, `a prompt opened before the new project was chosen cannot be confirmed without a name`, `a named new project goes with the action and choosing a project or none drops it`, `without active projects the row offers none and a new project only`. Updated `a processed item takes its inline changes with it, the next one shows its own` (the next item was captured under an active project, so its clarification now carries that project).
-- InboxScreenTest (Robolectric Compose): removed the project prompt tests; added `the project row offers none, the active projects and a new one, none selected by default`, `choosing a project and next takes two taps`, `a captured project is shown selected and none clears it`, `a new project shows a name field and disables the actions that use it until named`, `a prompt of an action that uses the project waits for the new project's name`, `there is no to project action any more`, `offline disables the project row`; rewrote `an existing project can be picked after typing a new one`.
+Round-1 tests (see git history of this file at a33b96206) remain in place; TW-1 regression test `InboxRepositoryTest > done after a failed next that cleared the project keeps it cleared` now passes. InboxActionsTest grew to 17 tests with the kind-mapping test of eddbadd0e.
 
 ## Requirement coverage
 
-Command for all rows: `android/gradlew -p android ktlintFormat ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.gtd.inbox.*'` (run from the clone root).
+Command for all rows: `./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.gtd.inbox.*' --tests 'ch.sonensei.cockpit.gtd.projects.*' createDebugUnitTestCoverageReport` (working directory `android/`, i.e. the same as `android/gradlew -p android ...` from the clone root) -> BUILD SUCCESSFUL, 435 tests, 0 failures, 0 errors, 0 skipped.
 
 | Requirement | Tests | Command | Result |
 |---|---|---|---|
-| AC1 Project chip row: None, active projects, + New project… (name field); exactly one selected | InboxScreenTest: project row offers none..., choosing a project and next takes two taps, a captured project is shown selected..., a new project shows a name field..., an existing project can be picked after typing a new one, offline disables the project row; InboxViewModelTest: a named new project goes with the action..., without active projects the row offers none... | as above | Pass |
-| AC2 Default None; captured active `#project` preselected; first project never preselected; non-active project starts as None | InboxViewModelTest: the project starts as none..., an item captured with an active project starts with that project, an item whose project is not active starts with none; InboxScreenTest: project row ... none selected by default | as above | Pass |
-| AC3 Next under the selected project (none for None); Waiting/Schedule/Someday keep it; None clears a captured project via PATCH projectId null | InboxRepositoryTest: next under an existing project..., waiting, schedule and someday keep the chosen project..., next, waiting, schedule and someday without a project send no project, a captured project kept as it is is not patched, choosing none for an item with a project clears it with projectId null, done and tickler keep the item's project...; InboxActionsTest: choosing a project sends its id, clearing it sends null, an unchanged project is not sent; InboxViewModelTest: the chosen project goes with..., choosing none for a captured project... | as above | Pass, except the edge case in TW-1 (Fail) |
-| AC4 New project: project-using actions disabled until the name is not blank (choose/confirm ignore them); created on the action; retry reuses it; stalled/new project gets the item as next step (Next only) | InboxActionsTest: a new project is incomplete only while its name is blank, a nameless new project disables only...; InboxViewModelTest: a new project without a name disables..., a prompt opened before the new project was chosen...; InboxScreenTest: a new project shows a name field and disables..., a prompt of an action that uses the project waits...; InboxRepositoryTest: next with a new project creates it once..., waiting with a new project..., a retry with another new project title..., choosing an existing project forgets..., processing the item another way forgets..., a project that cannot be created... | as above | Pass |
-| AC5 "To project" button and prompt removed; project + Next is two taps | InboxScreenTest: there is no to project action any more, choosing a project and next takes two taps, processing shows one item, how many are left, and every action (iterates the remaining kinds) | as above | Pass |
-| AC6 New strings in English and German | Compose tests assert the English labels ("Project", "None", "+ New project…"); German values not asserted by a test (checked by reading `values-de/strings_inbox.xml`: Projekt, Keines, + Neues Projekt…, Projektname) | as above | Pass (English); German: Not testable by the unit suite, verified by inspection |
-| AC7 `ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass | focused inbox suite + `android/gradlew -p android ktlintCheck` | as above | Inbox suite: Fail (1 test, TW-1); ktlintCheck: Pass; `lintDebug`, full `testDebugUnitTest` and `scripts/check.sh`: Not run (parent instructed not to run other Gradle builds; parent runs them) |
+| AC1 Project chip row: None, active projects, + New project… (name field); exactly one selected | InboxScreenTest: the project row offers none, the active projects and a new one..., choosing a project and next takes two taps, a captured project is shown selected and none clears it, a new project shows a name field..., an existing project can be picked after typing a new one, offline disables the project row; InboxViewModelTest: a named new project goes with the action..., without active projects the row offers none and a new project only | as above | Pass |
+| AC2 Default None; captured active project preselected; first project never preselected; non-active project starts as None | InboxViewModelTest: the project starts as none..., an item captured with an active project starts with that project, an item whose project is not active starts with none; InboxScreenTest: ... none selected by default | as above | Pass |
+| AC3 Next under the selected project; Waiting/Schedule/Someday keep it; None clears a captured project via PATCH projectId null; Done/Tickler keep the current project | InboxRepositoryTest: next under an existing project patches the project first..., waiting, schedule and someday keep the chosen project..., next, waiting, schedule and someday without a project send no project, a captured project kept as it is is not patched, choosing none for an item with a project clears it with projectId null, done and tickler keep the item's project even when none is shown, done after a failed next that cleared the project keeps it cleared (TW-1); InboxActionsTest: choosing a project sends its id, clearing it sends null, an unchanged project is not sent, kind mapping test; InboxViewModelTest: the chosen project goes with next, waiting, schedule and someday, choosing none for a captured project... | as above | Pass |
+| AC4 New project: project-using actions disabled until named; created on the action; retry reuses it; item becomes next step (Next only) | InboxActionsTest: a new project is incomplete only while its name is blank, a nameless new project disables only the actions that use the project; InboxViewModelTest: a new project without a name disables..., a prompt opened before the new project was chosen cannot be confirmed without a name; InboxScreenTest: a new project shows a name field and disables..., a prompt of an action that uses the project waits for the new project's name; InboxRepositoryTest: next with a new project creates it once, also when the move is retried..., waiting with a new project creates it..., a retry with another new project title..., choosing an existing project forgets..., processing the item another way forgets..., a project that cannot be created leaves the item where it is | as above | Pass |
+| AC5 "To project" removed; project + Next is two taps | InboxScreenTest: there is no to project action any more, choosing a project and next takes two taps, processing shows one item, how many are left, and every action | as above | Pass |
+| AC6 New strings in English and German | Compose tests assert the English labels; German `values-de/strings_inbox.xml` checked by inspection in round 1 | as above | Pass (English); German: Not testable by the unit suite (Robolectric default locale), verified by inspection |
+| AC7 `ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass | inbox + projects selection | as above | Selection: Pass. `ktlintCheck`, `lintDebug`, full `testDebugUnitTest`, `scripts/check.sh`: Not run by the test-writer (parent instructed no other Gradle builds; the parent runs them) |
 
 ## Focused test execution
 
 Command:
 
-`android/gradlew -p android ktlintFormat ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.gtd.inbox.*'`
+`./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.gtd.inbox.*' --tests 'ch.sonensei.cockpit.gtd.projects.*' createDebugUnitTestCoverageReport` (in `android/`)
 
 Result:
 
-Fail: 196 tests, 195 passed, 1 failed (`InboxRepositoryTest > done after a failed next that cleared the project keeps it cleared`, TW-1). Before that test was added the same command passed (195 tests, BUILD SUCCESSFUL). `android/gradlew -p android ktlintCheck` alone: Pass (including `ktlintTestSourceSetCheck`).
+Pass. BUILD SUCCESSFUL in 47s; `testDebugUnitTest` executed (not up-to-date). 435 tests, 0 failures, 0 errors, 0 skipped: inbox package 197 (InboxActionsTest 17, InboxRepositoryTest 42, InboxScreenTest 39, InboxViewModelTest 50, InboxConversionRepositoryTest 10, InboxConvertScreenTest 8, InboxConvertViewModelTest 18, InboxGraphTest 2, InboxRouteTest 7, InboxUserLabelsTest 4), projects package 238. TW-1 regression test: PASS.
 
 ## Full test execution
 
@@ -59,7 +59,7 @@ Command:
 
 Result:
 
-Not run (parent instructed to run only the inbox selection and no parallel Gradle builds).
+Not run (parent instructed to run only the selection above and no other Gradle build).
 
 ## .taskcheck
 
@@ -69,81 +69,55 @@ Not run (left to the parent worker).
 
 ## Bugs found
 
-### Done/Tickler after a failed Next with None puts the cleared project back
+None open.
 
-Finding ID:
-
-`TW-1`
-
-Test:
-
-`InboxRepositoryTest > done after a failed next that cleared the project keeps it cleared`
-
-Production source:
-
-`android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxRepository.kt:131` (`withProject`, non-project actions)
-
-Requirement:
-
-AC3 (choosing None clears the project) and the recorded assumption "Done/Tickler keep the item's current project".
-
-Expected behavior:
-
-An item captured under a project; the user picks None and taps Next; the PATCH `{"projectId":null}` succeeds (saved as version 4) but the move fails (offline). The user then taps Done. The item's current project is none (the saved version), so Done sends no further PATCH and completes version 4.
-
-Actual behavior:
-
-`clarified[task.id]?.takeIf { it.version > task.version }?.projectId ?: task.projectId` treats the saved `projectId = null` as missing and falls back to the stale cached `task.projectId`, so Done first sends a second PATCH `{"projectId":"...050"}` re-assigning the project the user cleared (in the test the unexpected PATCH gets 404 and the action reports Conflict). The same applies to Tickler. Suggested fix: use the saved version's projectId whenever a newer saved version exists, e.g. `val saved = clarified[task.id]?.takeIf { it.version > task.version }; val current = if (saved != null) saved.projectId else task.projectId`.
-
-Severity:
-
-Low (needs a failed move followed by a different action on the same item; it silently re-files the item under the cleared project).
-
-Fix required:
-
-`Yes — production code must be fixed by the parent worker / fixer.`
+- TW-1 (round 1, Low: Done/Tickler after a failed Next with None re-assigned the cleared project) is resolved by 8352fafe6: `InboxRepository.kt:131-132` now uses the saved newer version's projectId whenever one exists, and the regression test passes.
+- Known accepted P3, deferred by the parent and not a test task: a captured project that becomes inactive while the item is open stays selected without a visible chip. No test was added for it.
 
 ## Coverage
 
-Status: verified for the passing suite before the TW-1 test was added (production code unchanged since); the final test snapshot (with the failing TW-1 test) was not re-measured because the test task now fails.
+Status: verified (fresh run on the final revision, exit 0).
 
 Metric: whole-file coverage of task-changed production files.
-Changed-line coverage: not measured.
+Changed-line coverage: not measured as a percentage; uncovered locations below were cross-checked by hand against the task diff `git diff -U0 e5cdd43db..eddbadd0e`.
 
 Evidence:
-- Task id, immutable base, measured HEAD, and task-owned commits/file-scope source: and-inbox-project-inline; base 0375b36e5 (parent of f1968e905); measured HEAD 99cd8eead; task-owned commit f1968e9051ae06e9433d282129ff90deb3f8f5dd given by the parent; `git diff f1968e905 HEAD` touches only the task file.
-- Source/test snapshot identifier (including uncommitted inputs): production = HEAD 99cd8eead; tests = working tree of the four test files listed above, at the state before the TW-1 test was appended. Final test file sha256: InboxActionsTest 52776e77f382, InboxRepositoryTest 0f79ca809281 (includes TW-1 test), InboxScreenTest e7e4f5bfe13d, InboxViewModelTest d2148003e438.
-- Exact included files: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxActions.kt`, `InboxRepository.kt`, `InboxScreen.kt`, `InboxViewModel.kt`. Excluded: `res/values/strings_inbox.xml`, `res/values-de/strings_inbox.xml` (resources, not executable), `android/app/src/androidTest/.../smoke/Phase3Demo.kt` (instrumented test code, not production).
-- Provider/version, command, working directory, and test selection: JaCoCo via AGP `enableUnitTestCoverage`; `android/gradlew -p android testDebugUnitTest --tests 'ch.sonensei.cockpit.gtd.inbox.*' createDebugUnitTestCoverageReport`, clone root; selection = package `ch.sonensei.cockpit.gtd.inbox` (195 tests).
-- Run start/completion time and exit status: 2026-12-07 about 07:36-07:37 +0100; exit 0. `testDebugUnitTest` was UP-TO-DATE from the immediately preceding identical-input passing run (same selection, coverage instrumentation on), so the execution data belongs to those inputs.
-- Generated report paths and report hashes/run identifier: `android/app/build/reports/coverage/test/debug/report.xml` (mtime 07:37:09 +0100, sha256 ca2af1b522f371232609328a677ba1b62361e4a4007d4d519cd74d6c8ec06f10).
-- Evidence outputs are fresh and inputs stayed unchanged: yes for that snapshot; afterwards only the TW-1 test was added.
-- Final run after latest test additions and production fixes: no (TW-1 test fails; re-measure after the fix).
+- Task id, immutable base, measured HEAD, and task-owned commits/file-scope source: and-inbox-project-inline; base e5cdd43db; HEAD eddbadd0e; commits ebb1d4ae2, a33b96206, 8352fafe6, eddbadd0e supplied by the parent; `git diff --stat e5cdd43db..eddbadd0e` confirms the production paths.
+- Source/test snapshot identifier (including uncommitted inputs): commit eddbadd0e, clean working tree. Test file sha256 prefixes: InboxActionsTest 791ff5a9bba9, InboxRepositoryTest 0f79ca809281, InboxScreenTest e7e4f5bfe13d, InboxViewModelTest d2148003e438.
+- Exact included files: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxActions.kt`, `InboxRepository.kt`, `InboxScreen.kt`, `InboxViewModel.kt`. Excluded: `res/values/strings_inbox.xml`, `res/values-de/strings_inbox.xml`, `res/values/strings_projects_lists.xml`, `res/values-de/strings_projects_lists.xml` (resources, not executable); `android/app/src/androidTest/.../smoke/Phase3Demo.kt` (instrumented test code). No renamed or deleted production files.
+- Provider/version, command, working directory, and test selection: JaCoCo via AGP `enableUnitTestCoverage` (Gradle 9.8.1); command above; working directory `android/`; selection = packages `ch.sonensei.cockpit.gtd.inbox` and `ch.sonensei.cockpit.gtd.projects`.
+- Run start/completion time and exit status: 2026-12-07 test results stamped 06:45:14Z-06:45:51Z, report written 07:45:54 +0100; exit 0.
+- Generated report paths and report hashes/run identifier: `android/app/build/reports/coverage/test/debug/report.xml`, sha256 091be04c70a204e2f6d6f8cd7a5bd87061f7dbffd770b7aa21b2f961909286b8 (HTML: `.../debug/index.html`).
+- Evidence outputs are fresh and inputs stayed unchanged: yes; the test task executed in this run and the tree was clean throughout.
+- Final run after latest test additions and production fixes: yes (eddbadd0e includes all fixes and tests).
 
 Values below use covered/total (percentage). Statements = JaCoCo instructions.
 
 | Changed file | Statements | Branches | Functions | Lines |
 |---|---:|---:|---:|---:|
-| `InboxActions.kt` | 385/388 (99.2%) | 42/42 (100.0%) | 25/26 (96.2%) | 32/32 (100.0%) |
-| `InboxRepository.kt` | 1285/1292 (99.5%) | 98/100 (98.0%) | 18/19 (94.7%) | 90/92 (97.8%) |
-| `InboxScreen.kt` | 5427/5523 (98.3%) | 165/186 (88.7%) | 112/134 (83.6%) | 453/454 (99.8%) |
-| `InboxViewModel.kt` | 2059/2083 (98.8%) | 184/190 (96.8%) | 88/89 (98.9%) | 196/196 (100.0%) |
-| Aggregate (summed counters, 4 files, none unmeasured) | 9156/9286 (98.6%) | 489/518 (94.4%) | 243/268 (90.7%) | 771/774 (99.6%) |
+| `InboxActions.kt` | 423/426 (99.3%) | 50/50 (100.0%) | 26/27 (96.3%) | 43/43 (100.0%) |
+| `InboxRepository.kt` | 1288/1296 (99.4%) | 96/98 (98.0%) | 18/19 (94.7%) | 91/93 (97.8%) |
+| `InboxScreen.kt` | 5427/5529 (98.2%) | 165/186 (88.7%) | 112/134 (83.6%) | 453/454 (99.8%) |
+| `InboxViewModel.kt` | 2074/2094 (99.0%) | 176/182 (96.7%) | 89/90 (98.9%) | 197/197 (100.0%) |
+| Aggregate (summed counters, 4 files, none unmeasured or excluded) | 9212/9345 (98.6%) | 487/516 (94.4%) | 245/270 (90.7%) | 784/787 (99.6%) |
 
 | File and uncovered lines/branch locations | Required behavior or risk | Action/test added or reason left uncovered |
 |---|---|---|
-| `InboxRepository.kt:131` (branch: newer saved version with projectId null) | Done/Tickler after a failed Next that cleared the project | Test added; exposed TW-1 |
-| `InboxRepository.kt:204-205,216` | Pre-existing stalled-check catch clauses / companion | Not changed by this task; left |
-| `InboxScreen.kt:708` (`confirmLabel` else branch) | Unreachable fallback for kinds without a prompt | Non-material, no test |
-| `InboxScreen.kt:103-137` and other lines | Pre-existing `InboxCallbacks.from(vm)` wiring and unrelated UI branches | Wiring of the new callbacks is exercised indirectly only (Hilt route); non-material for this task |
-| `InboxViewModel.kt:278-300` partial branches | Pre-existing calendar-prompt and prompt guards | Not changed by this task beyond `enabled(kind)`, which is covered |
+| `InboxRepository.kt:131` (2 of 4 branches, 3 instructions) | `takeIf` false case: a saved clarification exists but is not newer than the cached task (cache already refreshed) | Non-material: line 132 is fully covered in both directions (saved newer, no saved), which is the TW-1 behavior; no test added |
+| `InboxRepository.kt:205-206,217` | Pre-existing stalled-check catch clauses / companion | Not changed by this task |
+| `InboxViewModel.kt:301` (1 branch) | Short-circuit of `justRan()` in `confirmPrompt`; the new `enabled(kind)` guard is covered | Non-material, pre-existing debounce |
+| `InboxViewModel.kt:189` (1 branch), `65`, `137`, `279-292` | No current item; calendar-prompt paths; secondary constructor | Pre-existing, not changed by this task |
+| `InboxScreen.kt:708` (`confirmLabel` else) | `error(...)` fallback for kinds without a prompt; unreachable by design | Non-material, no test |
+| `InboxScreen.kt:586/598` (`else -> Unit` in PromptPanel) | Fallback for kinds without prompt content | Pre-existing/unreachable, no test |
+| `InboxScreen.kt:103-137` and other UI branches | Pre-existing `InboxCallbacks.from(vm)` Hilt wiring (incl. the three new callback references) and unrelated UI branches | Wiring exercised only through the Hilt route; new callbacks are covered via the Compose tests with explicit callbacks; non-material |
 | `InboxActions.kt:96` | Pre-existing `ProcessResult` member | Not changed by this task |
 
 ## Unable to test
 
-- German strings are not asserted by a test (Robolectric runs in the default English locale); checked by reading `values-de/strings_inbox.xml`. No follow-up needed unless the parent wants a locale-qualified Compose test.
-- `lintDebug`, the full Android unit suite and `sh scripts/check.sh` (AC7) were not run by the test-writer, per the parent's instruction; the parent must run them.
+- German strings are not asserted by a unit test (Robolectric default locale); verified by inspection in round 1. No follow-up needed.
+- `ktlintCheck`, `lintDebug`, the full Android unit suite and `sh scripts/check.sh` (AC7) were not run by the test-writer per the parent's instruction; the parent must run them.
+- The accepted, deferred P3 (inactive captured project stays selected invisibly) has no test by decision of the parent.
 
 ## Summary
 
-Tests added; production defects were discovered and must be passed to the `fixer` before task completion (TW-1, Low). All other inbox tests (195) pass and ktlintCheck passes.
+Tests and task-scoped coverage are sufficient; no production defects found. TW-1 is resolved and its regression test passes; all 435 inbox and projects tests pass on eddbadd0e.
