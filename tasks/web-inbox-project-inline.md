@@ -1,11 +1,11 @@
 ---
 title: Web inbox: choose the project inline, default None
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/gtd/inbox]
 prio: 2
-lease_until: 2026-12-07T07:52:59Z
+lease_until: 
 ---
 ## Goal
 Same as `and-inbox-project-inline`, on the web: when processing an Inbox item, the project is chosen inline (default
@@ -41,3 +41,4 @@ None) instead of through a separate "To project" action that preselects the firs
 - ASSUMPTION (2026-12-07 08:22+0100 by dell26/agent-1): Project choice is a <select> (None, open projects, New project…) in the inline attributes; it is applied by Next/Waiting/Schedule/Someday via the task PATCH (move keeps omitted projectId); Done/Tickler/Reference/Calendar/Trash keep the item's project, as on Android (usesProject).
 - ASSUMPTION (2026-12-07 08:22+0100 by dell26/agent-1): After a failed move the item keeps its inline project choice when it comes straight back (same item stays current), otherwise the created project is preselected; either way a retry with the same name reuses the created project instead of creating another.
 - ASSUMPTION (2026-12-07 08:28+0100 by dell26/agent-1): SPEC.md §5.3 still lists 'To project' as an Inbox action (review CR-2); SPEC.md is outside this task's touches, so it is left for the owner/spec update — the Android task made the same change.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 79s on 84d8412b5; criteria verified 6/6
