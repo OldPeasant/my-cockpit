@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/next,android/app/src/main/java/ch/sonensei/cockpit/gtd/today,android/app/src/test/java/ch/sonensei/cockpit/gtd/next,android/app/src/test/java/ch/sonensei/cockpit/gtd/today,android/app/src/main/res/values/strings_next_today.xml,android/app/src/main/res/values-de/strings_next_today.xml]
 prio: 2
-lease_until: 2026-12-07T07:27:39Z
+lease_until: 2026-12-07T07:32:42Z
 ---
 ## Goal
 Android Next Actions rows show contexts and the estimate (`TaskRow` in `gtd/next/TaskListUi.kt`) but not the project,
