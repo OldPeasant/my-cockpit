@@ -132,6 +132,8 @@ export class InboxPage {
     if (changed !== undefined) return changed;
     const task = this.current();
     if (!task) return NO_PROJECT;
+    // Until the projects are loaded, keep the item's own project: an action must not clear it.
+    if (!this.projects.loaded()) return task.projectId ?? NO_PROJECT;
     const open = this.openProjects();
     const created = this.createdProjects.get(task.id);
     if (created && open.some((project) => project.id === created.id)) return created.id;

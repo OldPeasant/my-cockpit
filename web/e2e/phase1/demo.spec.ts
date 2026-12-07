@@ -141,15 +141,16 @@ test.describe('Phase 1 demo', () => {
       .toBe(plan?.id);
     expect((await project(page.request, 'Holiday')).stalled).toBe(false);
 
-    // The "New project" path of To project (step 2 names a new project; "Holiday" had to exist for
-    // the `#Holiday` capture): the new project gets the item as its next step.
+    // The inline "New project…" choice (step 2 names a new project; "Holiday" had to exist for
+    // the `#Holiday` capture): Next creates it and the new project gets the item as its next step.
     await capture(page, 'Measure the shed');
     await page.keyboard.press('p');
     await expect(page.getByRole('heading', { name: 'Measure the shed' })).toBeVisible();
-    await page.keyboard.press('p');
-    await page.locator('form.prompt select').selectOption({ label: 'New project…' });
-    await page.getByLabel('New project title', { exact: true }).fill('Garden shed');
-    await page.getByRole('button', { name: 'Move' }).click();
+    await page.locator('.project-choice select').selectOption('new');
+    await page.getByLabel('New project name', { exact: true }).fill('Garden shed');
+    // Leave the name field: action keys are ignored while typing.
+    await page.getByLabel('New project name', { exact: true }).blur();
+    await page.keyboard.press('n');
     await expect(page.getByText('Inbox zero.')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();

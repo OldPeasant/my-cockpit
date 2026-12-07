@@ -1340,6 +1340,16 @@ describe('InboxPage', () => {
       expect(projectSelect().value).toBe('');
     });
 
+    it('keeps the captured project without a PATCH while the projects are not loaded', async () => {
+      answer = (fn) => (fn === listProjects ? new Promise(() => undefined) : undefined);
+      await render([task('t1', { projectId: 'p1' })]);
+      await press('p');
+      await press('n');
+
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(bodies(moveTask)).toEqual([{ list: 'NEXT' }]);
+    });
+
     it('does not carry a chosen project over to the next item', async () => {
       await render([task('t1'), task('t2')]);
       await press('p');
