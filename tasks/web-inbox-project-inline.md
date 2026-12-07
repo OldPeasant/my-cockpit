@@ -16,8 +16,9 @@ None) instead of through a separate "To project" action that preselects the firs
 - [x] The processing mode shows a project choice among the inline attributes: **None**, the open (ACTIVE) projects, and
   **New project…** (shows a name field). Exactly one is selected
   - verified (2026-12-07 08:23+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include=src/app/features/gtd/inbox -> 112 passed; 'needs a title for a new project and offers only active projects' asserts options None/New project… (+ active projects), one select value, name field shown for New project…
-- [ ] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
+- [x] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
   open) starts with that project selected. The first project is never selected by default
+  - verified (2026-12-07 08:29+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include=src/app/features/gtd/inbox -> 144 passed; tests: default None, captured open #project preselected, inactive captured project not preselected (None), captured project kept while projects not loaded, next item resets to None
 - [ ] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
   keep the selected project as well. Choosing None for an item that has a project clears it (the move request keeps an
   omitted `projectId`, so clearing needs the task PATCH with `projectId: null`)
