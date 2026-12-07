@@ -1,10 +1,11 @@
 ---
 title: Web inbox: choose the project inline, default None
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/gtd/inbox]
 prio: 2
+lease_until: 2026-12-07T07:38:22Z
 ---
 ## Goal
 Same as `and-inbox-project-inline`, on the web: when processing an Inbox item, the project is chosen inline (default
