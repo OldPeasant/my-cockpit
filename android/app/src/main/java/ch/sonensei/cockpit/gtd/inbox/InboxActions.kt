@@ -35,11 +35,6 @@ sealed interface InboxAction {
         val date: LocalDate,
     ) : InboxAction
 
-    /** A next action of an existing project, or of a new one. */
-    data class ToProject(
-        val project: ProjectChoice,
-    ) : InboxAction
-
     data object Trash : InboxAction
 
     /** Not actionable but worth keeping: the item becomes a note (and leaves for the Trash). */
@@ -51,23 +46,20 @@ sealed interface InboxAction {
     ) : InboxAction
 }
 
-sealed interface ProjectChoice {
-    data class Existing(
-        val id: UUID,
-    ) : ProjectChoice
-
-    data class New(
-        val title: String,
-    ) : ProjectChoice
-}
-
 /** The attributes set inline while processing an item, before its action. */
 data class Clarification(
     val energy: Energy? = null,
     val creativity: Creativity? = null,
     val timeEstimateMin: Int? = null,
     val contextIds: List<UUID> = emptyList(),
+    /** The chosen project; `null` is "None" (or "+ New project…" while [newProject] is set). */
+    val projectId: UUID? = null,
+    /** The title typed for "+ New project…"; `null` while an existing project or "None" is chosen. */
+    val newProject: String? = null,
 ) {
+    /** "+ New project…" is chosen but has no name yet: the actions that use the project cannot run. */
+    val projectIncomplete: Boolean get() = newProject != null && newProject.isBlank()
+
     /** The PATCH that turns [before] into this: only the changed fields, `null` clears one; `null` if nothing changed. */
     fun patchFrom(before: Clarification): JsonObject? {
         val patch = mutableMapOf<String, JsonElement>()
@@ -76,11 +68,12 @@ data class Clarification(
         if (timeEstimateMin != before.timeEstimateMin) patch["timeEstimateMin"] = timeEstimateMin?.let(::JsonPrimitive) ?: JsonNull
         val contextsChanged = contextIds.toSet() != before.contextIds.toSet()
         if (contextsChanged) patch["contextIds"] = JsonArray(contextIds.map { JsonPrimitive(it.toString()) })
+        if (projectId != before.projectId) patch["projectId"] = projectId?.let { JsonPrimitive(it.toString()) } ?: JsonNull
         return if (patch.isEmpty()) null else JsonObject(patch)
     }
 
     companion object {
-        fun of(task: GtdTask) = Clarification(task.energy, task.creativity, task.timeEstimateMin, task.contextIds)
+        fun of(task: GtdTask) = Clarification(task.energy, task.creativity, task.timeEstimateMin, task.contextIds, task.projectId)
     }
 }
 
@@ -103,6 +96,10 @@ sealed interface ProcessResult {
         val status: Int?,
     ) : ProcessResult
 }
+
+/** Whether [this] files the item under the chosen project ("Next", "Waiting", "Schedule", "Someday"). */
+fun InboxAction.usesProject(): Boolean =
+    this == InboxAction.Next || this == InboxAction.Someday || this is InboxAction.Waiting || this is InboxAction.Schedule
 
 /** The estimates offered inline, in minutes (as on the web). */
 val ESTIMATE_OPTIONS = listOf(5, 15, 30, 60, 120)

@@ -33,13 +33,16 @@
     <string name="inbox_estimate">Schätzung</string>
     <string name="inbox_estimate_minutes">%1$d Min.</string>
     <string name="inbox_contexts">Kontexte</string>
+    <string name="inbox_project">Projekt</string>
+    <string name="inbox_project_none">Keines</string>
+    <string name="inbox_project_new">+ Neues Projekt…</string>
+    <string name="inbox_project_new_hint">Projektname</string>
 
     <string name="inbox_group_act">Angehen</string>
     <string name="inbox_group_defer">Zurückstellen</string>
     <string name="inbox_group_drop">Verwerfen</string>
     <string name="inbox_action_done">Erledigen (sofort)</string>
     <string name="inbox_action_next">Nächste</string>
-    <string name="inbox_action_project">Zum Projekt</string>
     <string name="inbox_action_waiting">Warten</string>
     <string name="inbox_action_schedule">Einplanen</string>
     <string name="inbox_action_tickler">Wiedervorlage</string>
@@ -52,9 +55,6 @@
     <string name="inbox_prompt_tickler">Wiedervorlage: ausgeblendet bis</string>
     <string name="inbox_prompt_tickler_hint">Bis dahin ausgeblendet; an diesem Tag kommt sie zurück in den Eingang.</string>
     <string name="inbox_prompt_tickler_future">Wähle einen Tag nach heute.</string>
-    <string name="inbox_prompt_project">Nächste Aktion von</string>
-    <string name="inbox_prompt_new_project">Neues Projekt</string>
-    <string name="inbox_prompt_new_project_hint">Projekttitel</string>
     <string name="inbox_date_tomorrow">Morgen</string>
     <string name="inbox_date_week">In einer Woche</string>
     <string name="inbox_date_month">In einem Monat</string>
@@ -63,7 +63,6 @@
     <string name="inbox_confirm_waiting">Nach „Warten auf“ verschieben</string>
     <string name="inbox_confirm_schedule">Einplanen</string>
     <string name="inbox_confirm_tickler">Bis dahin ausblenden</string>
-    <string name="inbox_confirm_project">Zum Projekt verschieben</string>
     <string name="inbox_action_reference">Zu Referenz</string>
     <string name="inbox_action_calendar">In den Kalender</string>
 </resources>

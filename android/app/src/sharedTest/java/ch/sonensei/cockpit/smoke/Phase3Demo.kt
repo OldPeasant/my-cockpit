@@ -275,9 +275,9 @@ abstract class Phase3Demo {
             val title = listOf("Holiday ideas", "Receipt", "Pay rent").single { current(it) }
             when (title) {
                 "Holiday ideas" -> {
-                    click(InboxTags.action(InboxActionKind.PROJECT))
-                    composeRule.onNodeWithTag(InboxTags.PROMPT_TEXT).performScrollTo().performTextReplacement("Holiday")
-                    click(InboxTags.PROMPT_CONFIRM)
+                    click(InboxTags.PROJECT_NEW)
+                    composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).performScrollTo().performTextReplacement("Holiday")
+                    click(InboxTags.action(InboxActionKind.NEXT))
                 }
                 else -> click(InboxTags.action(InboxActionKind.NEXT))
             }

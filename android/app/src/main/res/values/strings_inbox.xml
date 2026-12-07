@@ -33,13 +33,16 @@
     <string name="inbox_estimate">Estimate</string>
     <string name="inbox_estimate_minutes">%1$d min</string>
     <string name="inbox_contexts">Contexts</string>
+    <string name="inbox_project">Project</string>
+    <string name="inbox_project_none">None</string>
+    <string name="inbox_project_new">+ New project…</string>
+    <string name="inbox_project_new_hint">Project name</string>
 
     <string name="inbox_group_act">Act on it</string>
     <string name="inbox_group_defer">Defer it</string>
     <string name="inbox_group_drop">Drop it</string>
     <string name="inbox_action_done">Do it (done)</string>
     <string name="inbox_action_next">Next</string>
-    <string name="inbox_action_project">To project</string>
     <string name="inbox_action_waiting">Waiting</string>
     <string name="inbox_action_schedule">Schedule</string>
     <string name="inbox_action_tickler">Tickler</string>
@@ -52,9 +55,6 @@
     <string name="inbox_prompt_tickler">Tickler: hidden until</string>
     <string name="inbox_prompt_tickler_hint">Hidden until then; on that day it comes back to the Inbox.</string>
     <string name="inbox_prompt_tickler_future">Pick a day after today.</string>
-    <string name="inbox_prompt_project">Next action of</string>
-    <string name="inbox_prompt_new_project">New project</string>
-    <string name="inbox_prompt_new_project_hint">Project title</string>
     <string name="inbox_date_tomorrow">Tomorrow</string>
     <string name="inbox_date_week">In a week</string>
     <string name="inbox_date_month">In a month</string>
@@ -63,7 +63,6 @@
     <string name="inbox_confirm_waiting">Move to Waiting</string>
     <string name="inbox_confirm_schedule">Schedule</string>
     <string name="inbox_confirm_tickler">Hide until then</string>
-    <string name="inbox_confirm_project">Move to project</string>
     <string name="inbox_action_reference">To reference</string>
     <string name="inbox_action_calendar">To calendar</string>
 </resources>

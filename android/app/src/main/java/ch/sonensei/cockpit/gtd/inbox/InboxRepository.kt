@@ -77,7 +77,7 @@ class InboxRepository
         private val clarified = ConcurrentHashMap<UUID, TaskResponse>()
 
         /**
-         * Projects created by "New project" for an item whose move then failed, with their title: a retry with the same
+         * Projects created by "+ New project…" for an item whose move then failed, with their title: a retry with the same
          * title uses them instead of creating a second one. Dropped once the item is processed or moved elsewhere.
          */
         private val createdProjects = ConcurrentHashMap<UUID, CreatedProject>()
@@ -100,7 +100,9 @@ class InboxRepository
             var converted: ConvertedItem? = null
             val result =
                 connectivity.refreshing {
-                    converted = apply(task, clarify(task, clarification.takeUnless { action.trashes() }), action)
+                    val chosen = clarification.takeUnless { action.trashes() }?.let { withProject(task, it, action) }
+                    converted = apply(task, clarify(task, chosen), action)
+                    if (action == InboxAction.Next) chosen?.projectId?.let { makeNextStepIfStalled(it, task.id) }
                 }
             if (result == RefreshResult.Refreshed) {
                 clarified.remove(task.id)
@@ -113,6 +115,29 @@ class InboxRepository
                 RefreshResult.Offline -> ProcessResult.Offline
                 is RefreshResult.Failed -> if (result.status in CONFLICTS) ProcessResult.Conflict else ProcessResult.Rejected(result.status)
             }
+        }
+
+        /**
+         * The project [action] files the item under: the chosen one, or "+ New project…" created now (a retry with the
+         * same title reuses the project created by the failed attempt). Actions that do not use the project keep the
+         * item's current one.
+         */
+        private suspend fun withProject(
+            task: GtdTask,
+            clarification: Clarification,
+            action: InboxAction,
+        ): Clarification {
+            if (!action.usesProject()) {
+                val current = clarified[task.id]?.takeIf { it.version > task.version }?.projectId ?: task.projectId
+                return clarification.copy(projectId = current, newProject = null)
+            }
+            val title = clarification.newProject?.trim() ?: return clarification.also { createdProjects.remove(task.id) }
+            val projectId =
+                createdProjects[task.id]?.takeIf { it.title == title }?.id
+                    ?: body(projectsApi.createProject(CreateProjectRequest(title)))
+                        .id
+                        .also { createdProjects[task.id] = CreatedProject(title, it) }
+            return clarification.copy(projectId = projectId, newProject = null)
         }
 
         /** Saves the changed attributes (none for `null`); returns the task's version afterwards. */
@@ -157,21 +182,6 @@ class InboxRepository
                     move(MoveTaskRequest(MoveTaskRequest.List.WAITING, waitingForText = action.forText?.trim()?.ifEmpty { null }))
                 is InboxAction.Schedule -> move(MoveTaskRequest(MoveTaskRequest.List.SCHEDULED, scheduledDate = action.date))
                 is InboxAction.Tickler -> move(MoveTaskRequest(MoveTaskRequest.List.INBOX, ticklerDate = action.date))
-                is InboxAction.ToProject -> {
-                    val projectId =
-                        when (val choice = action.project) {
-                            is ProjectChoice.Existing -> choice.id.also { createdProjects.remove(id) }
-                            is ProjectChoice.New -> {
-                                val title = choice.title.trim()
-                                createdProjects[id]?.takeIf { it.title == title }?.id
-                                    ?: body(projectsApi.createProject(CreateProjectRequest(title)))
-                                        .id
-                                        .also { createdProjects[id] = CreatedProject(title, it) }
-                            }
-                        }
-                    move(MoveTaskRequest(MoveTaskRequest.List.NEXT, projectId = projectId))
-                    makeNextStepIfStalled(projectId, id)
-                }
                 InboxAction.Trash -> succeeded(tasksApi.deleteTask(id, ifMatch))
                 InboxAction.ToReference -> return converter.toNote(task.copy(version = version))
                 is InboxAction.ToCalendar -> return converter.toEvent(task.copy(version = version), action.request)
@@ -224,4 +234,5 @@ private fun TaskResponse.clarification() =
         creativity = creativity?.let { Creativity.valueOf(it.name) },
         timeEstimateMin = timeEstimateMin,
         contextIds = contextIds,
+        projectId = projectId,
     )

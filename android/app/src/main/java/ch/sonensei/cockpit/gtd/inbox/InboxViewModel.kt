@@ -40,15 +40,13 @@ import java.util.UUID
 import javax.inject.Inject
 
 /** The buttons of the processing mode, in the order of the GTD decision: act on it, defer it, or drop it. */
-enum class InboxActionKind { DONE, NEXT, PROJECT, WAITING, SCHEDULE, CALENDAR, TICKLER, SOMEDAY, REFERENCE, TRASH }
+enum class InboxActionKind { DONE, NEXT, WAITING, SCHEDULE, CALENDAR, TICKLER, SOMEDAY, REFERENCE, TRASH }
 
-/** The value an action asks for before it runs: a date, who it waits for, or the project. */
+/** The value an action asks for before it runs: a date, who it waits for, or where the event goes. */
 data class InboxPrompt(
     val kind: InboxActionKind,
     val date: LocalDate,
     val text: String = "",
-    /** The chosen project; `null` creates a new one named [text]. */
-    val projectId: UUID? = null,
     /** Where and when "To calendar" puts the item. */
     val plan: EventPlan? = null,
     /** The calendars "To calendar" offers. */
@@ -57,7 +55,6 @@ data class InboxPrompt(
     fun isValid(today: LocalDate): Boolean =
         when (kind) {
             InboxActionKind.TICKLER -> date.isAfter(today)
-            InboxActionKind.PROJECT -> projectId != null || text.isNotBlank()
             InboxActionKind.CALENDAR -> plan?.isValid == true && !calendars.calendars.isNullOrEmpty()
             else -> true
         }
@@ -69,7 +66,6 @@ data class InboxPrompt(
             InboxActionKind.WAITING -> InboxAction.Waiting(text)
             InboxActionKind.SCHEDULE -> InboxAction.Schedule(date)
             InboxActionKind.TICKLER -> InboxAction.Tickler(date)
-            InboxActionKind.PROJECT -> InboxAction.ToProject(projectId?.let(ProjectChoice::Existing) ?: ProjectChoice.New(text))
             else -> error("$kind needs no prompt")
         }
 }
@@ -85,7 +81,7 @@ data class InboxUiState(
     /** The server is unreachable: the cached Inbox is shown read-only, every action is disabled. */
     val offline: Boolean = false,
     val contexts: List<GtdContext> = emptyList(),
-    /** The active projects, which "To project" offers. */
+    /** The active projects, which the "Project" row offers. */
     val projects: List<GtdProject> = emptyList(),
     val processing: Boolean = false,
     /** Items processed since the processing mode started. */
@@ -106,7 +102,14 @@ data class InboxUiState(
     val current: GtdTask? get() = tasks.firstOrNull()
 
     val actionsEnabled: Boolean get() = !offline && current != null
+
+    /** Whether the [kind] button can be tapped: those that use the project wait for the name of a new one. */
+    fun enabled(kind: InboxActionKind): Boolean = actionsEnabled && !(kind.usesProject() && clarification.projectIncomplete)
 }
+
+/** Whether [this] files the item under the chosen project. */
+fun InboxActionKind.usesProject(): Boolean =
+    this == InboxActionKind.NEXT || this == InboxActionKind.WAITING || this == InboxActionKind.SCHEDULE || this == InboxActionKind.SOMEDAY
 
 /** The Inbox and its processing mode (SPEC.md §5.3): one item at a time, clarified inline, then moved out. */
 @HiltViewModel
@@ -172,15 +175,16 @@ class InboxViewModel internal constructor(
         ) { inbox, projectList, contextList, l, done ->
             val queue = inbox.data.filter { it.id !in l.busy && !done.hides(it) }
             val current = queue.firstOrNull()
+            val active = projectList.data.filter { it.status == ProjectStatus.ACTIVE }
             InboxUiState(
                 tasks = queue,
                 refreshedAt = inbox.refreshedAt,
                 offline = inbox.offline,
                 contexts = contextList.data,
-                projects = projectList.data.filter { it.status == ProjectStatus.ACTIVE },
+                projects = active,
                 processing = l.processing,
                 processed = l.processed,
-                clarification = current?.let { clarificationOf(it, l) } ?: Clarification(),
+                clarification = current?.let { clarificationOf(it, l, active) } ?: Clarification(),
                 prompt = l.prompt?.takeIf { it.first == current?.id }?.second,
                 message = l.message,
                 retrying = l.retrying,
@@ -201,6 +205,15 @@ class InboxViewModel internal constructor(
     fun setEstimate(minutes: Int?) = edit { it.copy(timeEstimateMin = minutes) }
 
     fun toggleContext(id: UUID) = edit { it.copy(contextIds = if (id in it.contextIds) it.contextIds - id else it.contextIds + id) }
+
+    /** Chooses the project the item goes to; `null` is "None". */
+    fun selectProject(id: UUID?) = edit { it.copy(projectId = id, newProject = null) }
+
+    /** Chooses "+ New project…" (an empty name until typed). */
+    fun selectNewProject() = edit { it.copy(projectId = null, newProject = it.newProject ?: "") }
+
+    /** The name typed for "+ New project…". */
+    fun setNewProjectName(name: String) = edit { if (it.newProject == null) it else it.copy(newProject = name) }
 
     /**
      * Reloads the Inbox from the server. A reload that works clears the offline state, so the actions are enabled
@@ -230,7 +243,7 @@ class InboxViewModel internal constructor(
     ) {
         val state = uiState.value
         val task = state.current?.takeIf { it.id == itemId } ?: return
-        if (state.offline || justRan()) return
+        if (!state.enabled(kind) || justRan()) return
         val action =
             when (kind) {
                 InboxActionKind.DONE -> InboxAction.Done
@@ -244,10 +257,8 @@ class InboxViewModel internal constructor(
             run(task, action)
             return
         }
-        // The project named in the capture (`#project`) is offered first while it is active.
-        val project = state.projects.firstOrNull { it.id == task.projectId } ?: state.projects.firstOrNull()
         val plan = if (kind == InboxActionKind.CALENDAR) EventPlan.startingAfter(ZonedDateTime.now(clock.withZone(zone))) else null
-        val prompt = InboxPrompt(kind, date = state.today.plusDays(1), projectId = project?.id, plan = plan)
+        val prompt = InboxPrompt(kind, date = state.today.plusDays(1), plan = plan)
         local.update { it.copy(prompt = task.id to prompt, message = null) }
         if (kind == InboxActionKind.CALENDAR) loadCalendars()
     }
@@ -286,7 +297,7 @@ class InboxViewModel internal constructor(
         val state = uiState.value
         val task = state.current?.takeIf { it.id == itemId } ?: return
         val prompt = state.prompt ?: return
-        if (state.offline || justRan() || !prompt.isValid(state.today)) return
+        if (!state.enabled(prompt.kind) || justRan() || !prompt.isValid(state.today)) return
         run(task, prompt.action(zone))
     }
 
@@ -313,7 +324,7 @@ class InboxViewModel internal constructor(
     ) {
         lastRunAt = uptimeMs()
         val seq = ++runSeq
-        val clarification = clarificationOf(task, local.value)
+        val clarification = clarificationOf(task, local.value, uiState.value.projects)
         local.update { it.copy(busy = it.busy + task.id, prompt = null, message = null) }
         viewModelScope.launch {
             val result = inbox.process(task, clarification, action)
@@ -349,14 +360,22 @@ class InboxViewModel internal constructor(
     }
 
     private fun edit(change: (Clarification) -> Clarification) {
-        val task = uiState.value.current ?: return
-        local.update { it.copy(edit = task.id to change(clarificationOf(task, it))) }
+        val state = uiState.value
+        val task = state.current ?: return
+        local.update { it.copy(edit = task.id to change(clarificationOf(task, it, state.projects))) }
     }
 
+    /**
+     * The attributes shown for [task]: the inline changes, else its own. The project starts as "None" unless the item
+     * already has one of the [active] projects (captured with `#project`): no project is ever chosen for the user.
+     */
     private fun clarificationOf(
         task: GtdTask,
         l: Local,
-    ): Clarification = l.edit?.takeIf { it.first == task.id }?.second ?: Clarification.of(task)
+        active: List<GtdProject>,
+    ): Clarification =
+        l.edit?.takeIf { it.first == task.id }?.second
+            ?: Clarification.of(task).let { c -> if (active.any { it.id == c.projectId }) c else c.copy(projectId = null) }
 
     private fun justRan(): Boolean = lastRunAt?.let { uptimeMs() - it < TAP_GUARD_MS } ?: false
 

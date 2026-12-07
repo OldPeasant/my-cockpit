@@ -116,6 +116,10 @@ data class InboxCallbacks(
     val setCreativity: (Creativity?) -> Unit = {},
     val setEstimate: (Int?) -> Unit = {},
     val toggleContext: (UUID) -> Unit = {},
+    /** Chooses a project; `null` is "None". */
+    val selectProject: (UUID?) -> Unit = {},
+    val selectNewProject: () -> Unit = {},
+    val setNewProjectName: (String) -> Unit = {},
     /** The item the buttons were shown for, and the chosen action. */
     val choose: (UUID, InboxActionKind) -> Unit = { _, _ -> },
     val updatePrompt: ((InboxPrompt) -> InboxPrompt) -> Unit = {},
@@ -141,6 +145,9 @@ data class InboxCallbacks(
                 vm::setCreativity,
                 vm::setEstimate,
                 vm::toggleContext,
+                vm::selectProject,
+                vm::selectNewProject,
+                vm::setNewProjectName,
                 vm::choose,
                 vm::updatePrompt,
                 vm::cancelPrompt,
@@ -166,6 +173,11 @@ internal object InboxTags {
     const val MESSAGE = "inbox-message"
     const val PROMPT_TEXT = "inbox-prompt-text"
     const val PROMPT_CONFIRM = "inbox-prompt-confirm"
+    const val PROJECT_NONE = "inbox-project-none"
+    const val PROJECT_NEW = "inbox-project-new"
+    const val PROJECT_NAME = "inbox-project-name"
+
+    fun project(id: UUID) = "inbox-project-$id"
 
     fun action(kind: InboxActionKind) = "inbox-action-${kind.name.lowercase()}"
 }
@@ -369,7 +381,7 @@ private fun ProcessingMode(
             HorizontalDivider()
             val prompt = state.prompt
             if (prompt?.kind == InboxActionKind.CALENDAR) {
-                Actions(state.actionsEnabled) { kind -> callbacks.choose(task.id, kind) }
+                Actions(state::enabled) { kind -> callbacks.choose(task.id, kind) }
                 ToCalendarDialog(
                     plan = checkNotNull(prompt.plan),
                     choice = prompt.calendars,
@@ -380,7 +392,7 @@ private fun ProcessingMode(
                     enabled = state.actionsEnabled,
                 )
             } else if (prompt == null) {
-                Actions(state.actionsEnabled) { kind -> callbacks.choose(task.id, kind) }
+                Actions(state::enabled) { kind -> callbacks.choose(task.id, kind) }
             } else {
                 PromptPanel(prompt, state, callbacks.updatePrompt, callbacks.cancelPrompt) { callbacks.confirmPrompt(task.id) }
             }
@@ -448,6 +460,40 @@ private fun ClarificationPanel(
                 }
             }
         }
+        ProjectRow(state, callbacks)
+    }
+}
+
+/** "None", the active projects and "+ New project…" (with its name field); exactly one is selected. */
+@Composable
+private fun ProjectRow(
+    state: InboxUiState,
+    callbacks: InboxCallbacks,
+) {
+    val enabled = state.actionsEnabled
+    val c = state.clarification
+    val creating = c.newProject != null
+    ChipRow(stringResource(R.string.inbox_project)) {
+        Chip(stringResource(R.string.inbox_project_none), !creating && c.projectId == null, enabled, InboxTags.PROJECT_NONE) {
+            callbacks.selectProject(null)
+        }
+        state.projects.forEach { project ->
+            Chip(project.title, !creating && c.projectId == project.id, enabled, InboxTags.project(project.id)) {
+                callbacks.selectProject(project.id)
+            }
+        }
+        Chip(stringResource(R.string.inbox_project_new), creating, enabled, InboxTags.PROJECT_NEW) { callbacks.selectNewProject() }
+    }
+    if (creating) {
+        OutlinedTextField(
+            value = c.newProject.orEmpty(),
+            onValueChange = callbacks.setNewProjectName,
+            label = { Text(stringResource(R.string.inbox_project_new_hint)) },
+            singleLine = true,
+            enabled = enabled,
+            isError = c.projectIncomplete,
+            modifier = Modifier.fillMaxWidth().testTag(InboxTags.PROJECT_NAME),
+        )
     }
 }
 
@@ -467,14 +513,16 @@ private fun Chip(
     label: String,
     selected: Boolean,
     enabled: Boolean,
+    tag: String? = null,
     onClick: () -> Unit,
 ) {
-    FilterChip(selected = selected, onClick = onClick, enabled = enabled, label = { Text(label) })
+    val modifier = tag?.let { Modifier.testTag(it) } ?: Modifier
+    FilterChip(selected = selected, onClick = onClick, enabled = enabled, label = { Text(label) }, modifier = modifier)
 }
 
 private val ACTION_GROUPS =
     listOf(
-        R.string.inbox_group_act to listOf(InboxActionKind.DONE, InboxActionKind.NEXT, InboxActionKind.PROJECT),
+        R.string.inbox_group_act to listOf(InboxActionKind.DONE, InboxActionKind.NEXT),
         R.string.inbox_group_defer to
             listOf(
                 InboxActionKind.WAITING,
@@ -488,7 +536,7 @@ private val ACTION_GROUPS =
 
 @Composable
 private fun Actions(
-    enabled: Boolean,
+    enabledFor: (InboxActionKind) -> Boolean,
     onChoose: (InboxActionKind) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -502,6 +550,7 @@ private fun Actions(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     kinds.forEach { kind ->
                         val modifier = Modifier.testTag(InboxTags.action(kind))
+                        val enabled = enabledFor(kind)
                         val label = @Composable { Text(stringResource(kind.label())) }
                         when (kind) {
                             InboxActionKind.DONE, InboxActionKind.NEXT ->
@@ -546,34 +595,12 @@ private fun PromptPanel(
                 )
             }
             InboxActionKind.SCHEDULE, InboxActionKind.TICKLER -> DatePrompt(prompt, state.today, update)
-            InboxActionKind.PROJECT -> {
-                Text(stringResource(R.string.inbox_prompt_project), style = MaterialTheme.typography.titleMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.projects.forEach { project ->
-                        Chip(project.title, prompt.projectId == project.id, true) { update { it.copy(projectId = project.id) } }
-                    }
-                    Chip(
-                        stringResource(R.string.inbox_prompt_new_project),
-                        prompt.projectId == null,
-                        true,
-                    ) { update { it.copy(projectId = null) } }
-                }
-                if (prompt.projectId == null) {
-                    OutlinedTextField(
-                        value = prompt.text,
-                        onValueChange = { text -> update { it.copy(text = text) } },
-                        label = { Text(stringResource(R.string.inbox_prompt_new_project_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag(InboxTags.PROMPT_TEXT),
-                    )
-                }
-            }
             else -> Unit
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onConfirm,
-                enabled = state.actionsEnabled && prompt.isValid(state.today),
+                enabled = state.enabled(prompt.kind) && prompt.isValid(state.today),
                 modifier = Modifier.testTag(InboxTags.PROMPT_CONFIRM),
             ) { Text(stringResource(prompt.kind.confirmLabel())) }
             TextButton(onClick = onCancel) { Text(stringResource(R.string.inbox_cancel)) }
@@ -664,7 +691,6 @@ private fun InboxActionKind.label() =
     when (this) {
         InboxActionKind.DONE -> R.string.inbox_action_done
         InboxActionKind.NEXT -> R.string.inbox_action_next
-        InboxActionKind.PROJECT -> R.string.inbox_action_project
         InboxActionKind.WAITING -> R.string.inbox_action_waiting
         InboxActionKind.SCHEDULE -> R.string.inbox_action_schedule
         InboxActionKind.TICKLER -> R.string.inbox_action_tickler
@@ -679,5 +705,5 @@ private fun InboxActionKind.confirmLabel() =
         InboxActionKind.WAITING -> R.string.inbox_confirm_waiting
         InboxActionKind.SCHEDULE -> R.string.inbox_confirm_schedule
         InboxActionKind.TICKLER -> R.string.inbox_confirm_tickler
-        else -> R.string.inbox_confirm_project
+        else -> R.string.inbox_confirm_tickler
     }
