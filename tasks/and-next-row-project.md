@@ -20,8 +20,9 @@ so the user can't see at a glance which project a next action belongs to.
 - [x] A long project title is shortened (ellipsis) without pushing the contexts/estimate out of view: the details line
   stays one line
   - verified (2026-12-07 08:11+0100 by dell26/agent-1): NextRowProjectTest 'long project title is ellipsized on one line while contexts and estimate stay in view' (Robolectric: project box narrower than full title, maxLines 1 Ellipsis, contexts/estimate full width same line) -> pass
-- [ ] The project's title is current: renaming a project updates the rows; a task whose project is not in the local
+- [x] The project's title is current: renaming a project updates the rows; a task whose project is not in the local
   cache shows no project (no placeholder id)
+  - verified (2026-12-07 08:11+0100 by dell26/agent-1): NextViewModelProjectTitlesTest + TodayProjectTitlesTest + NextRowProjectTest rename/uncached cases (rename updates row, removed/uncached project shows nothing, no id) -> pass
 - [ ] Unit/Compose tests cover a row with project, without project, and a long title;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 
