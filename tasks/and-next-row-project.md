@@ -15,7 +15,8 @@ so the user can't see at a glance which project a next action belongs to.
 - [x] A task row in Next Actions shows the title of the task's project in its details line, before the contexts and
   the estimate (e.g. `Website relaunch   @computer   15 min`); a task without a project shows no project
   - verified (2026-12-07 08:11+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests *NextRowProjectTest (with project: title before contexts+estimate on one line; without project: none) -> pass
-- [ ] Today shows the project the same way (it uses the same `TaskRow`)
+- [x] Today shows the project the same way (it uses the same `TaskRow`)
+  - verified (2026-12-07 08:11+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests *TodayProjectTitlesTest (TodayContent rows with/without/uncached project, via TodayViewModel) -> pass
 - [ ] A long project title is shortened (ellipsis) without pushing the contexts/estimate out of view: the details line
   stays one line
 - [ ] The project's title is current: renaming a project updates the rows; a task whose project is not in the local
