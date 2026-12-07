@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "and-inbox-project-inline",
+  "reviewed_revision": "eddbadd0ef2e6a878c064f2702ce49317432d3cb",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-inbox-project-inline/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-inbox-project-inline/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-inbox-project-inline/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "R1-CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "round 1: tests used the removed To project API; rewritten tests committed in a33b96206, confirmed resolved in rounds 2 and 3"},
+    {"id": "R1-CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: Projects empty state named To project; fixed by fixer in 8352fafe6"},
+    {"id": "R1-CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "round 1: SPEC.md 5.3 deviation recorded as a task assumption; SPEC.md update left to the web twin task or a human"},
+    {"id": "R1-CR-4", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: confirmLabel fallback now errors; fixer 8352fafe6"},
+    {"id": "R1-CR-5", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: single definition of project actions fixed in 8352fafe6; the second half (inactive edited project) is carried as R3-CR-1"},
+    {"id": "TW-1", "source": "test-writer", "severity": "Low", "disposition": "fixed",
+     "note": "Done/Tickler after failed Next with None re-attached the project; fixer 8352fafe6, regression test passes"},
+    {"id": "R3-CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "an edited project that becomes inactive while the item is open stays selected invisibly; rare concurrent edge case, recorded as task assumption"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.gtd.inbox.*' --tests 'ch.sonensei.cockpit.gtd.projects.*' createDebugUnitTestCoverageReport", "result": "pass"}
+  ]
+}
