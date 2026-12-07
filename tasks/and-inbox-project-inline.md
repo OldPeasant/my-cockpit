@@ -27,9 +27,10 @@ clarification attribute, like contexts/energy/estimate, with no preselected proj
 - [ ] The separate "To project" action button and its prompt panel are removed. Choosing a project and "Next" takes two
   taps
 - [ ] New strings are in English and German (`res/values/` + `res/values-de/`)
-- [ ] Unit/Compose tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without
+- [x] Unit/Compose tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without
   a project, clearing a captured project, new project (blank name disabled, retry reuses it);
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-07 07:52+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> BUILD SUCCESSFUL (HEAD eddbadd0e+reports); InboxViewModelTest/InboxRepositoryTest/InboxScreenTest/InboxActionsTest cover default None + captured #project, next/waiting/schedule/someday with/without project, clearing (projectId null), new project blank-disabled + retry reuse; check.sh run by done
 
 ## Notes
 - Owner's request (2026-12-07): "Everything should be direct and straight forward, and no dangerous defaults."
