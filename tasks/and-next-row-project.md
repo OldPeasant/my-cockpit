@@ -23,8 +23,9 @@ so the user can't see at a glance which project a next action belongs to.
 - [x] The project's title is current: renaming a project updates the rows; a task whose project is not in the local
   cache shows no project (no placeholder id)
   - verified (2026-12-07 08:11+0100 by dell26/agent-1): NextViewModelProjectTitlesTest + TodayProjectTitlesTest + NextRowProjectTest rename/uncached cases (rename updates row, removed/uncached project shows nothing, no id) -> pass
-- [ ] Unit/Compose tests cover a row with project, without project, and a long title;
+- [x] Unit/Compose tests cover a row with project, without project, and a long title;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-07 08:11+0100 by dell26/agent-1): test-writer: cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> BUILD SUCCESSFUL; sh scripts/check.sh -> all checks passed; 18 new tests; changed-line coverage 25/25 lines 16/16 branches
 
 ## Notes
 - Owner's request (2026-12-07): "when I look at next actions, it might be convenient to directly see the project of a
