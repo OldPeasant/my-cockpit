@@ -14,8 +14,9 @@ then confirm) and the picker preselects the first active project when the item h
 clarification attribute, like contexts/energy/estimate, with no preselected project the user did not name.
 
 ## Acceptance criteria
-- [ ] The processing mode shows a "Project" chip row among the inline attributes: **None**, the active projects, and
+- [x] The processing mode shows a "Project" chip row among the inline attributes: **None**, the active projects, and
   **+ New project…** (tapping it shows a name field). Exactly one is selected
+  - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxScreenTest 'the project row offers none, the active projects and a new one, none selected by default' and 'a new project shows a name field...' pass
 - [ ] The default is **None**. The only exception: an item captured with `#project` (its `projectId` set, project
   active) starts with that project selected. The first project in the list is never selected by default
 - [ ] "Next" moves the item to Next Actions under the selected project (none for None). Waiting, Schedule and Someday
