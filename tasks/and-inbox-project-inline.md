@@ -28,8 +28,9 @@ clarification attribute, like contexts/energy/estimate, with no preselected proj
   is created on the action (a retry after a failed move reuses it, as `createdProjects` does today). A project without a
   next step (new or stalled) gets the item as its next step, as "To project" does today
   - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxViewModelTest 'a new project without a name disables the actions that use the project', InboxRepositoryTest 'next with a new project creates it once, also when the move is retried, and makes it the next step' pass
-- [ ] The separate "To project" action button and its prompt panel are removed. Choosing a project and "Next" takes two
+- [x] The separate "To project" action button and its prompt panel are removed. Choosing a project and "Next" takes two
   taps
+  - verified (2026-12-07 07:53+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest (full, BUILD SUCCESSFUL) -> InboxScreenTest 'there is no to project action any more', 'choosing a project and next takes two taps' pass
 - [ ] New strings are in English and German (`res/values/` + `res/values-de/`)
 - [x] Unit/Compose tests cover the default (None, captured `#project`), Next/Waiting/Someday/Schedule with and without
   a project, clearing a captured project, new project (blank name disabled, retry reuses it);
