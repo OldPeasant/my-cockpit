@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [web/src/app/features/gtd/inbox]
 prio: 2
-lease_until: 2026-12-07T07:47:56Z
+lease_until: 2026-12-07T07:52:59Z
 ---
 ## Goal
 Same as `and-inbox-project-inline`, on the web: when processing an Inbox item, the project is chosen inline (default
