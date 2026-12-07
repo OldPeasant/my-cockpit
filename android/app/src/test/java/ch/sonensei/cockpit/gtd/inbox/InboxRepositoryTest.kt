@@ -87,7 +87,21 @@ class InboxRepositoryTest {
     private fun taskAnswer(
         version: Int = 4,
         list: String = "NEXT",
-    ) = json(taskJson(1, "Call the plumber", list).replace("\"version\":1", "\"version\":$version"))
+        project: Int? = null,
+    ) = json(
+        taskJson(1, "Call the plumber", list, extra = project?.let { ""","projectId":"${uuid(it)}"""" } ?: "")
+            .replace("\"version\":1", "\"version\":$version"),
+    )
+
+    private fun stalled(n: Int) = json(projectJson(n, "Kitchen").replace("\"stalled\":false", "\"stalled\":true"))
+
+    private fun creates() = calls().filter { it.method == "POST" && it.url.encodedPath == PROJECTS }
+
+    private fun moves() = calls().filter { it.url.encodedPath == "$path/move" }
+
+    private fun patches() = calls().filter { it.method == "PATCH" }
+
+    private val kitchen = UUID.fromString(uuid(50))
 
     private fun calls(): List<RecordedRequest> = dispatcher.requests.filter { it.url.encodedPath != "/api/v1/events" }
 
@@ -102,6 +116,15 @@ class InboxRepositoryTest {
         action: InboxAction,
         clarification: Clarification = Clarification.of(task),
     ) = runBlocking { inbox.process(task, clarification, action) }
+
+    /** [action] for the item already filed under [project] (captured with `#project`), the project left as it is. */
+    private fun processIn(
+        project: UUID,
+        action: InboxAction = InboxAction.Next,
+    ): ProcessResult {
+        val inProject = task.copy(projectId = project)
+        return runBlocking { inbox.process(inProject, Clarification.of(inProject), action) }
+    }
 
     @Test
     fun `do it completes the task and reloads the inbox`() {
@@ -186,98 +209,230 @@ class InboxRepositoryTest {
     }
 
     @Test
-    fun `to an existing project moves it there and makes it the next step of a stalled project`() {
-        val project = UUID.fromString(uuid(50))
-        dispatcher.enqueue("$path/move", taskAnswer())
-        dispatcher.enqueue("$PROJECTS/$project", json(projectJson(50, "Kitchen").replace("\"stalled\":false", "\"stalled\":true")))
-        dispatcher.enqueue("$PROJECTS/$project/next-step", json(projectJson(50, "Kitchen")))
+    fun `next under an existing project patches the project first and makes the item the next step of a stalled project`() {
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
+        dispatcher.enqueue("$path/move", taskAnswer(version = 5))
+        dispatcher.enqueue("$PROJECTS/$kitchen", stalled(50))
+        dispatcher.enqueue("$PROJECTS/$kitchen/next-step", json(projectJson(50, "Kitchen")))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, process(InboxAction.Next, Clarification(projectId = kitchen)))
 
-        val move = call("POST", "$path/move").json()
-        assertEquals("\"NEXT\"", move["list"].toString())
-        assertEquals("\"$project\"", move["projectId"].toString())
-        val nextStep = call("POST", "$PROJECTS/$project/next-step")
+        val patch = call("PATCH", path)
+        assertEquals("\"3\"", patch.headers["If-Match"])
+        assertEquals(Json.parseToJsonElement("""{"projectId":"$kitchen"}"""), patch.json())
+        val move = call("POST", "$path/move")
+        assertEquals("\"4\"", move.headers["If-Match"])
+        assertEquals("\"NEXT\"", move.json()["list"].toString())
+        assertEquals("null", move.json()["projectId"].toString())
+        val nextStep = call("POST", "$PROJECTS/$kitchen/next-step")
         assertEquals("\"2\"", nextStep.headers["If-Match"])
         assertEquals("\"$id\"", nextStep.json()["taskId"].toString())
     }
 
     @Test
-    fun `to a new project creates it once, also when the move is retried`() {
-        val project = UUID.fromString(uuid(50))
-        dispatcher.enqueue(PROJECTS, json(projectJson(50, "Kitchen")))
+    fun `waiting, schedule and someday keep the chosen project but never set the next step`() {
+        val cases =
+            listOf(
+                InboxAction.Waiting("Alex") to "WAITING",
+                InboxAction.Schedule(LocalDate.of(2026, 10, 30)) to "SCHEDULED",
+                InboxAction.Someday to "SOMEDAY",
+            )
+        cases.forEach { (action, list) ->
+            dispatcher.requests.clear()
+            dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
+            dispatcher.enqueue("$path/move", taskAnswer(version = 5, list = list))
+            dispatcher.enqueue("$TASKS|INBOX", json(taskPage()))
+
+            assertEquals(action.toString(), ProcessResult.Processed, process(action, Clarification(projectId = kitchen)))
+
+            assertEquals(action.toString(), Json.parseToJsonElement("""{"projectId":"$kitchen"}"""), call("PATCH", path).json())
+            val move = call("POST", "$path/move")
+            assertEquals(action.toString(), "\"$list\"", move.json()["list"].toString())
+            assertEquals(action.toString(), "\"4\"", move.headers["If-Match"])
+            assertFalse(action.toString(), calls().any { it.url.encodedPath.startsWith("$PROJECTS/") })
+        }
+    }
+
+    @Test
+    fun `next, waiting, schedule and someday without a project send no project`() {
+        val actions =
+            listOf(InboxAction.Next, InboxAction.Waiting(null), InboxAction.Schedule(LocalDate.of(2026, 10, 30)), InboxAction.Someday)
+        actions.forEach { action ->
+            dispatcher.requests.clear()
+            dispatcher.enqueue("$path/move", taskAnswer())
+            dispatcher.enqueue("$TASKS|INBOX", json(taskPage()))
+
+            assertEquals(action.toString(), ProcessResult.Processed, process(action, Clarification()))
+
+            assertTrue(action.toString(), patches().isEmpty())
+            assertEquals(action.toString(), "null", call("POST", "$path/move").json()["projectId"].toString())
+            assertFalse(action.toString(), calls().any { it.url.encodedPath.startsWith(PROJECTS) })
+        }
+    }
+
+    @Test
+    fun `a captured project kept as it is is not patched`() {
+        listOf(InboxAction.Waiting("Alex"), InboxAction.Someday, InboxAction.Schedule(LocalDate.of(2026, 10, 30))).forEach { action ->
+            dispatcher.requests.clear()
+            dispatcher.enqueue("$path/move", taskAnswer())
+            dispatcher.enqueue("$TASKS|INBOX", json(taskPage()))
+
+            assertEquals(action.toString(), ProcessResult.Processed, processIn(kitchen, action))
+
+            assertTrue(action.toString(), patches().isEmpty())
+        }
+    }
+
+    @Test
+    fun `choosing none for an item with a project clears it with projectId null`() {
+        val captured = task.copy(projectId = kitchen)
+        val actions =
+            listOf(InboxAction.Next, InboxAction.Waiting("Alex"), InboxAction.Schedule(LocalDate.of(2026, 10, 30)), InboxAction.Someday)
+        actions.forEach { action ->
+            dispatcher.requests.clear()
+            dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX"))
+            dispatcher.enqueue("$path/move", taskAnswer(version = 5))
+            dispatcher.enqueue("$TASKS|INBOX", json(taskPage()))
+
+            val result = runBlocking { inbox.process(captured, Clarification.of(captured).copy(projectId = null), action) }
+
+            assertEquals(action.toString(), ProcessResult.Processed, result)
+            assertEquals(action.toString(), Json.parseToJsonElement("""{"projectId":null}"""), call("PATCH", path).json())
+            assertEquals(action.toString(), "\"4\"", call("POST", "$path/move").headers["If-Match"])
+            assertFalse(action.toString(), calls().any { it.url.encodedPath.startsWith(PROJECTS) })
+        }
+    }
+
+    @Test
+    fun `done and tickler keep the item's project even when none is shown`() {
+        val captured = task.copy(projectId = kitchen)
+        dispatcher.enqueue("$path/complete", json(taskJson(1, "Call the plumber", extra = ""","needsNextStep":false""")))
+        dispatcher.enqueue("$path/move", taskAnswer(list = "INBOX"))
+
+        assertEquals(ProcessResult.Processed, runBlocking { inbox.process(captured, Clarification(), InboxAction.Done) })
+        val tickler = InboxAction.Tickler(LocalDate.of(2026, 11, 2))
+        assertEquals(ProcessResult.Processed, runBlocking { inbox.process(captured, Clarification(newProject = "Kitchen"), tickler) })
+
+        assertTrue(patches().isEmpty())
+        assertTrue(creates().isEmpty())
+    }
+
+    @Test
+    fun `done after a failed next that cleared the project keeps it cleared`() {
+        // The failed "Next" with None saved projectId null (version 4); the cached item still names the project.
+        val captured = task.copy(projectId = kitchen)
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX"))
         dispatcher.enqueue("$path/move", status(503))
-        dispatcher.enqueue("$path/move", taskAnswer())
-        dispatcher.enqueue("$PROJECTS/$project", json(projectJson(50, "Kitchen")))
-        val action = InboxAction.ToProject(ProjectChoice.New(" Kitchen "))
+        dispatcher.enqueue("$path/complete", json(taskJson(1, "Call the plumber", extra = ""","needsNextStep":false""")))
 
-        assertEquals(ProcessResult.Offline, process(action))
-        assertEquals(ProcessResult.Processed, process(action))
+        val none = Clarification.of(captured).copy(projectId = null)
+        assertEquals(ProcessResult.Offline, runBlocking { inbox.process(captured, none, InboxAction.Next) })
+        val done = runBlocking { inbox.process(captured, none, InboxAction.Done) }
 
-        val creates = calls().filter { it.method == "POST" && it.url.encodedPath == PROJECTS }
-        assertEquals(1, creates.size)
-        assertEquals("\"Kitchen\"", creates.single().json()["title"].toString())
-        // Not stalled any more: the next step is left alone.
-        assertFalse(calls().any { it.url.encodedPath.endsWith("/next-step") })
+        // No second PATCH that puts the cleared project back.
+        assertEquals(listOf(Json.parseToJsonElement("""{"projectId":null}""")), patches().map { it.json() })
+        assertEquals(ProcessResult.Processed, done)
+        assertEquals("\"4\"", call("POST", "$path/complete").headers["If-Match"])
+    }
+
+    @Test
+    fun `next with a new project creates it once, also when the move is retried, and makes it the next step`() {
+        dispatcher.enqueue(PROJECTS, json(projectJson(50, "Kitchen")))
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
+        dispatcher.enqueue("$path/move", status(503))
+        dispatcher.enqueue("$path/move", taskAnswer(version = 5))
+        dispatcher.enqueue("$PROJECTS/$kitchen", stalled(50))
+        dispatcher.enqueue("$PROJECTS/$kitchen/next-step", json(projectJson(50, "Kitchen")))
+        val clarification = Clarification(newProject = " Kitchen ")
+
+        assertEquals(ProcessResult.Offline, process(InboxAction.Next, clarification))
+        assertEquals(ProcessResult.Processed, process(InboxAction.Next, clarification))
+
+        assertEquals(listOf("\"Kitchen\""), creates().map { it.json()["title"].toString() })
+        assertEquals(listOf(Json.parseToJsonElement("""{"projectId":"$kitchen"}""")), patches().map { it.json() })
+        assertEquals(listOf("\"4\"", "\"4\""), moves().map { it.headers["If-Match"] })
+        assertEquals("\"$id\"", call("POST", "$PROJECTS/$kitchen/next-step").json()["taskId"].toString())
+    }
+
+    @Test
+    fun `waiting with a new project creates it and files the item under it without a next step`() {
+        dispatcher.enqueue(PROJECTS, json(projectJson(50, "Kitchen")))
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
+        dispatcher.enqueue("$path/move", taskAnswer(version = 5, list = "WAITING"))
+
+        assertEquals(ProcessResult.Processed, process(InboxAction.Waiting("Alex"), Clarification(newProject = "Kitchen")))
+
+        assertEquals(1, creates().size)
+        assertEquals(Json.parseToJsonElement("""{"projectId":"$kitchen"}"""), call("PATCH", path).json())
+        assertFalse(calls().any { it.url.encodedPath.startsWith("$PROJECTS/") })
     }
 
     @Test
     fun `a retry with another new project title creates that project instead of reusing the first`() {
         dispatcher.enqueue(PROJECTS, json(projectJson(50, "Kitchen")))
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
         dispatcher.enqueue("$path/move", status(503))
         dispatcher.enqueue(PROJECTS, json(projectJson(51, "Bathroom")))
-        dispatcher.enqueue("$path/move", taskAnswer())
+        dispatcher.enqueue(path, taskAnswer(version = 5, list = "INBOX", project = 51))
+        dispatcher.enqueue("$path/move", taskAnswer(version = 6))
 
-        assertEquals(ProcessResult.Offline, process(InboxAction.ToProject(ProjectChoice.New("Kitchen"))))
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.New("Bathroom"))))
+        assertEquals(ProcessResult.Offline, process(InboxAction.Next, Clarification(newProject = "Kitchen")))
+        assertEquals(ProcessResult.Processed, process(InboxAction.Next, Clarification(newProject = "Bathroom")))
 
-        val creates = calls().filter { it.method == "POST" && it.url.encodedPath == PROJECTS }
-        assertEquals(listOf("\"Kitchen\"", "\"Bathroom\""), creates.map { it.json()["title"].toString() })
-        val moves = calls().filter { it.url.encodedPath == "$path/move" }
-        assertEquals("\"${uuid(51)}\"", moves.last().json()["projectId"].toString())
+        assertEquals(listOf("\"Kitchen\"", "\"Bathroom\""), creates().map { it.json()["title"].toString() })
+        assertEquals(Json.parseToJsonElement("""{"projectId":"${uuid(51)}"}"""), patches().last().json())
+        assertEquals("\"5\"", moves().last().headers["If-Match"])
     }
 
     @Test
     fun `choosing an existing project forgets the project created for the item`() {
         val existing = UUID.fromString(uuid(60))
         dispatcher.enqueue(PROJECTS, json(projectJson(50, "Kitchen")))
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
         dispatcher.enqueue("$path/move", status(503))
+        dispatcher.enqueue(path, taskAnswer(version = 5, list = "INBOX", project = 60))
         dispatcher.enqueue("$path/move", status(503))
         dispatcher.enqueue(PROJECTS, json(projectJson(52, "Kitchen")))
-        dispatcher.enqueue("$path/move", taskAnswer())
+        dispatcher.enqueue(path, taskAnswer(version = 6, list = "INBOX", project = 52))
+        dispatcher.enqueue("$path/move", taskAnswer(version = 7))
 
-        assertEquals(ProcessResult.Offline, process(InboxAction.ToProject(ProjectChoice.New("Kitchen"))))
-        assertEquals(ProcessResult.Offline, process(InboxAction.ToProject(ProjectChoice.Existing(existing))))
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.New("Kitchen"))))
+        assertEquals(ProcessResult.Offline, process(InboxAction.Next, Clarification(newProject = "Kitchen")))
+        assertEquals(ProcessResult.Offline, process(InboxAction.Next, Clarification(projectId = existing)))
+        assertEquals(ProcessResult.Processed, process(InboxAction.Next, Clarification(newProject = "Kitchen")))
 
-        assertEquals(2, calls().count { it.method == "POST" && it.url.encodedPath == PROJECTS })
-        val moves = calls().filter { it.url.encodedPath == "$path/move" }
-        assertEquals("\"$existing\"", moves[1].json()["projectId"].toString())
-        assertEquals("\"${uuid(52)}\"", moves.last().json()["projectId"].toString())
+        assertEquals(2, creates().size)
+        assertEquals(
+            listOf("\"${uuid(50)}\"", "\"$existing\"", "\"${uuid(52)}\""),
+            patches().map { it.json()["projectId"].toString() },
+        )
     }
 
     @Test
     fun `processing the item another way forgets the project created for it`() {
         dispatcher.enqueue(PROJECTS, json(projectJson(50, "Kitchen")))
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 50))
         dispatcher.enqueue("$path/move", status(503))
-        dispatcher.enqueue("$path/move", taskAnswer())
+        dispatcher.enqueue("$path/complete", json(taskJson(1, "Call the plumber", extra = ""","needsNextStep":false""")))
         dispatcher.enqueue(PROJECTS, json(projectJson(52, "Kitchen")))
-        dispatcher.enqueue("$path/move", taskAnswer())
+        dispatcher.enqueue(path, taskAnswer(version = 4, list = "INBOX", project = 52))
+        dispatcher.enqueue("$path/move", taskAnswer(version = 5))
 
-        assertEquals(ProcessResult.Offline, process(InboxAction.ToProject(ProjectChoice.New("Kitchen"))))
-        assertEquals(ProcessResult.Processed, process(InboxAction.Next))
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.New("Kitchen"))))
+        assertEquals(ProcessResult.Offline, process(InboxAction.Next, Clarification(newProject = "Kitchen")))
+        // "Done" keeps the project the failed attempt saved: nothing more to patch.
+        assertEquals(ProcessResult.Processed, process(InboxAction.Done, Clarification(newProject = "Kitchen")))
+        assertEquals(ProcessResult.Processed, process(InboxAction.Next, Clarification(newProject = "Kitchen")))
 
-        assertEquals(2, calls().count { it.method == "POST" && it.url.encodedPath == PROJECTS })
+        assertEquals(2, creates().size)
+        assertEquals(2, patches().size)
+        assertEquals("\"4\"", call("POST", "$path/complete").headers["If-Match"])
     }
 
     @Test
     fun `a failed next step still counts as processed`() {
-        val project = UUID.fromString(uuid(50))
         dispatcher.enqueue("$path/move", taskAnswer())
-        dispatcher.enqueue("$PROJECTS/$project", status(500))
+        dispatcher.enqueue("$PROJECTS/$kitchen", status(500))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(kitchen))
     }
 
     @Test
@@ -407,7 +562,7 @@ class InboxRepositoryTest {
         dispatcher.enqueue("$path/move", taskAnswer())
         dispatcher.enqueue("$PROJECTS/$project", json(projectJson(50, "Kitchen")))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(project))
 
         assertFalse(calls().any { it.url.encodedPath.endsWith("/next-step") })
     }
@@ -419,7 +574,7 @@ class InboxRepositoryTest {
         dispatcher.enqueue("$PROJECTS/$project", json(projectJson(50, "Kitchen").replace("\"stalled\":false", "\"stalled\":true")))
         dispatcher.enqueue("$PROJECTS/$project/next-step", status(412))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(project))
         assertFalse(gtd.connectivity.offline.value)
     }
 
@@ -448,7 +603,7 @@ class InboxRepositoryTest {
         dispatcher.enqueue("$path/move", taskAnswer())
         dispatcher.enqueue("$PROJECTS/$project", json("""{"unexpected":true}"""))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(project))
     }
 
     @Test
@@ -459,7 +614,7 @@ class InboxRepositoryTest {
         val badDate = projectJson(50, "Kitchen").replace("\"updatedAt\":\"2026-10-01T08:00:00Z\"", "\"updatedAt\":\"yesterday\"")
         dispatcher.enqueue("$PROJECTS/$project", json(badDate))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(project))
     }
 
     @Test
@@ -468,7 +623,7 @@ class InboxRepositoryTest {
         dispatcher.enqueue("$path/move", taskAnswer())
         dispatcher.enqueue("$PROJECTS/$project", json(projectJson(50, "Kitchen").replace("\"id\":\"${uuid(50)}\"", "\"id\":\"not-an-id\"")))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(project))
     }
 
     @Test
@@ -480,7 +635,7 @@ class InboxRepositoryTest {
         val badDueDate = projectJson(50, "Kitchen").replace("\"stalled\":false", "\"stalled\":false,\"dueDate\":\"someday\"")
         dispatcher.enqueue("$PROJECTS/$project/next-step", json(badDueDate))
 
-        assertEquals(ProcessResult.Processed, process(InboxAction.ToProject(ProjectChoice.Existing(project))))
+        assertEquals(ProcessResult.Processed, processIn(project))
 
         assertEquals("\"$id\"", call("POST", "$PROJECTS/$project/next-step").json()["taskId"].toString())
         assertFalse(gtd.connectivity.offline.value)
@@ -501,8 +656,8 @@ class InboxRepositoryTest {
             )
         dispatcher.enqueue("$path/move", taskAnswer())
 
-        val result =
-            runBlocking { repository.process(task, Clarification.of(task), InboxAction.ToProject(ProjectChoice.Existing(project))) }
+        val inProject = task.copy(projectId = project)
+        val result = runBlocking { repository.process(inProject, Clarification.of(inProject), InboxAction.Next) }
 
         assertEquals(ProcessResult.Processed, result)
         assertFalse(gtd.connectivity.offline.value)
@@ -550,7 +705,7 @@ class InboxRepositoryTest {
     fun `a project that cannot be created leaves the item where it is`() {
         dispatcher.enqueue(PROJECTS, status(400))
 
-        assertEquals(ProcessResult.Rejected(400), process(InboxAction.ToProject(ProjectChoice.New("Kitchen"))))
+        assertEquals(ProcessResult.Rejected(400), process(InboxAction.Next, Clarification(newProject = "Kitchen")))
 
         assertFalse(calls().any { it.url.encodedPath == "$path/move" })
     }

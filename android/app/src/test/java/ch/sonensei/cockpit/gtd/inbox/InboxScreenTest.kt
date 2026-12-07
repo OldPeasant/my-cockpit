@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -78,6 +79,15 @@ class InboxScreenTest {
                 setCreativity = { calls += "creativity $it" },
                 setEstimate = { calls += "estimate $it" },
                 toggleContext = { calls += "context $it" },
+                selectProject = { project ->
+                    calls += "project $project"
+                    state = state.copy(clarification = state.clarification.copy(projectId = project, newProject = null))
+                },
+                selectNewProject = {
+                    calls += "new project"
+                    state = state.copy(clarification = state.clarification.copy(projectId = null, newProject = ""))
+                },
+                setNewProjectName = { name -> state = state.copy(clarification = state.clarification.copy(newProject = name)) },
                 choose = { id, kind -> calls += "choose $id $kind" },
                 updatePrompt = { change -> state = state.copy(prompt = state.prompt?.let(change)) },
                 confirmPrompt = { calls += "confirm $it" },
@@ -263,33 +273,105 @@ class InboxScreenTest {
         assertEquals(listOf("creativity CREATIVE", "estimate null"), calls)
     }
 
+    private val kitchen = GtdProject(id(51), "Kitchen", ProjectStatus.ACTIVE, stalled = false, version = 1)
+    private val garden = GtdProject(id(50), "Garden", ProjectStatus.ACTIVE, stalled = false, version = 1)
+
+    private fun projectChip(tag: String) = composeRule.onNodeWithTag(tag).performScrollTo()
+
+    private val projectUsers = listOf(InboxActionKind.NEXT, InboxActionKind.WAITING, InboxActionKind.SCHEDULE, InboxActionKind.SOMEDAY)
+
     @Test
-    fun `the project prompt offers the projects and a new one that needs a title`() {
-        val kitchen = GtdProject(id(51), "Kitchen", ProjectStatus.ACTIVE, stalled = false, version = 1)
+    fun `the project row offers none, the active projects and a new one, none selected by default`() {
+        show(loaded.copy(processing = true, projects = listOf(garden, kitchen)))
+
+        composeRule.onNodeWithText("Project").performScrollTo().assertIsDisplayed()
+        projectChip(InboxTags.PROJECT_NONE).assertTextContains("None").assertIsSelected()
+        projectChip(InboxTags.project(garden.id)).assertTextContains("Garden").assertIsNotSelected()
+        projectChip(InboxTags.project(kitchen.id)).assertTextContains("Kitchen").assertIsNotSelected()
+        projectChip(InboxTags.PROJECT_NEW).assertTextContains("+ New project…").assertIsNotSelected()
+        composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).assertDoesNotExist()
+    }
+
+    @Test
+    fun `choosing a project and next takes two taps`() {
+        show(loaded.copy(processing = true, projects = listOf(garden, kitchen)))
+
+        projectChip(InboxTags.project(kitchen.id)).performClick()
+        action(InboxActionKind.NEXT).performClick()
+
+        assertEquals(listOf("project ${kitchen.id}", "choose ${first.id} NEXT"), calls)
+        projectChip(InboxTags.project(kitchen.id)).assertIsSelected()
+        projectChip(InboxTags.PROJECT_NONE).assertIsNotSelected()
+    }
+
+    @Test
+    fun `a captured project is shown selected and none clears it`() {
+        show(loaded.copy(processing = true, projects = listOf(garden, kitchen), clarification = Clarification(projectId = kitchen.id)))
+
+        projectChip(InboxTags.project(kitchen.id)).assertIsSelected()
+        projectChip(InboxTags.project(garden.id)).assertIsNotSelected()
+        projectChip(InboxTags.PROJECT_NONE).assertIsNotSelected().performClick()
+
+        assertEquals(listOf("project null"), calls)
+        projectChip(InboxTags.PROJECT_NONE).assertIsSelected()
+        projectChip(InboxTags.project(kitchen.id)).assertIsNotSelected()
+    }
+
+    @Test
+    fun `a new project shows a name field and disables the actions that use it until named`() {
+        show(loaded.copy(processing = true, projects = listOf(kitchen)))
+
+        projectChip(InboxTags.PROJECT_NEW).performClick()
+        projectChip(InboxTags.PROJECT_NEW).assertIsSelected()
+        projectChip(InboxTags.PROJECT_NONE).assertIsNotSelected()
+        projectUsers.forEach { action(it).assertIsNotEnabled() }
+        listOf(InboxActionKind.DONE, InboxActionKind.TICKLER, InboxActionKind.TRASH).forEach { action(it).assertIsEnabled() }
+
+        composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).performScrollTo().performTextReplacement("   ")
+        projectUsers.forEach { action(it).assertIsNotEnabled() }
+
+        composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).performScrollTo().performTextReplacement("Bathroom")
+        assertEquals("Bathroom", state.clarification.newProject)
+        projectUsers.forEach { action(it).assertIsEnabled() }
+        action(InboxActionKind.NEXT).performClick()
+
+        assertEquals(listOf("new project", "choose ${first.id} NEXT"), calls)
+    }
+
+    @Test
+    fun `a prompt of an action that uses the project waits for the new project's name`() {
         show(
             loaded.copy(
                 processing = true,
-                projects = listOf(kitchen),
-                prompt = InboxPrompt(InboxActionKind.PROJECT, today.plusDays(1), projectId = kitchen.id),
+                clarification = Clarification(newProject = ""),
+                prompt = InboxPrompt(InboxActionKind.WAITING, today.plusDays(1)),
             ),
         )
-        composeRule.onNodeWithText("Kitchen").assertIsSelected()
-        composeRule.onNodeWithTag(InboxTags.PROMPT_TEXT).assertDoesNotExist()
-        composeRule.onNodeWithTag(InboxTags.PROMPT_CONFIRM).performScrollTo().assertIsEnabled()
-
-        composeRule.onNodeWithText("New project").performScrollTo().performClick()
-        assertNull(state.prompt?.projectId)
         composeRule.onNodeWithTag(InboxTags.PROMPT_CONFIRM).performScrollTo().assertIsNotEnabled()
 
-        composeRule.onNodeWithTag(InboxTags.PROMPT_TEXT).performTextReplacement("Bathroom")
-        composeRule
-            .onNodeWithTag(InboxTags.PROMPT_CONFIRM)
-            .performScrollTo()
-            .assertIsEnabled()
-            .performClick()
+        state = state.copy(clarification = Clarification(newProject = "Bathroom"))
+        composeRule.onNodeWithTag(InboxTags.PROMPT_CONFIRM).performScrollTo().assertIsEnabled()
 
-        assertEquals("Bathroom", state.prompt?.text)
-        assertEquals(listOf("confirm ${first.id}"), calls)
+        state = state.copy(clarification = Clarification(newProject = ""), prompt = InboxPrompt(InboxActionKind.TICKLER, today.plusDays(1)))
+        composeRule.onNodeWithTag(InboxTags.PROMPT_CONFIRM).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun `there is no to project action any more`() {
+        show(loaded.copy(processing = true, projects = listOf(kitchen)))
+
+        composeRule.onNodeWithText("To project").assertDoesNotExist()
+        composeRule.onNodeWithText("Move to project").assertDoesNotExist()
+    }
+
+    @Test
+    fun `offline disables the project row`() {
+        show(loaded.copy(processing = true, offline = true, projects = listOf(kitchen), clarification = Clarification(newProject = "")))
+
+        projectChip(InboxTags.PROJECT_NONE).assertIsNotEnabled()
+        projectChip(InboxTags.project(kitchen.id)).assertIsNotEnabled()
+        projectChip(InboxTags.PROJECT_NEW).assertIsNotEnabled()
+        composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
@@ -306,19 +388,14 @@ class InboxScreenTest {
 
     @Test
     fun `an existing project can be picked after typing a new one`() {
-        val kitchen = GtdProject(id(51), "Kitchen", ProjectStatus.ACTIVE, stalled = false, version = 1)
-        show(
-            loaded.copy(
-                processing = true,
-                projects = listOf(kitchen),
-                prompt = InboxPrompt(InboxActionKind.PROJECT, today.plusDays(1), text = "Bathroom"),
-            ),
-        )
+        show(loaded.copy(processing = true, projects = listOf(kitchen), clarification = Clarification(newProject = "Bathroom")))
+        composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).performScrollTo().assertTextContains("Bathroom")
 
-        composeRule.onNodeWithText("Kitchen").performScrollTo().performClick()
+        projectChip(InboxTags.project(kitchen.id)).performClick()
 
-        assertEquals(kitchen.id, state.prompt?.projectId)
-        composeRule.onNodeWithTag(InboxTags.PROMPT_TEXT).assertDoesNotExist()
+        assertEquals(kitchen.id, state.clarification.projectId)
+        assertNull(state.clarification.newProject)
+        composeRule.onNodeWithTag(InboxTags.PROJECT_NAME).assertDoesNotExist()
     }
 
     @Test

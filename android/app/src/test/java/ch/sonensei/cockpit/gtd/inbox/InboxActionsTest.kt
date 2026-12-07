@@ -86,24 +86,84 @@ class InboxActionsTest {
     }
 
     @Test
-    fun `to project needs an existing project or a non-blank new title`() {
-        assertTrue(InboxPrompt(InboxActionKind.PROJECT, today, projectId = id(50)).isValid(today))
-        assertTrue(InboxPrompt(InboxActionKind.PROJECT, today, text = "Kitchen").isValid(today))
-        assertFalse(InboxPrompt(InboxActionKind.PROJECT, today, text = "").isValid(today))
-        assertFalse(InboxPrompt(InboxActionKind.PROJECT, today, text = " \t ").isValid(today))
-    }
-
-    @Test
     fun `waiting and schedule always run`() {
         assertTrue(InboxPrompt(InboxActionKind.WAITING, today).isValid(today))
         assertTrue(InboxPrompt(InboxActionKind.SCHEDULE, today).isValid(today))
     }
 
     @Test
-    fun `an existing project wins over a typed title`() {
-        val prompt = InboxPrompt(InboxActionKind.PROJECT, today, text = "Kitchen", projectId = id(50))
+    fun `choosing a project sends its id, clearing it sends null`() {
+        assertEquals(
+            Json.parseToJsonElement("""{"projectId":"${id(50)}"}"""),
+            Clarification(projectId = id(50)).patchFrom(Clarification()),
+        )
+        assertEquals(
+            Json.parseToJsonElement("""{"projectId":null}"""),
+            Clarification().patchFrom(Clarification(projectId = id(50))),
+        )
+        assertEquals(
+            Json.parseToJsonElement("""{"projectId":"${id(51)}"}"""),
+            Clarification(projectId = id(51)).patchFrom(Clarification(projectId = id(50))),
+        )
+    }
 
-        assertEquals(InboxAction.ToProject(ProjectChoice.Existing(id(50))), prompt.action())
+    @Test
+    fun `an unchanged project is not sent`() {
+        val before = Clarification(energy = Energy.LOW, projectId = id(50))
+
+        assertNull(before.copy().patchFrom(before))
+        assertEquals(
+            Json.parseToJsonElement("""{"energy":"HIGH"}"""),
+            before.copy(energy = Energy.HIGH).patchFrom(before),
+        )
+    }
+
+    @Test
+    fun `the typed new project name is never part of the patch`() {
+        assertNull(Clarification(newProject = "Kitchen").patchFrom(Clarification()))
+    }
+
+    @Test
+    fun `the clarification of a task carries its project`() {
+        val task = GtdTask(id(1), "Buy tiles", TaskList.INBOX, 0, 1, projectId = id(50))
+
+        assertEquals(id(50), Clarification.of(task).projectId)
+        assertNull(Clarification.of(task).newProject)
+    }
+
+    @Test
+    fun `a new project is incomplete only while its name is blank`() {
+        assertFalse(Clarification().projectIncomplete)
+        assertFalse(Clarification(projectId = id(50)).projectIncomplete)
+        assertTrue(Clarification(newProject = "").projectIncomplete)
+        assertTrue(Clarification(newProject = " \t ").projectIncomplete)
+        assertFalse(Clarification(newProject = "Kitchen").projectIncomplete)
+    }
+
+    @Test
+    fun `next, waiting, schedule and someday use the project, the others keep it`() {
+        val users =
+            listOf(InboxAction.Next, InboxAction.Someday, InboxAction.Waiting("Alex"), InboxAction.Schedule(today))
+        val others = listOf(InboxAction.Done, InboxAction.Trash, InboxAction.ToReference, InboxAction.Tickler(today))
+        users.forEach { assertTrue(it.toString(), it.usesProject()) }
+        others.forEach { assertFalse(it.toString(), it.usesProject()) }
+        val kinds = InboxActionKind.entries.filter { it.usesProject() }
+        assertEquals(
+            listOf(InboxActionKind.NEXT, InboxActionKind.WAITING, InboxActionKind.SCHEDULE, InboxActionKind.SOMEDAY),
+            kinds,
+        )
+    }
+
+    @Test
+    fun `a nameless new project disables only the actions that use the project`() {
+        val item = GtdTask(id(1), "Buy tiles", TaskList.INBOX, 0, 1)
+        val state = InboxUiState(tasks = listOf(item), clarification = Clarification(newProject = " "))
+
+        InboxActionKind.entries.forEach { kind -> assertEquals(kind.name, !kind.usesProject(), state.enabled(kind)) }
+        val named = state.copy(clarification = Clarification(newProject = "Kitchen"))
+        InboxActionKind.entries.forEach { kind -> assertTrue(kind.name, named.enabled(kind)) }
+        val offline = named.copy(offline = true)
+        InboxActionKind.entries.forEach { kind -> assertFalse(kind.name, offline.enabled(kind)) }
     }
 
     @Test(expected = IllegalStateException::class)

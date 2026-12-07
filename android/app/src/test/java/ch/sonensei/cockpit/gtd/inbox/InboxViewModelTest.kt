@@ -142,32 +142,6 @@ class InboxViewModelTest {
             vm.updatePrompt { it.copy(date = today.plusWeeks(1)) }
             vm.confirmPrompt(first.id)
             coVerify { inbox.process(first, any(), InboxAction.Tickler(today.plusWeeks(1))) }
-
-            vm.choose(first.id, InboxActionKind.PROJECT)
-            assertEquals(
-                garden.id,
-                vm.uiState.value.prompt
-                    ?.projectId,
-            )
-            vm.confirmPrompt(first.id)
-            coVerify { inbox.process(first, any(), InboxAction.ToProject(ProjectChoice.Existing(garden.id))) }
-
-            vm.choose(first.id, InboxActionKind.PROJECT)
-            vm.updatePrompt { it.copy(projectId = null, text = "Bathroom") }
-            vm.confirmPrompt(first.id)
-            coVerify { inbox.process(first, any(), InboxAction.ToProject(ProjectChoice.New("Bathroom"))) }
-        }
-
-    @Test
-    fun `to project offers the project named in the capture first`() =
-        test { vm ->
-            inboxFlow.value = inboxFlow.value.copy(data = listOf(second))
-            vm.choose(second.id, InboxActionKind.PROJECT)
-            assertEquals(
-                kitchen.id,
-                vm.uiState.value.prompt
-                    ?.projectId,
-            )
         }
 
     @Test
@@ -176,10 +150,143 @@ class InboxViewModelTest {
             vm.choose(first.id, InboxActionKind.TICKLER)
             vm.updatePrompt { it.copy(date = today) }
             vm.confirmPrompt(first.id)
-            vm.choose(first.id, InboxActionKind.PROJECT)
-            vm.updatePrompt { it.copy(projectId = null, text = " ") }
+            coVerify(exactly = 0) { inbox.process(any(), any(), any()) }
+        }
+
+    @Test
+    fun `the project starts as none, the first project is never chosen for the user`() =
+        test { vm ->
+            vm.startProcessing()
+            assertEquals(first, vm.uiState.value.current)
+            assertNull(vm.uiState.value.clarification.projectId)
+            assertNull(vm.uiState.value.clarification.newProject)
+
+            vm.choose(first.id, InboxActionKind.NEXT)
+
+            coVerify { inbox.process(first, match { it.projectId == null && it.newProject == null }, InboxAction.Next) }
+        }
+
+    @Test
+    fun `an item captured with an active project starts with that project`() =
+        test { vm ->
+            inboxFlow.value = inboxFlow.value.copy(data = listOf(second))
+            assertEquals(kitchen.id, vm.uiState.value.clarification.projectId)
+
+            vm.choose(second.id, InboxActionKind.NEXT)
+
+            coVerify { inbox.process(second, match { it.projectId == kitchen.id }, InboxAction.Next) }
+        }
+
+    @Test
+    fun `an item whose project is not active starts with none`() =
+        test { vm ->
+            val inOld = second.copy(projectId = done.id)
+            inboxFlow.value = inboxFlow.value.copy(data = listOf(inOld))
+            assertNull(vm.uiState.value.clarification.projectId)
+
+            vm.choose(inOld.id, InboxActionKind.SOMEDAY)
+
+            coVerify { inbox.process(inOld, match { it.projectId == null }, InboxAction.Someday) }
+        }
+
+    @Test
+    fun `choosing none for a captured project passes none with the action`() =
+        test { vm ->
+            inboxFlow.value = inboxFlow.value.copy(data = listOf(second))
+            vm.selectProject(null)
+            assertNull(vm.uiState.value.clarification.projectId)
+
+            vm.choose(second.id, InboxActionKind.NEXT)
+
+            coVerify { inbox.process(second, match { it.projectId == null && it.newProject == null }, InboxAction.Next) }
+        }
+
+    @Test
+    fun `the chosen project goes with next, waiting, schedule and someday`() =
+        test { vm ->
+            vm.selectProject(garden.id)
+            assertEquals(garden.id, vm.uiState.value.clarification.projectId)
+            vm.choose(first.id, InboxActionKind.NEXT)
+            coVerify { inbox.process(first, match { it.projectId == garden.id }, InboxAction.Next) }
+
+            vm.selectProject(kitchen.id)
+            vm.choose(first.id, InboxActionKind.WAITING)
+            vm.updatePrompt { it.copy(text = "Alex") }
+            vm.confirmPrompt(first.id)
+            coVerify { inbox.process(first, match { it.projectId == kitchen.id }, InboxAction.Waiting("Alex")) }
+
+            // Each processed item starts again from its own attributes (the mock leaves it in the Inbox).
+            vm.selectProject(kitchen.id)
+            vm.choose(first.id, InboxActionKind.SCHEDULE)
+            vm.confirmPrompt(first.id)
+            coVerify { inbox.process(first, match { it.projectId == kitchen.id }, InboxAction.Schedule(today.plusDays(1))) }
+
+            vm.selectProject(kitchen.id)
+            vm.choose(first.id, InboxActionKind.SOMEDAY)
+            coVerify { inbox.process(first, match { it.projectId == kitchen.id }, InboxAction.Someday) }
+        }
+
+    @Test
+    fun `a new project without a name disables the actions that use the project`() =
+        test { vm ->
+            vm.selectProject(garden.id)
+            vm.selectNewProject()
+            val state = vm.uiState.value
+            assertNull(state.clarification.projectId)
+            assertEquals("", state.clarification.newProject)
+            assertTrue(state.clarification.projectIncomplete)
+            listOf(InboxActionKind.NEXT, InboxActionKind.WAITING, InboxActionKind.SCHEDULE, InboxActionKind.SOMEDAY).forEach {
+                assertEquals(it.name, false, state.enabled(it))
+                vm.choose(first.id, it)
+            }
+            assertNull(vm.uiState.value.prompt)
+            coVerify(exactly = 0) { inbox.process(any(), any(), any()) }
+
+            vm.setNewProjectName("   ")
+            vm.choose(first.id, InboxActionKind.NEXT)
+            coVerify(exactly = 0) { inbox.process(any(), any(), any()) }
+
+            // Done does not use the project: it still runs.
+            assertTrue(vm.uiState.value.enabled(InboxActionKind.DONE))
+            vm.choose(first.id, InboxActionKind.DONE)
+            coVerify { inbox.process(first, any(), InboxAction.Done) }
+        }
+
+    @Test
+    fun `a prompt opened before the new project was chosen cannot be confirmed without a name`() =
+        test { vm ->
+            vm.choose(first.id, InboxActionKind.WAITING)
+            vm.selectNewProject()
             vm.confirmPrompt(first.id)
             coVerify(exactly = 0) { inbox.process(any(), any(), any()) }
+
+            vm.setNewProjectName("Bathroom")
+            vm.confirmPrompt(first.id)
+            coVerify { inbox.process(first, match { it.newProject == "Bathroom" }, InboxAction.Waiting("")) }
+        }
+
+    @Test
+    fun `a named new project goes with the action and choosing a project or none drops it`() =
+        test { vm ->
+            vm.setNewProjectName("ignored while not creating")
+            assertNull(vm.uiState.value.clarification.newProject)
+
+            vm.selectNewProject()
+            vm.setNewProjectName("Bathroom")
+            assertTrue(vm.uiState.value.enabled(InboxActionKind.NEXT))
+            // Choosing "+ New project…" again keeps the typed name.
+            vm.selectNewProject()
+            assertEquals("Bathroom", vm.uiState.value.clarification.newProject)
+
+            vm.selectProject(garden.id)
+            assertNull(vm.uiState.value.clarification.newProject)
+            vm.selectProject(null)
+            assertEquals(Clarification(), vm.uiState.value.clarification)
+
+            vm.selectNewProject()
+            vm.setNewProjectName("Bathroom")
+            vm.choose(first.id, InboxActionKind.NEXT)
+            coVerify { inbox.process(first, match { it.newProject == "Bathroom" && it.projectId == null }, InboxAction.Next) }
         }
 
     @Test
@@ -259,7 +366,8 @@ class InboxViewModelTest {
             vm.choose(first.id, InboxActionKind.NEXT)
 
             assertEquals(tagged, vm.uiState.value.current)
-            assertEquals(Clarification(energy = Energy.HIGH), vm.uiState.value.clarification)
+            // Its own attributes, with the project it was captured under (`#project`, active).
+            assertEquals(Clarification(energy = Energy.HIGH, projectId = kitchen.id), vm.uiState.value.clarification)
         }
 
     @Test
@@ -464,15 +572,17 @@ class InboxViewModelTest {
         }
 
     @Test
-    fun `to project without active projects proposes a new one`() {
+    fun `without active projects the row offers none and a new project only`() {
         every { projects.observe() } returns MutableStateFlow(Cached(listOf(done), false, loadedAt))
         test { vm ->
-            vm.choose(first.id, InboxActionKind.PROJECT)
+            assertEquals(emptyList<GtdProject>(), vm.uiState.value.projects)
+            assertNull(vm.uiState.value.clarification.projectId)
 
-            val prompt = vm.uiState.value.prompt
-            assertEquals(InboxActionKind.PROJECT, prompt?.kind)
-            assertNull(prompt?.projectId)
-            assertEquals(false, prompt?.isValid(today))
+            vm.selectNewProject()
+            vm.setNewProjectName("Garage")
+            vm.choose(first.id, InboxActionKind.NEXT)
+
+            coVerify { inbox.process(first, match { it.newProject == "Garage" }, InboxAction.Next) }
         }
     }
 
