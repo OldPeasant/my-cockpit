@@ -20,6 +20,10 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
       - caddy-data:/data
       - caddy-config:/config
+    # `web`: shared with other stacks on this host that Caddy serves (recipies, see Caddyfile).
+    networks:
+      - default
+      - web
 
   server:
     build:
@@ -79,3 +83,8 @@ volumes:
   caddy-config:
   cockpit-data:
   postgres-data:
+
+networks:
+  # Created once on the host: `docker network create web` (deploy/README.md).
+  web:
+    external: true

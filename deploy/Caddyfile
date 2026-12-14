@@ -35,3 +35,23 @@
 
 	reverse_proxy server:8080
 }
+
+# Recipies (github.com/OldPeasant/recipies), a separate stack on the same host: its container `recipies` is
+# reached over the external Docker network `web` (see docker-compose.yml). Headers as in recipies'
+# deploy/README.md; its pages use no inline scripts or styles, hence the strict CSP.
+recipies.sonensei.ch {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy recipies:8000
+}

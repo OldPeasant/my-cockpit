@@ -22,7 +22,8 @@ and ports 80 and 443 open (80 is needed for the ACME HTTP challenge).
    (mode 600) with a random `COCKPIT_MASTER_KEY` and database password. Review the other values in it.
 3. **Back up `deploy/.env` outside the server** (password manager). Without `COCKPIT_MASTER_KEY` the stored
    mail passwords and OAuth tokens can't be decrypted, also not from a backup.
-4. Build and start: `docker compose -f deploy/docker-compose.yml up -d --build`. The first build takes a
+4. Create the shared network once (Caddy also serves other stacks on this host through it, e.g. recipies):
+   `docker network create web`. Then build and start: `docker compose -f deploy/docker-compose.yml up -d --build`. The first build takes a
    few minutes (npm and Gradle downloads).
 5. Check: `curl https://cockpit.example.org/actuator/health` → `{"status":"UP"}`.
    Logs: `docker compose -f deploy/docker-compose.yml logs -f server` (JSON lines).
@@ -33,6 +34,7 @@ and ports 80 and 443 open (80 is needed for the ACME HTTP challenge).
 
 ```sh
 sh deploy/gen-env.sh localhost
+docker network inspect web >/dev/null 2>&1 || docker network create web   # Caddy's shared network
 # rootless Podman can't bind ports < 1024: set COCKPIT_HTTP_PORT=18080 and COCKPIT_HTTPS_PORT=18443 in deploy/.env
 docker compose -f deploy/docker-compose.yml up -d --build
 curl -k https://localhost:18443/actuator/health     # -k: certificate from Caddy's internal CA
