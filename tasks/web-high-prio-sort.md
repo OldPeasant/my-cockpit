@@ -18,3 +18,4 @@ Goal: Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open h
 ## Notes
 - Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.
 - ASSUMPTION (2026-12-16 21:07+0100 by dell26/agent-1): Scheduled is grouped by date and Today by section: high-prio tasks come first within each date group / section (not a separate block above), so date headings and Today sections stay intact.
+- ASSUMPTION (2026-12-16 21:07+0100 by dell26/agent-1): Inbox processing mode follows the same order (high-prio items are processed first), since the queue is the Inbox list.
