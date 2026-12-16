@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "task": "build-memory-defaults",
+  "reviewed_revision": "69f20208ad3de20fb1018bab385485a4dd43a2d5",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/build-memory-defaults/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/build-memory-defaults/review.md"},
+    "fixer":         {"status": "not_required", "reason": "code-reviewer found nothing; test-writer found no defects in the change (only a pre-existing note on non-numeric overrides)"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "TW-1", "source": "test-writer", "severity": "P3", "disposition": "accepted",
+     "note": "pre-existing: non-numeric -PtestForks/COCKPIT_TEST_FORKS fails configuration via toInt(); unchanged by this task, failing loudly on a typo is acceptable"}
+  ],
+  "validation": [
+    {"command": "cd server && ./gradlew -q properties | grep testForks", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
