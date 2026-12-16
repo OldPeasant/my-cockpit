@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task": "web-high-prio",
+  "reviewed_revision": "f3d211078e3e017def469fc92060bd212a246444",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/web-high-prio/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-high-prio/review.md"},
+    "fixer":         {"status": "not_required", "reason": "no production bugs; only two P3 findings, both accepted (P key on project detail, P in the ? overview)"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "P not wired on project detail; SPEC 5.3 does not count it as a list view; assumption recorded"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "P not listed in the ? shortcut overview; not required by the acceptance criteria; assumption recorded"}
+  ],
+  "validation": [
+    {"command": "npm --prefix web run check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
