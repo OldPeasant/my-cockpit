@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "task": "and-high-prio-toggle",
+  "reviewed_revision": "7985d64f220b6a0c8b4c0cbb2c5d9d8ae43fb415",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/and-high-prio-toggle/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-high-prio-toggle/review.md"},
+    "fixer": {"status": "completed", "report": "reviews/and-high-prio-toggle/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "task detail/create tests added by test-writer (TaskDraftHighPrioTest, TaskDetailHighPrioViewModelTest, TaskDetailHighPrioScreenTest); confirmed in review round 2"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "hint snackbar Short without dismiss in task form vs Long in Inbox; deferred by the owner as accepted (unhold note)"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "save stays busy until the high-prio count returns; deferred by the owner as accepted (unhold note)"},
+    {"id": "CR-4", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "InboxHighPrioRepositoryTest covers Next/Waiting/Schedule and Someday/Tickler/Done/Trash"},
+    {"id": "TW-1", "source": "test-writer", "severity": "Low", "disposition": "fixed",
+     "note": "refused highPrio save now shows its problem under the switch (7985d64f2); verified in fixes.md, test passes"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest --tests '*HighPrio*' --tests '*Inbox*' --tests '*TaskDetail*'", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --rerun createDebugUnitTestCoverageReport", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
