@@ -30,8 +30,10 @@ data class NewContextState(
 sealed interface NewContextError {
     data object Offline : NewContextError
 
+    /** The server refused the name ([status], its validation [message] if any), or its answer was unreadable. */
     data class Failed(
-        val status: Int,
+        val status: Int?,
+        val message: String? = null,
     ) : NewContextError
 }
 
@@ -50,7 +52,7 @@ internal fun NewContextState.after(result: ContextCreation): NewContextState =
         error =
             when (result) {
                 ContextCreation.Offline -> NewContextError.Offline
-                is ContextCreation.Failed -> NewContextError.Failed(result.status)
+                is ContextCreation.Failed -> NewContextError.Failed(result.status, result.message)
                 else -> null
             },
     )
@@ -96,7 +98,10 @@ fun NewContextDialog(
                     Text(
                         when (error) {
                             NewContextError.Offline -> stringResource(R.string.new_context_offline)
-                            is NewContextError.Failed -> stringResource(R.string.new_context_failed, error.status)
+                            is NewContextError.Failed ->
+                                error.message?.takeIf { it.isNotBlank() }
+                                    ?: error.status?.let { stringResource(R.string.new_context_failed, it) }
+                                    ?: stringResource(R.string.new_context_failed_unknown)
                         },
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,

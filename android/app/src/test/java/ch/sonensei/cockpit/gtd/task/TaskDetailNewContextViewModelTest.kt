@@ -203,6 +203,28 @@ class TaskDetailNewContextViewModelTest {
         }
 
     @Test
+    fun `the server's validation message and an unreadable answer reach the dialog with the name kept`() =
+        runTest {
+            answer = { ContextCreation.Failed(400, "must be at most 100 characters") }
+            val vm = editing()
+            vm.typed("@garage")
+            vm.confirmNewContext()
+            assertEquals(
+                NewContextState(name = "@garage", error = NewContextError.Failed(400, "must be at most 100 characters")),
+                vm.uiState.value.newContext,
+            )
+
+            answer = { ContextCreation.Failed(null) }
+            vm.confirmNewContext()
+            assertEquals(NewContextState(name = "@garage", error = NewContextError.Failed(null)), vm.uiState.value.newContext)
+            assertTrue(
+                vm.uiState.value.draft!!
+                    .contextIds
+                    .isEmpty(),
+            )
+        }
+
+    @Test
     fun `while the create runs confirm and dismiss are ignored`() =
         runTest {
             val pending = CompletableDeferred<ContextCreation>()

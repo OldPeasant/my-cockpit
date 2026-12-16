@@ -1,19 +1,23 @@
 package ch.sonensei.cockpit.gtd.data
 
+import android.database.sqlite.SQLiteException
 import ch.sonensei.cockpit.core.network.generated.apis.ProjectsApi
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi.DueListTasks
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi.ListListTasks
 import ch.sonensei.cockpit.core.network.generated.models.CreateContextRequest
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
+import ch.sonensei.cockpit.gtd.task.problem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
 import java.io.IOException
 import java.time.Clock
+import java.time.DateTimeException
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -187,12 +191,24 @@ class ContextRepository internal constructor(
         val trimmed = name.trim()
         if (contextKey(trimmed).isEmpty()) return ContextCreation.Blank
         known.firstOrNull { contextKey(it.name) == contextKey(trimmed) }?.let { return ContextCreation.Existing(it) }
-        val response =
-            try {
-                api.createContext(CreateContextRequest(name = trimmed))
-            } catch (_: IOException) {
-                return ContextCreation.Offline
-            }
+        // Like a refresh, an unreadable answer or a cache failure is a failure the dialog shows, never a crash.
+        return try {
+            send(trimmed)
+        } catch (_: IOException) {
+            ContextCreation.Offline
+        } catch (_: SerializationException) {
+            ContextCreation.Failed(null)
+        } catch (_: IllegalArgumentException) {
+            ContextCreation.Failed(null)
+        } catch (_: DateTimeException) {
+            ContextCreation.Failed(null)
+        } catch (_: SQLiteException) {
+            ContextCreation.Failed(null)
+        }
+    }
+
+    private suspend fun send(name: String): ContextCreation {
+        val response = api.createContext(CreateContextRequest(name = name))
         val created = response.body()
         if (response.isSuccessful && created != null) {
             refresh()
@@ -201,10 +217,14 @@ class ContextRepository internal constructor(
         return when {
             response.code() == HTTP_CONFLICT -> {
                 refresh()
-                cachedByName(trimmed)?.let { ContextCreation.Existing(it) } ?: ContextCreation.Failed(response.code())
+                cachedByName(name)?.let { ContextCreation.Existing(it) } ?: ContextCreation.Failed(response.code())
             }
             response.code() >= HTTP_SERVER_ERROR -> ContextCreation.Offline
-            else -> ContextCreation.Failed(response.code())
+            else ->
+                ContextCreation.Failed(
+                    response.code(),
+                    problem(response.errorBody()?.string())?.let { it.fields.values.firstOrNull() ?: it.message },
+                )
         }
     }
 
@@ -246,8 +266,12 @@ sealed interface ContextCreation {
     /** The server could not be reached (or answered 5xx): nothing was created. */
     data object Offline : ContextCreation
 
-    /** The server refused the name (e.g. 400 for a name too long). */
+    /**
+     * The server refused the name (e.g. 400 for a name too long, with its Problem Details [message] when it sent one),
+     * or its answer could not be read or stored (`status == null`).
+     */
     data class Failed(
-        val status: Int,
+        val status: Int?,
+        val message: String? = null,
     ) : ContextCreation
 }

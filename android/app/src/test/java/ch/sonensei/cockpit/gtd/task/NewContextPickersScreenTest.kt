@@ -131,6 +131,20 @@ class NewContextPickersScreenTest {
     }
 
     @Test
+    fun `a refused name shows the server's message, an unreadable answer a generic error`() {
+        showDetail(emptyList())
+        detail =
+            detail.copy(
+                newContext = NewContextState(name = "@garage", error = NewContextError.Failed(400, "must be at most 100 characters")),
+            )
+        composeRule.onNodeWithTag(NewContextTags.ERROR).assertTextContains("must be at most 100 characters")
+
+        detail = detail.copy(newContext = NewContextState(name = "@garage", error = NewContextError.Failed(null)))
+        composeRule.onNodeWithTag(NewContextTags.ERROR).assertTextContains("The context could not be created.")
+        composeRule.onNodeWithTag(NewContextTags.INPUT).assertTextContains("@garage")
+    }
+
+    @Test
     fun `Inbox processing offers New context after the contexts`() {
         showInbox(listOf(home))
         composeRule.onNodeWithText("@home").performScrollTo().assertExists()

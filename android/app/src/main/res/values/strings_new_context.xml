@@ -7,4 +7,5 @@
     <string name="new_context_cancel">Cancel</string>
     <string name="new_context_offline">Could not reach the server. The context was not created; try again.</string>
     <string name="new_context_failed">The context could not be created (%1$d).</string>
+    <string name="new_context_failed_unknown">The context could not be created.</string>
 </resources>

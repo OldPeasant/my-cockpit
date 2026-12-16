@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -147,6 +148,38 @@ class ContextCreationRepositoryTest {
 
             assertEquals(ContextCreation.Failed(400), gtd.contexts.create("@garage", listOf(home)))
             assertEquals(listOf("POST"), dispatcher.requests.map { it.method })
+        }
+
+    @Test
+    fun `a refused name reports the server's validation message`() =
+        runBlocking {
+            dispatcher.enqueue(
+                CONTEXTS,
+                MockResponse
+                    .Builder()
+                    .code(400)
+                    .addHeader("Content-Type", "application/problem+json")
+                    .body(
+                        """{"title":"Bad Request","status":400,"detail":"Validation failed",""" +
+                            """"errors":[{"field":"name","message":"must be at most 100 characters"}]}""",
+                    ).build(),
+            )
+
+            assertEquals(
+                ContextCreation.Failed(400, "must be at most 100 characters"),
+                gtd.contexts.create("@garage", listOf(home)),
+            )
+        }
+
+    @Test
+    fun `an unreadable answer is a failure, not a crash`() =
+        runBlocking {
+            listOf("""{"id":""", """{"id":"not-a-uuid","name":"@garage","position":0,"version":1}""").forEach { body ->
+                dispatcher.enqueue(CONTEXTS, json(body))
+
+                assertEquals(body, ContextCreation.Failed(null), gtd.contexts.create("@garage", listOf(home)))
+            }
+            assertEquals(listOf("POST", "POST"), dispatcher.requests.map { it.method })
         }
 
     @Test
