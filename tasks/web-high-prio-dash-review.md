@@ -1,11 +1,11 @@
 ---
 title: Web: High prio dashboard widget and weekly review block
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [dash-review-high-prio-server,web-high-prio]
 touches: [web/src/app/features/dashboard,web/src/app/features/review]
 prio: 2
-lease_until: 2026-12-16T22:04:29Z
+lease_until: 
 ---
 ## Goal
 Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block in weekly review step 6 (SPEC.md §8.6).
@@ -24,3 +24,4 @@ Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block 
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): High prio widget loads via GET /dashboard/summary?sections=highPrio (listTasks has no high-prio filter); its heading and 'N more' link to /next since there is no dedicated high-prio list page
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): Stored layouts without highPrio get it appended at the end (existing parseLayout rule for widgets added later), not inserted after Today; default layout puts it after Today
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): Review High prio block loads getReviewNextActions itself (second request to the same endpoint) to keep the Next Actions part unchanged; Done in the block also removes the task from the Next Actions part
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 79s on 25aa060d8; criteria verified 3/3
