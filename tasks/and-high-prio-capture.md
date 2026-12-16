@@ -1,0 +1,18 @@
+---
+title: Android capture preview recognises `!!`
+status: todo
+owner:
+deps: [gtd-high-prio, and-context-inline]
+prio: 2
+parent: and-high-prio
+---
+## Goal
+Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), which was split.
+Goal: `CaptureSyntax` (android capture/share) recognises the standalone `!!` token as high prio (SPEC.md §4.5), like the server and web.
+
+## Acceptance criteria
+- [ ] Preview shows high prio for a standalone `!!` token; `!!` inside a word is not a token; the token is removed from the title preview like other tokens
+- [ ] Unit tests; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+
+## Notes
+- Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.

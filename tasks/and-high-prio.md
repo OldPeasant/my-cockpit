@@ -1,11 +1,14 @@
 ---
 title: Android: high prio badge, toggle, sorting and hint
-status: in_progress
-owner: dell26/agent-1
-deps: [gtd-high-prio, and-context-inline]
+status: todo
+owner: 
+deps: [gtd-high-prio, and-context-inline, and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd,android/app/src/main/java/ch/sonensei/cockpit/capture,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/gtd,android/app/src/test/java/ch/sonensei/cockpit/capture]
 prio: 2
-lease_until: 2026-12-16T14:35:14Z
+lease_until: 
+subtasks: and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture
+releases: 0
+extended: 
 ---
 ## Goal
 High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`), matching the web.
@@ -22,3 +25,4 @@ High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "H
 - [ ] `CaptureSyntax` preview recognises `!!`
 - [ ] Unit/Robolectric tests for sorting, badge, toggle, hint, `!!`;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- split by dell26/agent-1: into and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture. Data layer done and compiles (commit efcb3610a): highPrioSince in model/Room cache v4, highPrioFirst applied to Inbox/Next/Today/Waiting/Scheduled/Tickler. No tests yet. Badge UI, toggle+hint, capture !! split out; the original only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/and-high-prio (if anything), verify the acceptance criteria end to end, done.
