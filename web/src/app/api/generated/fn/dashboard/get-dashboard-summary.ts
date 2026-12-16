@@ -17,7 +17,7 @@ export interface GetDashboardSummary$Params {
   limit?: number;
 
 /**
- * Comma-separated sections to return (default: all): today, inbox, upcoming, waitingOverdue
+ * Comma-separated sections to return (default: all): today, inbox, upcoming, waitingOverdue, highPrio
  */
   sections?: string;
 }

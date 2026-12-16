@@ -7,6 +7,11 @@
  */
 export interface DashboardTaskResponse {
   dueDate?: string;
+
+  /**
+   * When the task was flagged high prio; null when it is not high prio
+   */
+  highPrioSince?: string;
   id: string;
   list: 'INBOX' | 'NEXT' | 'WAITING' | 'SOMEDAY' | 'SCHEDULED';
 

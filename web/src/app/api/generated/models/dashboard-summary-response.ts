@@ -20,6 +20,11 @@ export interface DashboardSummaryResponse {
    * When the summary was made
    */
   generatedAt: string;
+
+  /**
+   * All open high-prio tasks of any list, oldest flag first
+   */
+  highPrio?: TaskPartResponse;
   inbox?: InboxSectionResponse;
 
   /**

@@ -1,7 +1,7 @@
 # Launcher integration
 
-The owner's custom launcher (a separate app) shows the dashboard's Today, Inbox, Upcoming events and Waiting For
-overdue sections, and (planned, see [High prio](#high-prio-planned)) the High prio section. This page is the contract between that launcher and the cockpit apps.
+The owner's custom launcher (a separate app) shows the dashboard's Today, Inbox, Upcoming events, Waiting For
+overdue and [High prio](#high-prio) sections. This page is the contract between that launcher and the cockpit apps.
 
 ## Android: open a screen of the cockpit app
 
@@ -134,7 +134,7 @@ Query parameters (both optional):
 | Parameter  | Default | Meaning |
 |------------|---------|---------|
 | `limit`    | 5       | Items per list (0-50; the totals always count everything). Out of range: 400. |
-| `sections` | all     | Comma-separated: `today`, `inbox`, `upcoming`, `waitingOverdue`, `highPrio` (planned). An unknown name: 400 Problem Details. Sections not asked for are `null`. |
+| `sections` | all     | Comma-separated: `today`, `inbox`, `upcoming`, `waitingOverdue`, `highPrio`. An unknown name: 400 Problem Details. Sections not asked for are `null`. |
 
 Without a valid token (or web session) the answer is 401.
 
@@ -150,6 +150,7 @@ not in the device's time zone. Contents are the same as on the web dashboard:
   Inbox folders of all mail accounts (0 when no account is set up).
 - `upcoming`: event occurrences from now to midnight seven days ahead, cancelled ones left out.
 - `waitingOverdue`: Waiting For tasks whose due date is before today.
+- `highPrio`: all open high-prio tasks of any list, oldest flag first (see [High prio](#high-prio)).
 
 Items carry ids, titles and dates only: no notes, no event descriptions, no mail contents. Timed
 events have `start`/`end` (instants, UTC); all-day events have `allDay: true` and
@@ -172,9 +173,9 @@ the answer is returned normally with 200. Show such a part as "unavailable", not
       "available": true,
       "items": [
         { "id": "01950a3e-6c1a-7d2b-9f00-000000000001", "title": "Send tax documents", "list": "NEXT",
-          "dueDate": "2026-03-02", "overdue": true, "projectId": null },
+          "dueDate": "2026-03-02", "overdue": true, "projectId": null, "highPrioSince": null },
         { "id": "01950a3e-6c1a-7d2b-9f00-000000000002", "title": "Call the plumber", "list": "NEXT",
-          "dueDate": "2026-03-04", "overdue": false, "projectId": null }
+          "dueDate": "2026-03-04", "overdue": false, "projectId": null, "highPrioSince": null }
       ]
     },
     "events": {
@@ -202,7 +203,8 @@ the answer is returned normally with 200. Show such a part as "unavailable", not
     "unreadMail": { "count": 0, "available": false }
   },
   "upcoming": null,
-  "waitingOverdue": null
+  "waitingOverdue": null,
+  "highPrio": null
 }
 ```
 
@@ -214,12 +216,12 @@ The summary is computed on every call. A launcher should refresh it when it come
 and at most every few minutes otherwise; for live updates the web app uses the change events stream
 (`/api/v1/events`), which a launcher normally does not need.
 
-## High prio (planned)
+## High prio
 
-Planned with tasks `dash-review-high-prio-server` (server) and `and-high-prio-dash-review` (Android open-screen
-target); SPEC.md §5.2 "High prio", §8.7. Until they are done, the server answers `sections=highPrio` with 400 and
-the items have no `highPrioSince`. A launcher that should work before and after can ask without `sections` (all
-sections) and treat a missing `highPrio` key as "not available yet".
+SPEC.md §5.2 "High prio", §8.7. The server part is done (task `dash-review-high-prio-server`); the Android
+open-screen target `highPrio` is still planned (task `and-high-prio-dash-review`). A server from before this section
+answers `sections=highPrio` with 400 and its items have no `highPrioSince`: a launcher that should work with both can
+ask without `sections` (all sections) and treat a missing `highPrio` key as "not available".
 
 A task is "high prio" when the owner flagged it as above everything else. The flag is rare (normally 0-3 tasks).
 

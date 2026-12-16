@@ -43,11 +43,30 @@ class DashboardSettingsWebTests(
 			status { isOk() }
 			jsonPath("$.dashboardWidgets") { isEmpty() }
 		}
-		patch("""{"dashboardWidgets": ["inbox", "today:hidden", "pinnedNotes"]}""").andExpect {
+		patch("""{"dashboardWidgets": ["inbox", "today:hidden", "highPrio:hidden", "pinnedNotes"]}""").andExpect {
 			status { isOk() }
+			jsonPath("$.dashboardWidgets.length()") { value(4) }
 			jsonPath("$.dashboardWidgets[0]") { value("inbox") }
 			jsonPath("$.dashboardWidgets[1]") { value("today:hidden") }
-			jsonPath("$.dashboardWidgets[2]") { value("pinnedNotes") }
+			jsonPath("$.dashboardWidgets[2]") { value("highPrio:hidden") }
+			jsonPath("$.dashboardWidgets[3]") { value("pinnedNotes") }
+		}
+	}
+
+	@Test
+	fun `a stored layout from before the high prio widget gets it shown right after today`() {
+		jdbc.update(
+			"insert into user_settings (id, created_at, updated_at, version, overrides) values (?, now(), now(), 0, cast(? as jsonb))",
+			java.util.UUID.randomUUID(),
+			"""{"dashboardWidgets": ["inbox", "today", "pinnedNotes:hidden"]}""",
+		)
+		mockMvc.get(URL).andExpect {
+			status { isOk() }
+			jsonPath("$.dashboardWidgets.length()") { value(4) }
+			jsonPath("$.dashboardWidgets[0]") { value("inbox") }
+			jsonPath("$.dashboardWidgets[1]") { value("today") }
+			jsonPath("$.dashboardWidgets[2]") { value("highPrio") }
+			jsonPath("$.dashboardWidgets[3]") { value("pinnedNotes:hidden") }
 		}
 	}
 

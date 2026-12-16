@@ -2964,7 +2964,7 @@ paths:
   /api/v1/dashboard/summary:
     get:
       description: |-
-        The Today, Inbox, Upcoming events and Waiting For overdue sections of the dashboard (read-only), with the same contents as the web dashboard. "Today" and "now" are in the owner's time zone setting (`timeZone`, `date`). `today`: open tasks due before today (overdue, first) and today, today's event occurrences (all-day included, cancelled left out) and the habits due today with how many are done. `inbox`: the number of open GTD Inbox tasks and of unread cached messages in the Inbox folders of all mail accounts. `upcoming`: event occurrences from now to midnight seven days ahead. `waitingOverdue`: Waiting For tasks whose due date is before today. Every list part has the `total` count and its first `limit` items.
+        The Today, Inbox, Upcoming events, Waiting For overdue and High prio sections of the dashboard (read-only), with the same contents as the web dashboard. "Today" and "now" are in the owner's time zone setting (`timeZone`, `date`). `today`: open tasks due before today (overdue, first) and today, today's event occurrences (all-day included, cancelled left out) and the habits due today with how many are done. `inbox`: the number of open GTD Inbox tasks and of unread cached messages in the Inbox folders of all mail accounts. `upcoming`: event occurrences from now to midnight seven days ahead. `waitingOverdue`: Waiting For tasks whose due date is before today. `highPrio`: all open high-prio tasks of any list, oldest flag first. Every task item has `highPrioSince` (null when not flagged). Every list part has the `total` count and its first `limit` items.
 
         Partial failure: every part is read on its own. When its source fails (e.g. a mail account cannot be read), that part has `available: false`, `total` 0 and no items; the other parts and sections are returned as usual with status 200. Sections not asked for in `sections` are absent (null).
       operationId: getDashboardSummary
@@ -2981,7 +2981,7 @@ paths:
           maximum: 50
           minimum: 0
       - description: "Comma-separated sections to return (default: all): today, inbox,\
-          \ upcoming, waitingOverdue"
+          \ upcoming, waitingOverdue, highPrio"
         in: query
         name: sections
         required: false
@@ -9389,7 +9389,8 @@ paths:
     get:
       description: "Every open Next action (not in a tickler). Stale ones (not changed\
         \ for more than `olderThanDays` days) come first, least recently changed first,\
-        \ then the others in list order."
+        \ then the others in list order. `highPrio`: the open high-prio tasks of any\
+        \ list, oldest flag first."
       operationId: getReviewNextActions
       parameters:
       - description: Days without a change after which a next action is stale (1 to
@@ -11665,6 +11666,9 @@ components:
           type: string
           format: date-time
           description: When the summary was made
+        highPrio:
+          $ref: "#/components/schemas/TaskPartResponse"
+          description: "All open high-prio tasks of any list, oldest flag first"
         inbox:
           $ref: "#/components/schemas/InboxSectionResponse"
         timeZone:
@@ -11689,6 +11693,11 @@ components:
         dueDate:
           type: string
           format: date
+        highPrioSince:
+          type: string
+          format: date-time
+          description: When the task was flagged high prio; null when it is not high
+            prio
         id:
           type: string
           format: uuid
@@ -14570,8 +14579,16 @@ components:
     ReviewNextActionListResponse:
       type: object
       description: "Next actions of the review: stale ones first (least recently changed\
-        \ first), then the others in list order"
+        \ first), then the others in list order; and, separately, the open high-prio\
+        \ tasks of any list"
       properties:
+        highPrio:
+          type: array
+          description: "Open high-prio tasks of any list, oldest flag first (the step's\
+            \ \"High prio\" block). Unflag one with `PATCH /api/v1/tasks/{id}` and\
+            \ `highPrio: false`"
+          items:
+            $ref: "#/components/schemas/TaskResponse"
         items:
           type: array
           items:
