@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [gtd-high-prio]
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/dashboard,server/src/main/kotlin/ch/sonensei/cockpit/review,server/src/main/kotlin/ch/sonensei/cockpit/core/settings/infra/DashboardSettings.kt,server/src/test/kotlin/ch/sonensei/cockpit/dashboard,server/src/test/kotlin/ch/sonensei/cockpit/review,api/openapi.yaml,web/src/app/api/generated,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-16T14:00:31Z
+lease_until: 2026-12-16T14:05:36Z
 ---
 ## Goal
 Server data for the high-prio dashboard widget (SPEC.md §8.7 "High prio widget") and the "High prio" block of weekly
