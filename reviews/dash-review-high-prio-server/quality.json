@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "task": "dash-review-high-prio-server",
+  "reviewed_revision": "a4fef6a97696fbf492a00d4661aaf0eb450bb821",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/dash-review-high-prio-server/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/dash-review-high-prio-server/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/dash-review-high-prio-server/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "highPrio section was not mapped into DashboardSummaryResponse; fixed in c972c7c7c, confirmed by re-review and DashboardHighPrioWebTests"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "missing tests; added by test-writer (3c5d78e23, a4fef6a97), confirmed by re-review"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "layout insert could exceed 50 entries; capped in c972c7c7c, covered by 49/50-entry tests"}
+  ],
+  "validation": [
+    {"command": "cd server && ./gradlew test --tests '*HighPrio*' --tests '*DashboardSettingsWebTests*'", "result": "pass"},
+    {"command": "npm --prefix web run api:gen (no diff)", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
