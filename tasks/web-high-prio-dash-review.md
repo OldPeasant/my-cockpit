@@ -15,8 +15,9 @@ Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block 
   empty state "No high-prio tasks"; shown by default after Today; can be hidden and moved like the other widgets
   (`dashboard-layout.ts` `WIDGET_IDS`, stored layouts without it get it added)
   - verified (2026-12-16 22:44+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include dashboard/review/locale specs -> 11 files, 246 passed: dashboard-data/page/layout specs cover highPrio widget list (title link /tasks/:id, list name, badge, oldest-first server order), empty 'No high-prio tasks', failure+retry, default position after Today, hide/move, stored layout without highPrio gets it appended and shown
-- [ ] Review step 6 starts with a "High prio" block: each open high-prio task with its age, "Still high prio?" with
+- [x] Review step 6 starts with a "High prio" block: each open high-prio task with its age, "Still high prio?" with
   keep / unflag / done; then the existing Next Actions part unchanged
+  - verified (2026-12-16 22:44+0100 by dell26/agent-1): same ng test run -> step-lists.spec.ts: step 6 starts with High prio block (age badge, 'Still high prio?', keep no call / unflag PATCH highPrio:false If-Match / done completeTask If-Match), Next Actions part tests unchanged and passing, block and list stay in sync
 - [ ] Reuses the badge from `web-high-prio`; tests for widget (list, empty, failure), layout migration and the review
   block; `cd web && npm run check` and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): High prio widget loads via GET /dashboard/summary?sections=highPrio (listTasks has no high-prio filter); its heading and 'N more' link to /next since there is no dedicated high-prio list page
