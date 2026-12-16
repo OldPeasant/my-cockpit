@@ -159,8 +159,11 @@ Server test infrastructure (`server/src/test/kotlin/ch/sonensei/cockpit/support/
 - Tests against external systems are annotated `@ExternalTest` (JUnit tag `external`). `test` excludes
   them, `integrationTest` runs only them. CalDAV tests use `docker.io/tomsquest/docker-radicale:3.5.4.0`
   (htpasswd user, config copied in by the test).
-- `test` runs test classes in parallel JVM forks (`server/build.gradle.kts`): one per 4 cores, at most 4, 2 GB heap
-  each, so a 16-core machine runs 4 and GitHub's 4-core runners 1. Each fork has its own Postgres container and
+- `test` runs test classes in parallel JVM forks (`server/build.gradle.kts`), 2 GB heap each. The default lives in
+  the repo and depends on cores and physical RAM: the smaller of cores / 4 and a quarter of RAM / 3 GB, 1..4, so a
+  32 GB / 16-core laptop runs 2, a 16 GB one and GitHub's 4-core runners 1 (`./gradlew -q properties | grep
+  testForks` shows it). Gradle daemons stop after 15 idle minutes (`org.gradle.daemon.idletimeout` in
+  `server/` and `android/gradle.properties`). Each fork has its own Postgres container and
   data dir (`build/test-data/fork-{worker id}`, emptied at the start of each test task); the JVM temp dir is
   shared, so a test that lists temp folders uses its own `@TempDir`, and no test may rely on another class having
   run first. `-PtestForks=<n>` or `COCKPIT_TEST_FORKS=<n>` overrides the count (`1` = one JVM, as before).

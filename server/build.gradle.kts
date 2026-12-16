@@ -1,5 +1,7 @@
+import com.sun.management.OperatingSystemMXBean
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
+import java.lang.management.ManagementFactory
 
 plugins {
 	kotlin("jvm") version "2.3.21"
@@ -94,11 +96,22 @@ allOpen {
 // `integrationTest` (not part of `check`): tests tagged `external` (GreenMail, Radicale, WireMock, ...).
 // The contract file and UPDATE_OPENAPI are inputs, so OpenApiContractTest is not skipped as UP-TO-DATE
 // when api/openapi.yaml changed or a regeneration is requested (see api/README.md).
-// `test` runs test classes in parallel JVM forks: one per 4 cores, at most 4 (heap 2 GB each). Every fork has its own
+// `test` runs test classes in parallel JVM forks (heap 2 GB each, ~3 GB resident). Every fork has its own
 // Postgres container (PostgresTestBase) and data dir (test config/application.properties, cleared per run, below).
 // The temp dir (below) is shared: JVM arguments are the same for all forks, so tests use their own @TempDir where
 // they list temp folders.
+// Default fork count: the smaller of
+//   - cores / 4 (more forks only compete for CPU), and
+//   - a quarter of physical RAM / 3 GB per fork, so two concurrent test runs (an agent and its helpers, or two
+//     agents) plus their Gradle (2 GB) and Kotlin (3 GB) daemons still fit next to the IDE and desktop,
+// clamped to 1..4: 16 GB -> 1, 32 GB -> 2, 64 GB -> 4 (with >= 16 cores). RAM unknown -> cores only.
 // Override with -PtestForks=<n> or COCKPIT_TEST_FORKS=<n> (1 = the old serial run).
+// The chosen count is the extra property `testForks` (`./gradlew -q properties | grep testForks`) and an --info line.
+val testForkMemoryBytes = 3L * 1024 * 1024 * 1024
+val physicalMemoryBytes: Long? =
+	(ManagementFactory.getOperatingSystemMXBean() as? OperatingSystemMXBean)
+		?.totalMemorySize
+		?.takeIf { it > 0 }
 val testForks: Int =
 	providers
 		.gradleProperty("testForks")
@@ -106,7 +119,11 @@ val testForks: Int =
 		.orNull
 		?.toInt()
 		?.coerceAtLeast(1)
-		?: (Runtime.getRuntime().availableProcessors() / 4).coerceIn(1, 4)
+		?: minOf(
+			Runtime.getRuntime().availableProcessors() / 4,
+			physicalMemoryBytes?.let { (it / 4 / testForkMemoryBytes).toInt() } ?: Int.MAX_VALUE,
+		).coerceIn(1, 4)
+extra["testForks"] = testForks
 
 tasks.test {
 	useJUnitPlatform {
@@ -121,6 +138,9 @@ tasks.test {
 	// 1 GB ran out of heap once the suite reached ~60 Spring contexts (2026-10-22).
 	maxHeapSize = "2g"
 	maxParallelForks = testForks
+	doFirst {
+		logger.info("Server tests: $testForks parallel test JVM(s) (physical RAM: ${physicalMemoryBytes?.let { it shr 20 } ?: "unknown"} MB)")
+	}
 }
 
 // A failing test prints its class, method and full exception in the log; passing tests stay silent.
