@@ -170,7 +170,8 @@ class WeeklyReviewController(
 		summary = "Step 6: next actions",
 		description =
 			"Every open Next action (not in a tickler). Stale ones (not changed for more than `olderThanDays` days) come " +
-				"first, least recently changed first, then the others in list order.",
+				"first, least recently changed first, then the others in list order. `highPrio`: the open high-prio tasks of " +
+				"any list, oldest flag first.",
 	)
 	@ApiResponse(
 		responseCode = "200",
@@ -186,7 +187,10 @@ class WeeklyReviewController(
 		if (olderThanDays !in 1..ReviewDataService.MAX_STALE_DAYS) {
 			throw InvalidRequestException("olderThanDays", "must be between 1 and ${ReviewDataService.MAX_STALE_DAYS}")
 		}
-		return ReviewNextActionListResponse(data.nextActions(olderThanDays).map(ReviewNextActionResponse::of))
+		return ReviewNextActionListResponse(
+			data.nextActions(olderThanDays).map(ReviewNextActionResponse::of),
+			data.highPrio().map(TaskResponse::of),
+		)
 	}
 
 	@GetMapping("/steps/someday", produces = [MediaType.APPLICATION_JSON_VALUE])

@@ -32,6 +32,7 @@ enum class DashboardSection(
 	INBOX("inbox"),
 	UPCOMING("upcoming"),
 	WAITING_OVERDUE("waitingOverdue"),
+	HIGH_PRIO("highPrio"),
 	;
 
 	companion object {
@@ -86,11 +87,12 @@ data class DashboardSummary(
 	val inbox: InboxSummary?,
 	val upcoming: Part<Occurrence>?,
 	val waitingOverdue: Part<Task>?,
+	val highPrio: Part<Task>? = null,
 )
 
 /**
- * The dashboard summary for external clients such as a launcher (SPEC.md §8.7): the Today, Inbox, Upcoming events and
- * Waiting For overdue sections with the same contents as the web dashboard, in one call. It reads only through the
+ * The dashboard summary for external clients such as a launcher (SPEC.md §8.7): the Today, Inbox, Upcoming events,
+ * Waiting For overdue and High prio sections with the same contents as the web dashboard, in one call. It reads only through the
  * GTD, calendar, habit and mail services and keeps no state. Each part (e.g. the unread mail count) is read on its
  * own: when its source fails, that part is marked unavailable and the rest of the summary is still returned. "Today"
  * and "now" are in the owner's time zone setting.
@@ -132,8 +134,13 @@ class DashboardSummaryService(
 				} else {
 					null
 				},
+			highPrio = if (DashboardSection.HIGH_PRIO in sections) part("high prio tasks") { highPrioTasks() }.limited(limit) else null,
 		)
 	}
+
+	/** Every open high-prio task of any list, oldest flag first (SPEC.md §5.2 "High prio"). */
+	private fun highPrioTasks(): List<Task> =
+		allTasks(TaskFilter()).filter { it.isHighPrio }.sortedWith(compareBy({ it.highPrioSince }, { it.id }))
 
 	private fun today(
 		today: LocalDate,

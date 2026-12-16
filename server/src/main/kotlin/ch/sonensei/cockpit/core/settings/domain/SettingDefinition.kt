@@ -103,17 +103,21 @@ sealed class SettingType<T : Any>(
 		}
 	}
 
-	/** A list of up to [maxItems] distinct non-blank strings of at most [maxLength] characters. */
+	/**
+	 * A list of up to [maxItems] distinct non-blank strings of at most [maxLength] characters. A valid list is passed
+	 * through [normalize] (on writes and reads alike), e.g. to add an entry introduced in a later version.
+	 */
 	class TextList(
 		private val maxItems: Int = 200,
 		private val maxLength: Int = 200,
+		private val normalize: (List<String>) -> List<String> = { it },
 	) : SettingType<List<String>>("a list of at most $maxItems distinct non-blank strings of at most $maxLength characters") {
 		override fun parse(value: Any?): List<String>? {
 			val list = value as? List<*> ?: return null
 			if (list.size > maxItems) return null
 			val items = list.map { (it as? String)?.trim() }
 			if (items.any { it.isNullOrEmpty() || it.length > maxLength }) return null
-			return items.filterNotNull().takeIf { it.distinct().size == it.size }
+			return items.filterNotNull().takeIf { it.distinct().size == it.size }?.let(normalize)
 		}
 	}
 }

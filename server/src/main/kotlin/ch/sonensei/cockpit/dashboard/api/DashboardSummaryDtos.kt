@@ -5,6 +5,7 @@ import ch.sonensei.cockpit.dashboard.domain.DashboardSummary
 import ch.sonensei.cockpit.dashboard.domain.HabitsPart
 import ch.sonensei.cockpit.dashboard.domain.Part
 import ch.sonensei.cockpit.dashboard.domain.TodayTask
+import ch.sonensei.cockpit.gtd.domain.Task
 import ch.sonensei.cockpit.gtd.domain.TaskList
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
@@ -27,6 +28,8 @@ data class DashboardSummaryResponse(
 	val inbox: InboxSectionResponse?,
 	val upcoming: EventPartResponse?,
 	val waitingOverdue: TaskPartResponse?,
+	@get:Schema(description = "All open high-prio tasks of any list, oldest flag first")
+	val highPrio: TaskPartResponse? = null,
 ) {
 	companion object {
 		fun of(summary: DashboardSummary) =
@@ -104,10 +107,20 @@ data class DashboardTaskResponse(
 	@get:Schema(description = "Due before today", requiredMode = Schema.RequiredMode.REQUIRED)
 	val overdue: Boolean,
 	val projectId: UUID?,
+	@get:Schema(description = "When the task was flagged high prio; null when it is not high prio")
+	val highPrioSince: Instant? = null,
 ) {
 	companion object {
 		fun of(item: TodayTask) =
-			DashboardTaskResponse(item.task.id, item.task.title, item.task.list, item.task.dueDate, item.overdue, item.task.projectId)
+			DashboardTaskResponse(
+				item.task.id,
+				item.task.title,
+				item.task.list,
+				item.task.dueDate,
+				item.overdue,
+				item.task.projectId,
+				item.task.highPrioSince,
+			)
 	}
 }
 
@@ -198,5 +211,8 @@ data class DashboardHabitResponse(
 	@get:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
 	val doneToday: Boolean,
 )
+
+/** Due before [today] (the summary's date in the owner's time zone). */
+private fun Task.isOverdue(today: LocalDate): Boolean = dueDate?.isBefore(today) ?: false
 
 private fun <T, R> Part<T>.map(transform: (T) -> R): Part<R> = Part(total, items.map(transform), available)

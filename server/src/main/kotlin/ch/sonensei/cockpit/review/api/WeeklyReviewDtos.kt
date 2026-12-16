@@ -69,9 +69,19 @@ data class ReviewNextActionResponse(
 	}
 }
 
-@Schema(description = "Next actions of the review: stale ones first (least recently changed first), then the others in list order")
+@Schema(
+	description =
+		"Next actions of the review: stale ones first (least recently changed first), then the others in list order; " +
+			"and, separately, the open high-prio tasks of any list",
+)
 data class ReviewNextActionListResponse(
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val items: List<ReviewNextActionResponse>,
+	@get:Schema(
+		description =
+			"Open high-prio tasks of any list, oldest flag first (the step's \"High prio\" block). Unflag one with " +
+				"`PATCH /api/v1/tasks/{id}` and `highPrio: false`",
+	)
+	val highPrio: List<TaskResponse> = emptyList(),
 )
 
 @Schema(description = "Projects of a review step, in the order the step shows them")

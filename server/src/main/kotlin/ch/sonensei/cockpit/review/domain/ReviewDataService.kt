@@ -63,6 +63,13 @@ class ReviewDataService(
 			fresh.map { ReviewNextAction(it, stale = false) }
 	}
 
+	/**
+	 * Every open high-prio task of any list (SPEC.md §8.6 step 6 "High prio"), oldest flag first. A task can be both
+	 * here and in [nextActions].
+	 */
+	fun highPrio(): List<Task> =
+		collect { tasks.list(TaskFilter(), it) }.filter { it.isHighPrio }.sortedWith(compareBy({ it.highPrioSince }, { it.id }))
+
 	/** Open Waiting For tasks, waiting longest first (those without a date last), then in list order. */
 	fun waitingFor(): List<Task> = allTasks(TaskList.WAITING).sortedWith(compareBy(nullsLast()) { it.waitingSince })
 

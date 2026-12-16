@@ -27,13 +27,14 @@ class DashboardSummaryController(
 		operationId = "getDashboardSummary",
 		summary = "Dashboard sections in one call",
 		description =
-			"The Today, Inbox, Upcoming events and Waiting For overdue sections of the dashboard (read-only), with the same " +
-				"contents as the web dashboard. \"Today\" and \"now\" are in the owner's time zone setting (`timeZone`, " +
+			"The Today, Inbox, Upcoming events, Waiting For overdue and High prio sections of the dashboard (read-only), " +
+				"with the same contents as the web dashboard. \"Today\" and \"now\" are in the owner's time zone setting (`timeZone`, " +
 				"`date`). `today`: open tasks due before today (overdue, first) and today, today's event occurrences " +
 				"(all-day included, cancelled left out) and the habits due today with how many are done. `inbox`: the " +
 				"number of open GTD Inbox tasks and of unread cached messages in the Inbox folders of all mail accounts. " +
 				"`upcoming`: event occurrences from now to midnight seven days ahead. `waitingOverdue`: Waiting For tasks " +
-				"whose due date is before today. Every list part has the `total` count and its first `limit` items.\n\n" +
+				"whose due date is before today. `highPrio`: all open high-prio tasks of any list, oldest flag first. " +
+				"Every task item has `highPrioSince` (null when not flagged). Every list part has the `total` count and its first `limit` items.\n\n" +
 				"Partial failure: every part is read on its own. When its source fails (e.g. a mail account cannot be " +
 				"read), that part has `available: false`, `total` 0 and no items; the other parts and sections are " +
 				"returned as usual with status 200. Sections not asked for in `sections` are absent (null).",
@@ -52,7 +53,7 @@ class DashboardSummaryController(
 		@RequestParam(required = false)
 		limit: Int?,
 		@Parameter(
-			description = "Comma-separated sections to return (default: all): today, inbox, upcoming, waitingOverdue",
+			description = "Comma-separated sections to return (default: all): today, inbox, upcoming, waitingOverdue, highPrio",
 			schema = Schema(type = "string", example = "today,inbox"),
 		)
 		@RequestParam(required = false)
