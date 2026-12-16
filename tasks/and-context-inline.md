@@ -25,9 +25,10 @@ server or API change.
   a name field/dialog; confirm stays disabled while the trimmed name is blank. A leading `@` in the input is accepted
   and handled consistently with how the web stores context names
   - verified (2026-12-16 13:59+0100 by dell26/agent-2): NewContextPickersScreenTest (Robolectric, cd android && ./gradlew testDebugUnitTest) -> chip after contexts in both pickers incl. zero contexts; confirm disabled for blank/@-only; 8 passed
-- [ ] Confirming calls `createContext`; on success the new context is selected on the current task/item (in the
+- [x] Confirming calls `createContext`; on success the new context is selected on the current task/item (in the
   draft for task detail/create, in the processing state for Inbox) and appears in the picker right away; the cached
   context list (`ContextRepository`) is refreshed so Next Actions filters and other screens show it
+  - verified (2026-12-16 13:59+0100 by dell26/agent-2): ContextCreationRepositoryTest + TaskDetail/InboxNewContextViewModelTest (gradlew testDebugUnitTest, MockWebServer+Room) -> success selects in draft/clarification and reloads context cache; 13+11+9 passed
 - [ ] If the name matches an existing context case-insensitively (locally or the server's 409), no duplicate is
   created: the existing context is selected instead. Other failures (offline, 5xx) show an error and keep the typed
   name so the user can retry; nothing is selected
