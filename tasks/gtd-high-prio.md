@@ -1,10 +1,11 @@
 ---
 title: Server: high prio flag on tasks (model, API, rules, !! capture, backup)
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/gtd,server/src/main/resources/db/migration/gtd,server/src/test/kotlin/ch/sonensei/cockpit/gtd,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
+lease_until: 2026-12-16T12:33:24Z
 ---
 ## Goal
 Server side of the **high prio** flag (SPEC.md §5.1, §5.2 "High prio", §4.5 `!!`): a single on/off flag on a task for the
