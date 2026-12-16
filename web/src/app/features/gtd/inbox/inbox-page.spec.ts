@@ -229,6 +229,22 @@ describe('InboxPage', () => {
       expect(rowTitles()).toEqual(['Old flag', 'Young flag', 'Plain first', 'Plain second']);
     });
 
+    it('shows the high prio badge with its age on the flagged rows only (web-high-prio)', async () => {
+      // Noon local time, 12 calendar days ago: the age does not depend on the time zone.
+      const since = `${addDays(localDate(), -12)}T12:00:00`;
+      await render([
+        task('t1', { title: 'Plain item' }),
+        task('t2', { title: 'Flagged item', highPrio: true, highPrioSince: since }),
+      ]);
+
+      const badges = [...element.querySelectorAll('app-task-row')].map((row) =>
+        row.querySelector('app-high-prio-badge')?.textContent?.trim(),
+      );
+      expect(badges).toEqual(['High prio · 12 days', undefined]);
+      // An icon plus the text, not color only.
+      expect(element.querySelector('app-high-prio-badge svg')).not.toBeNull();
+    });
+
     it('processes the high-prio items first, in the order the list shows', async () => {
       await render(items());
       await press('p');

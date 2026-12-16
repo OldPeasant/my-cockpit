@@ -199,6 +199,25 @@ describe('Tickler page', () => {
     ]);
   });
 
+  it('shows the high prio badge with its age on a flagged row (web-high-prio)', async () => {
+    // Noon local time, 3 calendar days ago: the age does not depend on the time zone.
+    const since = `${addDays(today, -3)}T12:00:00`;
+    await render([
+      task('t1', { title: 'Check offer', ticklerDate: addDays(today, 2) }),
+      task('t2', {
+        title: 'Renew lease',
+        ticklerDate: addDays(today, 5),
+        highPrio: true,
+        highPrioSince: since,
+      }),
+    ]);
+
+    const badges = [...element.querySelectorAll('app-task-row')].map((row) =>
+      row.querySelector('app-high-prio-badge')?.textContent?.trim(),
+    );
+    expect(badges).toEqual(['High prio · 3 days', undefined]);
+  });
+
   it('hides tasks whose tickler date has come and tasks only due in the range', async () => {
     await render([
       task('t1', { title: 'Back today', ticklerDate: today }),

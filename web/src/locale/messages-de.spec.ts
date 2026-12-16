@@ -277,6 +277,39 @@ describe('German translations (messages.de.xlf)', () => {
     });
   });
 
+  it('has the high prio messages in English and German (web-high-prio, SPEC.md §5.2/§5.3)', () => {
+    const labels = ['capture.highPrio', 'inbox.highPrio', 'taskDetail.highPrio'];
+    expect(Object.fromEntries(labels.map((id) => [id, english.get(id)?.source.trim()]))).toEqual(
+      Object.fromEntries(labels.map((id) => [id, 'High prio'])),
+    );
+    // SPEC.md §4 glossary: "High prio" / "Hohe Priorität".
+    expect(Object.fromEntries(labels.map((id) => [id, german.get(id)?.target?.trim()]))).toEqual(
+      Object.fromEntries(labels.map((id) => [id, 'Hohe Priorität'])),
+    );
+    // The badge with its age, and the hint shown above 3 open high-prio tasks.
+    const ids = [
+      'gtd.highPrio.today',
+      'gtd.highPrio.oneDay',
+      'gtd.highPrio.days',
+      'gtd.highPrio.hint',
+      'gtd.highPrio.hintOk',
+      'taskDetail.highPrioNotNow',
+    ];
+    expect(ids.filter((id) => !english.has(id))).toEqual([]);
+    expect(ids.filter((id) => !german.get(id)?.target?.trim())).toEqual([]);
+    expect(english.get('gtd.highPrio.days')?.source).toBe('High prio · <days> days');
+    expect(german.get('gtd.highPrio.days')?.target).toBe('Hohe Priorität · <days> Tage');
+    expect(english.get('gtd.highPrio.hint')?.source).toBe(
+      'You now have <count> high-prio tasks. Are they all really above everything else?',
+    );
+    expect(german.get('gtd.highPrio.hint')?.targetPlaceholders).toEqual(['count']);
+    // Every German badge text starts with the German label, not the English one.
+    const badges = ['gtd.highPrio.today', 'gtd.highPrio.oneDay', 'gtd.highPrio.days'];
+    expect(badges.filter((id) => !german.get(id)?.target?.startsWith('Hohe Priorität · '))).toEqual(
+      [],
+    );
+  });
+
   it('keeps the quick-capture due keywords the parser accepts (SPEC.md: !today, !tomorrow)', () => {
     // The parser (server CaptureParser) only understands the English keywords, so a hint that
     // shows a translated keyword teaches syntax that silently does nothing.
