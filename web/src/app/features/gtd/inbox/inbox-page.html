@@ -90,21 +90,6 @@
     @if (current(); as task) {
       <article class="item" [attr.aria-label]="task.title">
         <h2 class="item-title">{{ task.title }}</h2>
-        <button
-          type="button"
-          class="high-prio-toggle"
-          [class.on]="task.highPrio"
-          [attr.aria-pressed]="!!task.highPrio"
-          (click)="togglePrio(task)"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M6 18.4 12 12.4l6 6 1.4-1.4L12 9.6 4.6 17zM6 12.4l6-6 6 6 1.4-1.4L12 3.6 4.6 11z"
-            />
-          </svg>
-          <ng-container i18n="@@inbox.highPrio">High prio</ng-container>
-          <kbd>P</kbd>
-        </button>
         @if (task.notesMd) {
           <p class="notes">{{ task.notesMd }}</p>
         }
@@ -164,6 +149,21 @@
               </label>
             }
           </div>
+          <button
+            type="button"
+            class="high-prio-toggle"
+            [class.on]="task.highPrio"
+            [attr.aria-pressed]="!!task.highPrio"
+            (click)="togglePrio(task)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 18.4 12 12.4l6 6 1.4-1.4L12 9.6 4.6 17zM6 12.4l6-6 6 6 1.4-1.4L12 3.6 4.6 11z"
+              />
+            </svg>
+            <ng-container i18n="@@inbox.highPrio">High prio</ng-container>
+            <kbd>P</kbd>
+          </button>
         </div>
 
         @if (prompt(); as action) {

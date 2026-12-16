@@ -57,7 +57,9 @@ export abstract class ListPage {
 
   /** `P` on a row: sets or clears high prio (with the hint for more than 3), see {@link HighPrioToggle}. */
   protected togglePrio(task: TaskResponse): void {
-    void this.run(task, () => this.highPrio.toggle(task, (t, patch) => this.tasks.update(t, patch)));
+    void this.run(task, () =>
+      this.highPrio.toggle(task, (t, patch) => this.tasks.update(t, patch)),
+    );
   }
 
   /**

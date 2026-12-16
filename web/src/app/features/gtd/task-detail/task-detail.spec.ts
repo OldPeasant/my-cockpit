@@ -366,7 +366,8 @@ describe('TaskDetail', () => {
     it('shows no badge without the flag', async () => {
       await render(task({ highPrio: false }));
       expect(badge()).toBeNull();
-      expect(text()).not.toContain('High prio');
+      // The form's "High prio" checkbox stays; the header shows no badge text.
+      expect(element.querySelector('.top')?.textContent).not.toContain('High prio');
     });
 
     it('appears and disappears when the flag changes elsewhere', async () => {

@@ -1,11 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import {
-  Api,
-  getDashboardSummary,
-  TaskPatchRequest,
-  TaskResponse,
-} from '../../../api/generated';
+import { Api, getDashboardSummary, TaskPatchRequest, TaskResponse } from '../../../api/generated';
 import { isTypingTarget } from '../../../shell/hotkeys';
 
 /** More open high-prio tasks than this make the hint appear (SPEC.md §5.2). */
@@ -76,7 +71,10 @@ export class HighPrioToggle {
   async hintAfterSet(): Promise<void> {
     let count: number;
     try {
-      const summary = await this.api.invoke(getDashboardSummary, { sections: 'highPrio', limit: 1 });
+      const summary = await this.api.invoke(getDashboardSummary, {
+        sections: 'highPrio',
+        limit: 1,
+      });
       count = summary.highPrio?.total ?? 0;
     } catch {
       return;
