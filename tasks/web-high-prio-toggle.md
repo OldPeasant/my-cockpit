@@ -1,11 +1,11 @@
 ---
 title: Web high prio toggle, P key and hint
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio, web-high-prio-badge]
 prio: 2
 parent: web-high-prio
-lease_until: 2026-12-16T21:14:04Z
+lease_until: 
 ---
 ## Goal
 Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which was split.
@@ -24,3 +24,4 @@ Goal: Toggle the flag (PATCH `highPrio`) in the task edit form, task detail and 
 - ASSUMPTION (2026-12-16 21:40+0100 by dell26/agent-1): The >3 hint counts open high-prio tasks via GET /dashboard/summary?sections=highPrio (total) right after the PATCH; a failed count shows no hint. No dedicated count endpoint exists.
 - ASSUMPTION (2026-12-16 21:40+0100 by dell26/agent-1): P in list views acts on the task row that has keyboard focus (its checkbox or title button); there is no separate selection model. In the Inbox list, P on a focused row toggles high prio, P elsewhere still starts processing. Tickler, Someday, Logbook and project detail rows don't wire P (flag not allowed there / project detail outside touches).
 - ASSUMPTION (2026-12-16 21:40+0100 by dell26/agent-1): Task edit form: High prio is a checkbox saved with the form (like the other fields), disabled with a note for Someday/tickler since the server rejects/clears the flag there. Inbox processing: an immediate toggle button (aria-pressed) plus P, saved at once.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 76s on 9055e95f7; criteria verified 3/3
