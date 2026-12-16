@@ -101,6 +101,8 @@ class HighPrioAgeTest {
                 "tasks_high_prio_today",
                 "tasks_high_prio_days/one",
                 "tasks_high_prio_days/other",
+                "tasks_high_prio_hint/one",
+                "tasks_high_prio_hint/other",
             ),
             english.keys,
         )
