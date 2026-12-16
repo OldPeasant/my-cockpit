@@ -301,6 +301,22 @@ describe('Projects views', () => {
       );
     });
 
+    it('shows the high prio badge with its age on a high prio task of the project', async () => {
+      const since = new Date();
+      since.setDate(since.getDate() - 4);
+      since.setHours(12, 0, 0, 0);
+      tasks = [
+        task('t1', { title: 'Collect receipts' }),
+        task('t2', { title: 'Fill form', highPrio: true, highPrioSince: since.toISOString() }),
+      ];
+      await render(ProjectDetailPage);
+
+      const badges = [...element.querySelectorAll('.task app-task-row')].map((row) =>
+        row.querySelector('app-high-prio-badge')?.textContent?.trim(),
+      );
+      expect(badges).toEqual([undefined, 'High prio · 4 days']);
+    });
+
     it('leads back to all projects when opened by a deep link', async () => {
       await render(ProjectDetailPage);
       const back = element.querySelector<HTMLAnchorElement>('app-back-button a')!;

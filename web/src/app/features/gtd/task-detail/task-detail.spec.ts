@@ -341,6 +341,48 @@ describe('TaskDetail', () => {
     expect(callsOf(updateTask)).toHaveLength(1);
   });
 
+  describe('high prio badge', () => {
+    const daysAgo = (days: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() - days);
+      date.setHours(12, 0, 0, 0);
+      return date.toISOString();
+    };
+    const badge = () => element.querySelector('app-high-prio-badge');
+
+    it('shows the icon, the text and the age of the flag', async () => {
+      await render(task({ highPrio: true, highPrioSince: daysAgo(12) }));
+      expect(badge()?.textContent?.trim()).toBe('High prio · 12 days');
+      expect(badge()?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    });
+
+    it('shows it also for a done task', async () => {
+      await render(
+        task({ highPrio: true, highPrioSince: daysAgo(1), completedAt: '2026-10-02T08:00:00Z' }),
+      );
+      expect(badge()?.textContent?.trim()).toBe('High prio · 1 day');
+    });
+
+    it('shows no badge without the flag', async () => {
+      await render(task({ highPrio: false }));
+      expect(badge()).toBeNull();
+      expect(text()).not.toContain('High prio');
+    });
+
+    it('appears and disappears when the flag changes elsewhere', async () => {
+      await render(task({ highPrio: false }));
+      server = task({ highPrio: true, highPrioSince: daysAgo(0), version: 2 });
+      events.next({ type: 'TASK', id: 't1', op: 'UPDATED' } as ChangeEvent);
+      await refresh();
+      expect(badge()?.textContent?.trim()).toBe('High prio · today');
+
+      server = task({ highPrio: false, version: 3 });
+      events.next({ type: 'TASK', id: 't1', op: 'UPDATED' } as ChangeEvent);
+      await refresh();
+      expect(badge()).toBeNull();
+    });
+  });
+
   it('shows a missing task', async () => {
     answer = (fn) => (fn === getTask ? Promise.reject(new ApiError(404, 'Not Found')) : undefined);
     await render();

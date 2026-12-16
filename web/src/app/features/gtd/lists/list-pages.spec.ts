@@ -611,6 +611,24 @@ describe('GTD list pages', () => {
       expect(titles()).toContain('Paid rent');
     });
 
+    it('shows the high prio badge with its age on a done high prio task', async () => {
+      await render(LogbookPage, [
+        task('t1', {
+          title: 'Paid rent',
+          list: 'NEXT',
+          completedAt: at(0, 8),
+          highPrio: true,
+          highPrioSince: at(5, 12),
+        }),
+        task('t2', { title: 'Fixed bike', list: 'NEXT', completedAt: at(0, 7) }),
+      ]);
+
+      const badges = [...element.querySelectorAll('app-task-row')].map((row) =>
+        row.querySelector('app-high-prio-badge')?.textContent?.trim(),
+      );
+      expect(badges).toEqual(['High prio · 5 days', undefined]);
+    });
+
     it('shows an empty state', async () => {
       await render(LogbookPage, []);
       expect(element.textContent).toContain('Nothing done yet.');

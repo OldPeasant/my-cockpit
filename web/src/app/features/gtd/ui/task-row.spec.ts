@@ -117,6 +117,29 @@ describe('TaskRow', () => {
     expect(element.querySelector('app-high-prio-badge')).toBeNull();
   });
 
+  it('shows no badge for a leftover flag time without the flag, nor a flag without its time', () => {
+    render(task({ highPrio: false, highPrioSince: new Date(2026, 9, 8, 9).toISOString() }));
+    expect(element.querySelector('app-high-prio-badge')).toBeNull();
+    expect(element.querySelector('.chips li.high-prio')).toBeNull();
+
+    render(task({ highPrio: true }));
+    expect(element.querySelector('.chips li.high-prio')).toBeNull();
+  });
+
+  it('counts the badge age to the today of the row and shows the text, not only a color', () => {
+    const since = new Date(2026, 9, 19, 18).toISOString();
+    render(task({ highPrio: true, highPrioSince: since }));
+    expect(element.querySelector('app-high-prio-badge')?.textContent?.trim()).toBe(
+      'High prio · 1 day',
+    );
+
+    render(task({ highPrio: true, highPrioSince: since }), { today: '2026-10-19' });
+    expect(element.querySelector('app-high-prio-badge')?.textContent?.trim()).toBe(
+      'High prio · today',
+    );
+    expect(element.querySelector('app-high-prio-badge svg[aria-hidden="true"]')).not.toBeNull();
+  });
+
   it('hides the project chip when showProject is off', () => {
     render(task({ projectId: 'p1' }), { showProject: false });
     expect(chips()).toEqual([]);
