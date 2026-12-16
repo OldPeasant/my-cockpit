@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort]
 prio: 2
 parent: and-high-prio
-lease_until: 2026-12-16T15:08:50Z
+lease_until: 2026-12-16T15:13:52Z
 ---
 ## Goal
 Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), which was split.
