@@ -18,3 +18,4 @@ Goal: Android GTD model and Room cache carry `highPrioSince`; every task list vi
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
+- ASSUMPTION (2026-12-16 15:20+0100 by dell26/agent-1): Today: high-prio tasks sort first within each section (Overdue, Due, Scheduled) rather than being pulled above all sections; keeps the section structure, SPEC §5.3 says lists sort high-prio first
