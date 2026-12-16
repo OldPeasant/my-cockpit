@@ -948,6 +948,35 @@ describe('Review step lists', () => {
       expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
     });
 
+    it('the retry of the next actions part also loads the whole step once', async () => {
+      loadFails = true;
+      await render(NextActionsStep);
+
+      const alerts = [...element.querySelectorAll<HTMLElement>('[role=alert]')];
+      const ownAlert = alerts.find((alert) => !alert.closest('section.high-prio'));
+      loadFails = false;
+      await click(ownAlert?.querySelector<HTMLButtonElement>('button') ?? undefined);
+
+      expect(callsOf(getReviewNextActions)).toHaveLength(2);
+      expect(element.querySelector('[role=alert]')).toBeNull();
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('unflagging a task of another list leaves the next actions as they are', async () => {
+      await render(NextActionsStep);
+
+      await click(blockChoice('Fictional dentist call', 'Unflag'));
+
+      expect(callsOf(updateTask)[0].params).toEqual({
+        id: 'h2',
+        'If-Match': '"4"',
+        body: { highPrio: false },
+      });
+      expect(blockTitles()).toEqual(['Fictional visa renewal']);
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
     it('shows the loading state in the block until the step is loaded', async () => {
       let release!: () => void;
       loadGate = new Promise<void>((resolve) => (release = resolve));
