@@ -1,0 +1,24 @@
+---
+title: Web: high prio badge, toggle, sorting and hint
+status: todo
+owner:
+deps: [gtd-high-prio]
+touches: [web/src/app/features/gtd,web/src/app/features/capture]
+prio: 2
+---
+## Goal
+High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`).
+
+## Acceptance criteria
+- [ ] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in
+  list views when not in an input (no conflict with existing shortcuts)
+- [ ] A high-prio task shows an icon plus the text "High prio" (de: "Hohe Priorität") and its age
+  ("High prio · 12 days"), not color only, in every task list, project detail, task detail and Logbook
+- [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest
+  `highPrioSince` first), then "New today", then the rest; filters and presets still apply. Project detail keeps its
+  manual order
+- [ ] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4
+  high-prio tasks. Are they all really above everything else?"); the flag is set anyway
+- [ ] Capture dialog preview shows `!!` as high prio
+- [ ] Unit tests for sorting (with New today and filters), badge, toggle, hint; `cd web && npm run check` and
+  `sh scripts/check.sh` pass. Use the frontend-design skill for the badge
