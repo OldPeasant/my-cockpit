@@ -1,11 +1,11 @@
 ---
 title: Android: create a context inline from the context pickers
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/main/java/ch/sonensei/cockpit/gtd/data,android/app/src/main/res,android/app/src/test,SPEC.md,docs/PARITY.md]
 prio: 2
-lease_until: 2026-12-16T14:33:31Z
+lease_until: 
 releases: 1
 extended: 
 ---
@@ -51,3 +51,4 @@ server or API change.
 - Strings in English and German, like the other Android strings.
 - ASSUMPTION (2026-12-16 13:17+0100 by dell26/agent-2): New context names are stored trimmed and exactly as typed (a leading @ kept), like the web's settings form; a local duplicate check ignores case and a leading @ (like capture's @name), the server's 409 is resolved by reloading contexts and selecting the existing one. A 5xx is treated like offline (error, name kept).
 - release by dell26/agent-2: All criteria verified, quality evidence (tests/review/fixes/quality.json) committed and rebased on main. Only 'python tasks.py done and-context-inline' is left: the first attempt REFUSED because .taskcheck exceeded 900s while the machine load average was ~10 (parallel agents); change is Android-only. Just rerun done.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 450s on e3b45ba08; criteria verified 6/6
