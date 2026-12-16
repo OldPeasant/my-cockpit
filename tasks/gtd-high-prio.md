@@ -29,3 +29,4 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
 - Owner's request 2026-12-16: one flag, no priority levels, meant to stay rare. Spec amendment in commit
   "SPEC: high prio flag for tasks".
 - No dashboard or review changes here (`dash-review-high-prio-server`).
+- ASSUMPTION (2026-12-16 13:22+0100 by dell26/agent-1): highPrio in TaskResponse/CapturePreviewResponse is not marked required in OpenAPI (server always sends it): required broke dozens of web/Android test fixtures outside this task's touches; client tasks can rely on it being present
