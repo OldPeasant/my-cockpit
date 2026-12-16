@@ -14,8 +14,9 @@ extended:
 High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`).
 
 ## Acceptance criteria
-- [ ] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in
+- [x] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in
   list views when not in an input (no conflict with existing shortcuts)
+  - verified (2026-12-16 22:05+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include src/app/features/gtd --include src/app/features/capture (code-reviewer, HEAD 75746d9b9) -> 46 files/1377 tests pass: task-detail.spec + task-draft.spec (edit form/detail checkbox), inbox-page.spec (processing button + P), task-row/next-view/today-view/list-pages specs (P on focused row in Inbox/Next/Today/Waiting/Scheduled; ignored in inputs, with modifiers and on key repeat; Inbox row P does not trigger process). Reviewer checked global shortcuts (Ctrl+K, Q, Ctrl+Shift+Space, ?) for no clash. P not wired on project detail (assumption recorded)
 - [ ] A high-prio task shows an icon plus the text "High prio" (de: "Hohe Priorität") and its age
   ("High prio · 12 days"), not color only, in every task list, project detail, task detail and Logbook
 - [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest
