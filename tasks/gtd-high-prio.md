@@ -30,3 +30,4 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
   "SPEC: high prio flag for tasks".
 - No dashboard or review changes here (`dash-review-high-prio-server`).
 - ASSUMPTION (2026-12-16 13:22+0100 by dell26/agent-1): highPrio in TaskResponse/CapturePreviewResponse is not marked required in OpenAPI (server always sends it): required broke dozens of web/Android test fixtures outside this task's touches; client tasks can rely on it being present
+- ASSUMPTION (2026-12-16 13:22+0100 by dell26/agent-1): Setting highPrio=true on a SOMEDAY task or one in a tickler (create or PATCH) is rejected with 400 Problem Details (field highPrio); setting it on a done task is allowed. Spec only says moves clear it
