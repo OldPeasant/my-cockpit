@@ -21,9 +21,10 @@ processing (`gtd/inbox/InboxScreen.kt`, contexts `ChipRow`). The server endpoint
 server or API change.
 
 ## Acceptance criteria
-- [ ] Both pickers show a **New context…** chip after the existing contexts (also when there are none yet). It opens
+- [x] Both pickers show a **New context…** chip after the existing contexts (also when there are none yet). It opens
   a name field/dialog; confirm stays disabled while the trimmed name is blank. A leading `@` in the input is accepted
   and handled consistently with how the web stores context names
+  - verified (2026-12-16 13:59+0100 by dell26/agent-2): NewContextPickersScreenTest (Robolectric, cd android && ./gradlew testDebugUnitTest) -> chip after contexts in both pickers incl. zero contexts; confirm disabled for blank/@-only; 8 passed
 - [ ] Confirming calls `createContext`; on success the new context is selected on the current task/item (in the
   draft for task detail/create, in the processing state for Inbox) and appears in the picker right away; the cached
   context list (`ContextRepository`) is refreshed so Next Actions filters and other screens show it
