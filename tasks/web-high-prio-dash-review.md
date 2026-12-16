@@ -18,8 +18,9 @@ Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block 
 - [x] Review step 6 starts with a "High prio" block: each open high-prio task with its age, "Still high prio?" with
   keep / unflag / done; then the existing Next Actions part unchanged
   - verified (2026-12-16 22:44+0100 by dell26/agent-1): same ng test run -> step-lists.spec.ts: step 6 starts with High prio block (age badge, 'Still high prio?', keep no call / unflag PATCH highPrio:false If-Match / done completeTask If-Match), Next Actions part tests unchanged and passing, block and list stay in sync
-- [ ] Reuses the badge from `web-high-prio`; tests for widget (list, empty, failure), layout migration and the review
+- [x] Reuses the badge from `web-high-prio`; tests for widget (list, empty, failure), layout migration and the review
   block; `cd web && npm run check` and `sh scripts/check.sh` pass
+  - verified (2026-12-16 22:45+0100 by dell26/agent-1): HighPrioBadge from gtd/ui reused in widget and review block; tests in dashboard-data/page/layout and step-lists specs (widget list/empty/failure, layout migration, review block); cd web && npm run check -> pass (fixer, 5441 tests + ng build); sh scripts/check.sh at 26da93f48 -> all checks passed, exit 0 (web 5443 tests passed, server + android ok)
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): High prio widget loads via GET /dashboard/summary?sections=highPrio (listTasks has no high-prio filter); its heading and 'N more' link to /next since there is no dedicated high-prio list page
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): Stored layouts without highPrio get it appended at the end (existing parseLayout rule for widgets added later), not inserted after Today; default layout puts it after Today
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): Review High prio block loads getReviewNextActions itself (second request to the same endpoint) to keep the Next Actions part unchanged; Done in the block also removes the task from the Next Actions part
