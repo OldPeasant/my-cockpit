@@ -19,7 +19,7 @@ import {
   TaskResponse,
 } from '../../../api/generated';
 import { isTypingTarget } from '../../../shell/hotkeys';
-import { addDays, ContextStore, localDate, ProjectStore, TaskStore } from '../data';
+import { addDays, ContextStore, highPrioFirst, localDate, ProjectStore, TaskStore } from '../data';
 import { askForCalendar, eventStartDay } from '../task-detail/to-calendar-dialog';
 import { ContextChips, CreativityPicker, EnergyPicker, EstimatePicker, TaskRow } from '../ui';
 import {
@@ -77,9 +77,11 @@ export class InboxPage {
   /** The item whose "To calendar" dialog is open: the dialog owns the keys meanwhile. */
   private readonly asking = signal<string | null>(null);
 
-  /** The items still to process, in Inbox order. */
+  /** The Inbox: open high-prio items first, then in Inbox order ({@link highPrioFirst}). */
+  protected readonly ordered = computed(() => highPrioFirst(this.tasks.items(), localDate()));
+  /** The items still to process, in {@link ordered} order. */
   protected readonly queue = computed(() =>
-    this.tasks.items().filter((task) => !this.busy().has(task.id)),
+    this.ordered().filter((task) => !this.busy().has(task.id)),
   );
   /** The item being processed. */
   protected readonly current = computed<TaskResponse | undefined>(() => this.queue()[0]);

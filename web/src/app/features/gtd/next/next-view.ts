@@ -16,7 +16,14 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { Api, AreaResponse, listAreas, TaskResponse } from '../../../api/generated';
-import { ContextStore, localDate, ProjectStore, TaskStore } from '../data';
+import {
+  ContextStore,
+  highPrioFirst,
+  isNewToday,
+  localDate,
+  ProjectStore,
+  TaskStore,
+} from '../data';
 import {
   CREATIVITY_OPTIONS,
   ENERGY_OPTIONS,
@@ -46,20 +53,7 @@ import {
   taskQuery,
 } from './next-filter';
 
-/** Whether `task` came to Next from Scheduled on `today` (the user's local date). */
-export function isNewToday(task: TaskResponse, today: string): boolean {
-  return task.list === 'NEXT' && !task.completedAt && task.releasedOn === today;
-}
-
-/**
- * `tasks` with the ones new today ({@link isNewToday}) first; both groups keep their order, so
- * from the next day on a task sorts normally again.
- */
-export function newTodayFirst(tasks: readonly TaskResponse[], today: string): TaskResponse[] {
-  const fresh = tasks.filter((task) => isNewToday(task, today));
-  if (!fresh.length) return [...tasks];
-  return [...fresh, ...tasks.filter((task) => !isNewToday(task, today))];
-}
+export { isNewToday } from '../data';
 
 /**
  * The Next Actions view (SPEC.md §5.3): open NEXT tasks, filtered by context, energy, creativity,
@@ -116,12 +110,13 @@ export default class NextView {
 
   /**
    * The tasks shown: the server's answer for the filter, narrowed to the area. Tasks released from
-   * Scheduled today come first ({@link newTodayFirst}).
+   * Open high-prio tasks come first, then the ones released from Scheduled today
+   * ({@link highPrioFirst}).
    */
   protected readonly tasks = computed(() => {
     const filter = this.filter();
     const projects = this.projects.byId();
-    return newTodayFirst(
+    return highPrioFirst(
       this.store.items().filter((task) => inArea(task, filter, projects)),
       this.today,
     );

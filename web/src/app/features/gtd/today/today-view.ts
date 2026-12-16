@@ -9,7 +9,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TaskResponse } from '../../../api/generated';
-import { ContextStore, localDate, ProjectStore, TaskStore } from '../data';
+import { ContextStore, highPrioFirst, localDate, ProjectStore, TaskStore } from '../data';
 import { TaskRow, TaskUndo } from '../ui';
 import { TodayEvents } from './today-events';
 import { TODAY_SECTIONS } from './today-sections';
@@ -60,8 +60,12 @@ export default class TodayView {
 
   protected readonly sections = computed((): readonly TaskSection[] => {
     const shown = new Set<string>();
+    // Within each section open high-prio tasks first, then the ones new today (SPEC.md §5.3).
     const unique = (tasks: readonly TaskResponse[]): TaskResponse[] =>
-      tasks.filter((task) => !shown.has(task.id) && shown.add(task.id));
+      highPrioFirst(
+        tasks.filter((task) => !shown.has(task.id) && shown.add(task.id)),
+        this.today,
+      );
     return [
       {
         id: 'overdue',

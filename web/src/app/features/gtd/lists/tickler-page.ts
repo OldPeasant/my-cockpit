@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { TaskQuery, TaskStore } from '../data';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { highPrioFirst, TaskQuery, TaskStore } from '../data';
 import { TaskRow } from '../ui';
 import { ListPage } from './list-page';
 import { relativeDay } from './list-views';
@@ -20,6 +20,8 @@ import { TicklerStore } from './tickler-store';
 })
 export class TicklerPage extends ListPage {
   protected readonly relativeDay = relativeDay;
+  /** Soonest first; open high-prio tasks before them ({@link highPrioFirst}). */
+  protected readonly ordered = computed(() => highPrioFirst(this.tasks.items(), this.today()));
 
   /** The store reads its own date ranges (see {@link TicklerStore}). */
   protected query(): TaskQuery {

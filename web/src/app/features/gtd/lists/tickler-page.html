@@ -4,7 +4,7 @@
   </header>
 
   @if (tasks.loaded()) {
-    @for (task of tasks.items(); track task.id) {
+    @for (task of ordered(); track task.id) {
       <div class="entry">
         <app-task-row
           [task]="task"

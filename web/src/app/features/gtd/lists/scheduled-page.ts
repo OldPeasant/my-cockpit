@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
-import { TaskQuery, TaskStore } from '../data';
+import { highPrioFirst, TaskQuery, TaskStore } from '../data';
 import { TaskRow } from '../ui';
 import { AddTaskButton } from '../task-detail/task-create-dialog';
 import { ListPage } from './list-page';
@@ -16,7 +16,13 @@ import { groupByScheduledDate, relativeDay } from './list-views';
   styleUrl: './lists.scss',
 })
 export class ScheduledPage extends ListPage {
-  protected readonly groups = computed(() => groupByScheduledDate(this.tasks.items()));
+  /** Date groups; within a date open high-prio tasks come first ({@link highPrioFirst}). */
+  protected readonly groups = computed(() =>
+    groupByScheduledDate(this.tasks.items()).map((group) => ({
+      ...group,
+      tasks: highPrioFirst(group.tasks, this.today()),
+    })),
+  );
   protected readonly relativeDay = relativeDay;
 
   protected query(): TaskQuery {

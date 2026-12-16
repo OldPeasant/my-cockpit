@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api, getContact, TaskResponse } from '../../../api/generated';
-import { TaskQuery, TaskStore } from '../data';
+import { highPrioFirst, TaskQuery, TaskStore } from '../data';
 import { TaskRow } from '../ui';
 import { AddTaskButton } from '../task-detail/task-create-dialog';
 import { ListPage } from './list-page';
@@ -41,7 +41,10 @@ export class WaitingPage extends ListPage {
   /** Counts "Draft email" clicks: only the latest one, on a page still shown, opens compose. */
   private draftRequest = 0;
   private left = false;
-  protected readonly waiting = computed(() => byWaitingSince(this.tasks.items()));
+  /** Open high-prio tasks first, then longest waiting first ({@link highPrioFirst}). */
+  protected readonly waiting = computed(() =>
+    highPrioFirst(byWaitingSince(this.tasks.items()), this.today()),
+  );
   /** The last follow-up created, announced to the user. */
   protected readonly created = signal<string | null>(null);
 
