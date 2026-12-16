@@ -70,6 +70,59 @@ class DashboardSettingsWebTests(
 		}
 	}
 
+	private fun store(overrides: String) {
+		jdbc.update(
+			"insert into user_settings (id, created_at, updated_at, version, overrides) values (?, now(), now(), 0, cast(? as jsonb))",
+			java.util.UUID.randomUUID(),
+			overrides,
+		)
+	}
+
+	@Test
+	fun `a stored layout without today gets the high prio widget appended, a stored hidden one stays hidden`() {
+		store("""{"dashboardWidgets": ["inbox", "upcoming:hidden"]}""")
+		mockMvc.get(URL).andExpect {
+			status { isOk() }
+			jsonPath("$.dashboardWidgets.length()") { value(3) }
+			jsonPath("$.dashboardWidgets[2]") { value("highPrio") }
+		}
+		jdbc.update("delete from user_settings")
+		store("""{"dashboardWidgets": ["highPrio:hidden", "today"]}""")
+		mockMvc.get(URL).andExpect {
+			status { isOk() }
+			jsonPath("$.dashboardWidgets.length()") { value(2) }
+			jsonPath("$.dashboardWidgets[0]") { value("highPrio:hidden") }
+			jsonPath("$.dashboardWidgets[1]") { value("today") }
+		}
+	}
+
+	@Test
+	fun `a saved layout without the widget gets it after today on write, and it survives the next read`() {
+		patch("""{"dashboardWidgets": ["inbox", "today:hidden"]}""").andExpect {
+			status { isOk() }
+			jsonPath("$.dashboardWidgets.length()") { value(3) }
+			jsonPath("$.dashboardWidgets[2]") { value("highPrio") }
+		}
+		mockMvc.get(URL).andExpect {
+			status { isOk() }
+			jsonPath("$.dashboardWidgets.length()") { value(3) }
+			jsonPath("$.dashboardWidgets[0]") { value("inbox") }
+			jsonPath("$.dashboardWidgets[1]") { value("today:hidden") }
+			jsonPath("$.dashboardWidgets[2]") { value("highPrio") }
+		}
+	}
+
+	@Test
+	fun `a saved layout of the maximum 50 entries is kept on the next read`() {
+		val full = (listOf("today") + (1..49).map { "widget$it" }).joinToString(",") { "\"$it\"" }
+		patch("""{"dashboardWidgets": [$full]}""").andExpect { status { isOk() } }
+		mockMvc.get(URL).andExpect {
+			status { isOk() }
+			jsonPath("$.dashboardWidgets[0]") { value("today") }
+			jsonPath("$.dashboardWidgets.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(50)) }
+		}
+	}
+
 	@Test
 	fun `dashboard widgets must be distinct strings`() {
 		patch("""{"dashboardWidgets": ["inbox", "inbox"]}""").andExpect {
