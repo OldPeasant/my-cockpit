@@ -11,7 +11,9 @@ Tasks reference this file; update it when a gap is closed or a decision changes.
 2. **Stays web-only** (account and admin setup): mail accounts, identities CRUD, folder roles, calendar sources,
    integrations/OAuth, CardDAV, vCard import/export, backup/restore, first-run setup, devices, recovery codes,
    passkey delete, GTD contexts/areas management, labels, time zone and week start editing. Android *uses* these
-   settings (task `and-user-settings`) but does not edit them.
+   settings (task `and-user-settings`) but does not edit them. Exception: Android creates a missing context inline
+   ("New context…" in the task detail/create and Inbox processing pickers, task `and-context-inline`); renaming,
+   deleting, reordering and coloring contexts stay web-only.
 3. **Desktop idioms get mobile equivalents** on Android: long-press multi-select instead of checkboxes and shortcuts,
    long-press drag to reorder. No keyboard shortcuts on Android.
 4. **Web gaps and features neither client has** are planned too.
