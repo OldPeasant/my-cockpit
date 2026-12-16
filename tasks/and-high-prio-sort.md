@@ -12,7 +12,8 @@ Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), wh
 Goal: Android GTD model and Room cache carry `highPrioSince`; every task list view sorts open high-prio tasks first (SPEC.md §5.3). Implementation is already committed on wip/and-high-prio (commit "android: highPrioSince in GTD model/cache (v4), high-prio-first sorting"): `GtdTask.highPrioSince`/`highPrio`, `CachedTaskEntity.highPrioSince` (DB version 4, destructive fallback), mappers, `gtd/data/HighPrio.kt` (`highPrioFirst`, `HIGH_PRIO_HINT_THRESHOLD`), applied in Next (`newTodayFirst`), Today sections, Inbox queue, Waiting/Scheduled/Tickler orders. Remaining: tests and the quality gate.
 
 ## Acceptance criteria
-- [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest `highPrioSince` first), then "New today", then the rest; filters still apply. Project detail keeps its manual order
+- [x] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest `highPrioSince` first), then "New today", then the rest; filters still apply. Project detail keeps its manual order
+  - verified (2026-12-16 15:31+0100 by dell26/agent-1): HighPrioListViewModelsTest, NextViewModelHighPrioTest (incl. context filter), TodayViewModelHighPrioTest, InboxViewModelHighPrioTest, HighPrioTest via ./gradlew testDebugUnitTest -> pass; project detail order path (TaskLists.kt position sort) untouched, checked by code review
 - [ ] Room cache stores `highPrioSince` (schema version bump with migration or the cache's existing destructive-fallback policy); cached lists sort the same way offline
 - [ ] Unit/Robolectric tests for sorting, mapping and cache round trip; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 
