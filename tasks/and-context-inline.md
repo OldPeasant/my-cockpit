@@ -38,9 +38,10 @@ server or API change.
 - [x] SPEC.md §9.2 and `docs/PARITY.md` say: context management stays web-only, except creating a context inline
   from the Android pickers
   - verified (2026-12-16 13:18+0100 by dell26/agent-2): git diff SPEC.md docs/PARITY.md -> SPEC §9.2 and PARITY.md item 2 say context management stays web-only except creating a context inline from the Android pickers
-- [ ] Unit tests (ViewModel/repository) cover: blank name disabled, success selects + refreshes, duplicate (local and
+- [x] Unit tests (ViewModel/repository) cover: blank name disabled, success selects + refreshes, duplicate (local and
   409) selects existing, network failure keeps input; a Compose/Robolectric test shows the chip in both pickers.
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-16 13:59+0100 by dell26/agent-2): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug createDebugUnitTestCoverageReport -> exit 0 (41 task tests pass); sh scripts/check.sh run by tasks.py done on merged result
 
 ## Notes
 - Owner's request (2026-12-16): Android should be able to create contexts where they're used; full management stays
