@@ -18,3 +18,4 @@ Goal: A high-prio task shows its badge in every Android task view (SPEC.md §5.3
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
+- ASSUMPTION (2026-12-16 15:43+0100 by dell26/agent-1): Badge sits under the task title (icon + 'High prio · N days', 'today' for day 0, error color); age = calendar days between highPrioSince in the device zone and today; web has no badge yet to copy, so this format defines it
