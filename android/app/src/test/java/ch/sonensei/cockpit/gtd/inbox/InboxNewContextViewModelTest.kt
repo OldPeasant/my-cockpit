@@ -163,6 +163,23 @@ class InboxNewContextViewModelTest {
         }
 
     @Test
+    fun `the server's message and an unreadable answer reach the dialog with the name kept`() =
+        test { vm ->
+            coEvery { contexts.create(any(), any()) } returns ContextCreation.Failed(400, "must be at most 100 characters")
+            vm.typed("@garage")
+            vm.confirmNewContext()
+            assertEquals(
+                NewContextState(name = "@garage", error = NewContextError.Failed(400, "must be at most 100 characters")),
+                vm.uiState.value.newContext,
+            )
+
+            coEvery { contexts.create(any(), any()) } returns ContextCreation.Failed(null)
+            vm.confirmNewContext()
+            assertEquals(NewContextState(name = "@garage", error = NewContextError.Failed(null)), vm.uiState.value.newContext)
+            assertEquals(emptyList<UUID>(), vm.uiState.value.clarification.contextIds)
+        }
+
+    @Test
     fun `the dialog cannot open offline and closes on dismiss`() =
         test { vm ->
             inboxFlow.value = inboxFlow.value.copy(offline = true)

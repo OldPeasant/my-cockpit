@@ -172,6 +172,25 @@ class ContextCreationRepositoryTest {
         }
 
     @Test
+    fun `a refused name without field errors reports the problem detail`() =
+        runBlocking {
+            dispatcher.enqueue(
+                CONTEXTS,
+                MockResponse
+                    .Builder()
+                    .code(422)
+                    .addHeader("Content-Type", "application/problem+json")
+                    .body("""{"title":"Unprocessable","status":422,"detail":"Context limit reached"}""")
+                    .build(),
+            )
+
+            assertEquals(
+                ContextCreation.Failed(422, "Context limit reached"),
+                gtd.contexts.create("@garage", listOf(home)),
+            )
+        }
+
+    @Test
     fun `an unreadable answer is a failure, not a crash`() =
         runBlocking {
             listOf("""{"id":""", """{"id":"not-a-uuid","name":"@garage","position":0,"version":1}""").forEach { body ->
