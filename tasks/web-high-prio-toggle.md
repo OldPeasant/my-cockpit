@@ -19,3 +19,4 @@ Goal: Toggle the flag (PATCH `highPrio`) in the task edit form, task detail and 
 ## Notes
 - Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.
 - ASSUMPTION (2026-12-16 21:40+0100 by dell26/agent-1): The >3 hint counts open high-prio tasks via GET /dashboard/summary?sections=highPrio (total) right after the PATCH; a failed count shows no hint. No dedicated count endpoint exists.
+- ASSUMPTION (2026-12-16 21:40+0100 by dell26/agent-1): P in list views acts on the task row that has keyboard focus (its checkbox or title button); there is no separate selection model. In the Inbox list, P on a focused row toggles high prio, P elsewhere still starts processing. Tickler, Someday, Logbook and project detail rows don't wire P (flag not allowed there / project detail outside touches).
