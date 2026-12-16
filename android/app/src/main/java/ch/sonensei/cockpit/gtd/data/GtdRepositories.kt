@@ -4,6 +4,7 @@ import ch.sonensei.cockpit.core.network.generated.apis.ProjectsApi
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi.DueListTasks
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi.ListListTasks
+import ch.sonensei.cockpit.core.network.generated.models.CreateContextRequest
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
@@ -170,4 +172,82 @@ class ContextRepository internal constructor(
             load = { body(api.listContexts()).items },
             store = { contexts -> dao.replaceContexts(contexts.mapIndexed { i, context -> context.toEntity(i) }, clock.millis()) },
         )
+
+    /**
+     * "New context…" of the Android pickers (SPEC.md §9.2): creates the context [name] (trimmed, kept as typed, so a
+     * leading `@` is stored like the web stores it) unless one of [known] already has that name. Names match regardless
+     * of case and of a leading `@`, like capture's `@name`. The server's 409 (a duplicate it knows) reloads the contexts
+     * and answers with the existing one, so no duplicate is ever created. A created context reloads the cached list, so
+     * every screen shows it.
+     */
+    suspend fun create(
+        name: String,
+        known: List<GtdContext>,
+    ): ContextCreation {
+        val trimmed = name.trim()
+        if (contextKey(trimmed).isEmpty()) return ContextCreation.Blank
+        known.firstOrNull { contextKey(it.name) == contextKey(trimmed) }?.let { return ContextCreation.Existing(it) }
+        val response =
+            try {
+                api.createContext(CreateContextRequest(name = trimmed))
+            } catch (_: IOException) {
+                return ContextCreation.Offline
+            }
+        val created = response.body()
+        if (response.isSuccessful && created != null) {
+            refresh()
+            return ContextCreation.Created(created.toEntity(0).toDomain())
+        }
+        return when {
+            response.code() == HTTP_CONFLICT -> {
+                refresh()
+                cachedByName(trimmed)?.let { ContextCreation.Existing(it) } ?: ContextCreation.Failed(response.code())
+            }
+            response.code() >= HTTP_SERVER_ERROR -> ContextCreation.Offline
+            else -> ContextCreation.Failed(response.code())
+        }
+    }
+
+    private suspend fun cachedByName(name: String): GtdContext? =
+        dao
+            .contextRows()
+            .rows
+            .map(CachedContextEntity::toDomain)
+            .firstOrNull { contextKey(it.name) == contextKey(name) }
+
+    private companion object {
+        const val HTTP_CONFLICT = 409
+        const val HTTP_SERVER_ERROR = 500
+    }
+}
+
+/** How a context name compares: trimmed, without a leading `@`, regardless of case. */
+internal fun contextKey(name: String): String =
+    name
+        .trim()
+        .removePrefix("@")
+        .trim()
+        .lowercase()
+
+/** The outcome of [ContextRepository.create]. */
+sealed interface ContextCreation {
+    /** The name was blank (or only `@`): nothing was sent. */
+    data object Blank : ContextCreation
+
+    data class Created(
+        val context: GtdContext,
+    ) : ContextCreation
+
+    /** A context with that name already existed (locally known or the server's 409): it is used instead. */
+    data class Existing(
+        val context: GtdContext,
+    ) : ContextCreation
+
+    /** The server could not be reached (or answered 5xx): nothing was created. */
+    data object Offline : ContextCreation
+
+    /** The server refused the name (e.g. 400 for a name too long). */
+    data class Failed(
+        val status: Int,
+    ) : ContextCreation
 }

@@ -21,6 +21,10 @@ import ch.sonensei.cockpit.gtd.next.TaskCompletionRepository
 import ch.sonensei.cockpit.gtd.task.CalendarChoice
 import ch.sonensei.cockpit.gtd.task.ConvertedItem
 import ch.sonensei.cockpit.gtd.task.EventPlan
+import ch.sonensei.cockpit.gtd.task.NewContextState
+import ch.sonensei.cockpit.gtd.task.after
+import ch.sonensei.cockpit.gtd.task.selected
+import ch.sonensei.cockpit.gtd.task.withCreated
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,6 +101,8 @@ data class InboxUiState(
     val snackbar: CompletionSnackbar? = null,
     /** Where the last converted item went ("To reference", "To calendar"), until the user saw it. */
     val converted: ConvertedItem? = null,
+    /** The open "New context…" dialog of the processed item, or `null`. */
+    val newContext: NewContextState? = null,
 ) {
     /** The item being processed. */
     val current: GtdTask? get() = tasks.firstOrNull()
@@ -118,7 +124,7 @@ class InboxViewModel internal constructor(
     private val inbox: InboxRepository,
     private val tasks: TaskRepository,
     projects: ProjectRepository,
-    contexts: ContextRepository,
+    private val contexts: ContextRepository,
     completion: TaskCompletionRepository,
     private val clock: Clock,
     /** The synced settings: "To calendar" puts timed events in their time zone (else the [clock]'s, SPEC.md §5.3). */
@@ -162,6 +168,10 @@ class InboxViewModel internal constructor(
         val message: InboxMessage? = null,
         val retrying: Boolean = false,
         val converted: ConvertedItem? = null,
+        /** The open "New context…" dialog, for the item it was opened on. */
+        val newContext: Pair<UUID, NewContextState>? = null,
+        /** Contexts made here: the chips show them before the contexts have reloaded. */
+        val createdContexts: List<GtdContext> = emptyList(),
     )
 
     private val local = MutableStateFlow(Local())
@@ -181,7 +191,7 @@ class InboxViewModel internal constructor(
                 tasks = queue,
                 refreshedAt = inbox.refreshedAt,
                 offline = inbox.offline,
-                contexts = contextList.data,
+                contexts = withCreated(contextList.data, l.createdContexts),
                 projects = active,
                 processing = l.processing,
                 processed = l.processed,
@@ -192,6 +202,7 @@ class InboxViewModel internal constructor(
                 today = today(),
                 snackbar = done.snackbar,
                 converted = l.converted,
+                newContext = l.newContext?.takeIf { it.first == current?.id }?.second,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), InboxUiState(today = today()))
 
@@ -206,6 +217,48 @@ class InboxViewModel internal constructor(
     fun setEstimate(minutes: Int?) = edit { it.copy(timeEstimateMin = minutes) }
 
     fun toggleContext(id: UUID) = edit { it.copy(contextIds = if (id in it.contextIds) it.contextIds - id else it.contextIds + id) }
+
+    /** "New context…" of the contexts row: opens the name dialog for the processed item. */
+    fun openNewContext() {
+        val state = uiState.value
+        val task = state.current ?: return
+        if (!state.actionsEnabled) return
+        local.update { it.copy(newContext = task.id to NewContextState()) }
+    }
+
+    fun editNewContext(name: String) =
+        local.update { l -> l.copy(newContext = l.newContext?.let { (id, d) -> id to d.copy(name = name, error = null) }) }
+
+    fun dismissNewContext() = local.update { if (it.newContext?.second?.busy == true) it else it.copy(newContext = null) }
+
+    /**
+     * Creates the typed context (or finds the existing one with that name) and selects it on the item the dialog was
+     * opened on. A failure keeps the dialog with the typed name and an error, and selects nothing.
+     */
+    fun confirmNewContext() {
+        val (itemId, dialog) = local.value.newContext ?: return
+        if (!dialog.canConfirm) return
+        local.update { it.copy(newContext = itemId to dialog.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            val result = contexts.create(dialog.name, uiState.value.contexts)
+            val context = result.selected()
+            if (context == null) {
+                local.update { l -> l.copy(newContext = l.newContext?.let { (id, d) -> id to d.after(result) }) }
+                return@launch
+            }
+            val state = uiState.value
+            val task = state.tasks.firstOrNull { it.id == itemId }
+            local.update { l ->
+                val created = l.createdContexts.filter { it.id != context.id } + context
+                val edit =
+                    task?.let {
+                        val c = clarificationOf(it, l, state.projects)
+                        it.id to if (context.id in c.contextIds) c else c.copy(contextIds = c.contextIds + context.id)
+                    } ?: l.edit
+                l.copy(newContext = null, createdContexts = created, edit = edit)
+            }
+        }
+    }
 
     /** Chooses the project the item goes to; `null` is "None". */
     fun selectProject(id: UUID?) = edit { it.copy(projectId = id, newProject = null) }
