@@ -382,4 +382,64 @@ class CaptureSyntaxTest {
             assertEquals("Call the plumber !!", it.title)
         }
     }
+
+    // Parity with the server's CaptureParserHighPrioTests: same inputs, same expectations.
+
+    @Test
+    fun `a double bang after a tab is high prio like after a space`() {
+        assertEquals(CapturePreview(title = "Call the bank", highPrio = true), parse("Call the bank\t!!"))
+    }
+
+    @Test
+    fun `a double bang followed by punctuation is not the standalone token and stays as text`() {
+        listOf("Call the bank !!.", "Call the bank !!, then pay", "Call the bank !!?", "Call the bank !!)").forEach { text ->
+            assertEquals(text, CapturePreview(text), parse(text))
+        }
+    }
+
+    @Test
+    fun `a double bang glued to a date or keyword is neither a due date nor high prio`() {
+        assertEquals(CapturePreview("Pay !!today"), parse("Pay !!today"))
+        assertEquals(CapturePreview("Pay !!2026-03-05"), parse("Pay !!2026-03-05"))
+        assertEquals(CapturePreview("Call the bank !!!!"), parse("Call the bank !!!!"))
+    }
+
+    @Test
+    fun `a double bang after a non-breaking space is text, as on the server`() {
+        assertEquals(CapturePreview("Call !!"), parse("Call !!"))
+    }
+
+    @Test
+    fun `a double bang and a due date work together in either order, the first date still wins`() {
+        assertEquals(CapturePreview("Pay the rent", dueDate = today, highPrio = true), parse("Pay the rent !! !today"))
+        assertEquals(CapturePreview("Pay the rent", dueDate = today.plusDays(1), highPrio = true), parse("Pay the rent !tomorrow !!"))
+        assertEquals(
+            CapturePreview("Pay the rent", dueDate = LocalDate.of(2026, 3, 5), highPrio = true),
+            parse("!2026-03-05 !! Pay the rent"),
+        )
+        assertEquals(CapturePreview("Pay !tomorrow", dueDate = today, highPrio = true), parse("Pay !! !today !tomorrow"))
+    }
+
+    @Test
+    fun `a double bang combines with the list tokens`() {
+        assertEquals(
+            CapturePreview("Buy seeds", project = garden, contexts = listOf(phone), next = true, highPrio = true),
+            parse("Buy seeds #garden @phone !! >next"),
+        )
+        assertEquals(
+            CapturePreview("Offer from the landlord", waiting = true, waitingFor = "Anna", highPrio = true),
+            parse("Offer from the landlord ^Anna !!"),
+        )
+    }
+
+    @Test
+    fun `a title line of only a double bang and a date takes the next non-blank line`() {
+        assertEquals(CapturePreview("Call the bank", dueDate = today, highPrio = true), parse("  !!  !today \n\nCall the bank"))
+        assertEquals(CapturePreview("Call the bank", highPrio = true), parse("!!\nCall the bank\nabout the card"))
+    }
+
+    @Test
+    fun `a double bang on a later line is not parsed`() {
+        assertEquals(CapturePreview("Call the bank"), parse("Call the bank\nreally !! urgent"))
+    }
 }
