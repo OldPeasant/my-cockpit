@@ -52,7 +52,7 @@ data class TaskResponse(
 	val recurrenceRule: String?,
 	val recurrenceMode: RecurrenceMode?,
 	@get:Schema(description = "When the task was done; `null` while it is open") val completedAt: Instant?,
-	@get:Schema(description = "The high prio flag: above everything else", requiredMode = RequiredMode.REQUIRED)
+	@get:Schema(description = "The high prio flag: above everything else (always sent)")
 	val highPrio: Boolean,
 	@get:Schema(description = "When the high prio flag was set; `null` while it is not set", accessMode = Schema.AccessMode.READ_ONLY)
 	val highPrioSince: Instant?,

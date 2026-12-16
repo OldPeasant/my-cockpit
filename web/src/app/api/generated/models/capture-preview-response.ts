@@ -21,9 +21,9 @@ export interface CapturePreviewResponse {
   extraNotes?: string;
 
   /**
-   * High prio, set by a standalone `!!` token
+   * High prio, set by a standalone `!!` token (always sent)
    */
-  highPrio: boolean;
+  highPrio?: boolean;
 
   /**
    * INBOX, WAITING with a `^` token or NEXT with a `>next` token

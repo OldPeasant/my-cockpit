@@ -76,7 +76,7 @@ data class CapturePreviewResponse(
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val contexts: List<CaptureContextResponse>,
 	@get:Schema(description = "Local date in the user's time zone") val dueDate: LocalDate?,
 	@get:Schema(description = "Free text of `^name`") val waitingFor: String?,
-	@get:Schema(description = "High prio, set by a standalone `!!` token", requiredMode = RequiredMode.REQUIRED)
+	@get:Schema(description = "High prio, set by a standalone `!!` token (always sent)")
 	val highPrio: Boolean,
 ) {
 	companion object {

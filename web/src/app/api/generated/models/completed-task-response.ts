@@ -23,9 +23,9 @@ export interface CompletedTaskResponse {
   energy?: 'LOW' | 'MEDIUM' | 'HIGH';
 
   /**
-   * The high prio flag: above everything else
+   * The high prio flag: above everything else (always sent)
    */
-  highPrio: boolean;
+  highPrio?: boolean;
 
   /**
    * When the high prio flag was set; `null` while it is not set
