@@ -1,11 +1,11 @@
 ---
 title: Server: high prio flag on tasks (model, API, rules, !! capture, backup)
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/gtd,server/src/main/resources/db/migration/gtd,server/src/test/kotlin/ch/sonensei/cockpit/gtd,api/openapi.yaml,web/src/app/api/generated]
 prio: 2
-lease_until: 2026-12-16T13:08:32Z
+lease_until: 
 ---
 ## Goal
 Server side of the **high prio** flag (SPEC.md §5.1, §5.2 "High prio", §4.5 `!!`): a single on/off flag on a task for the
@@ -38,3 +38,4 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
 - No dashboard or review changes here (`dash-review-high-prio-server`).
 - ASSUMPTION (2026-12-16 13:22+0100 by dell26/agent-1): highPrio in TaskResponse/CapturePreviewResponse is not marked required in OpenAPI (server always sends it): required broke dozens of web/Android test fixtures outside this task's touches; client tasks can rely on it being present
 - ASSUMPTION (2026-12-16 13:22+0100 by dell26/agent-1): Setting highPrio=true on a SOMEDAY task or one in a tickler (create or PATCH) is rejected with 400 Problem Details (field highPrio); setting it on a done task is allowed. Spec only says moves clear it
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 459s on c230ad2d1; criteria verified 7/7
