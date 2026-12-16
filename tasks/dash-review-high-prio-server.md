@@ -25,3 +25,4 @@ review step 6 (SPEC.md §8.6).
 - [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated
 - [ ] Tests cover ordering, completed/deleted tasks excluded, empty case, layout default/migration.
   `cd server && ./gradlew check` and `sh scripts/check.sh` pass
+- ASSUMPTION (2026-12-16 13:57+0100 by dell26/agent-1): dashboardWidgets layout migration is done on read/write in SettingType.TextList(normalize=...) (small change in core/settings/domain/SettingDefinition.kt): a non-empty stored layout without highPrio gets 'highPrio' inserted after the today entry (or appended when today is absent); the empty default stays empty (= clients' default, whose order web/android tasks set)
