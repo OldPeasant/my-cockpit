@@ -56,6 +56,8 @@ data class Clarification(
     val projectId: UUID? = null,
     /** The title typed for "+ New project…"; `null` while an existing project or "None" is chosen. */
     val newProject: String? = null,
+    /** The high prio flag (SPEC.md §5.2). */
+    val highPrio: Boolean = false,
 ) {
     /** "+ New project…" is chosen but has no name yet: the actions that use the project cannot run. */
     val projectIncomplete: Boolean get() = newProject != null && newProject.isBlank()
@@ -69,11 +71,13 @@ data class Clarification(
         val contextsChanged = contextIds.toSet() != before.contextIds.toSet()
         if (contextsChanged) patch["contextIds"] = JsonArray(contextIds.map { JsonPrimitive(it.toString()) })
         if (projectId != before.projectId) patch["projectId"] = projectId?.let { JsonPrimitive(it.toString()) } ?: JsonNull
+        if (highPrio != before.highPrio) patch["highPrio"] = JsonPrimitive(highPrio)
         return if (patch.isEmpty()) null else JsonObject(patch)
     }
 
     companion object {
-        fun of(task: GtdTask) = Clarification(task.energy, task.creativity, task.timeEstimateMin, task.contextIds, task.projectId)
+        fun of(task: GtdTask) =
+            Clarification(task.energy, task.creativity, task.timeEstimateMin, task.contextIds, task.projectId, highPrio = task.highPrio)
     }
 }
 
@@ -110,6 +114,12 @@ fun InboxAction.kind(): InboxActionKind =
         InboxAction.ToReference -> InboxActionKind.REFERENCE
         is InboxAction.ToCalendar -> InboxActionKind.CALENDAR
     }
+
+/**
+ * Whether [this] keeps the item open in a list where high prio is allowed ("Next", "Waiting", "Schedule"): only then is
+ * the flag saved and the "more than 3" hint shown. "Someday" and "Tickler" clear the flag on the server (SPEC.md §5.2).
+ */
+fun InboxAction.keepsHighPrio(): Boolean = this == InboxAction.Next || this is InboxAction.Waiting || this is InboxAction.Schedule
 
 /** Whether [this] files the item under the chosen project: the same set as [InboxActionKind.usesProject]. */
 fun InboxAction.usesProject(): Boolean = kind().usesProject()

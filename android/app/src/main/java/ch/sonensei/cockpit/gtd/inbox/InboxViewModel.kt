@@ -10,11 +10,13 @@ import ch.sonensei.cockpit.gtd.data.Energy
 import ch.sonensei.cockpit.gtd.data.GtdContext
 import ch.sonensei.cockpit.gtd.data.GtdProject
 import ch.sonensei.cockpit.gtd.data.GtdTask
+import ch.sonensei.cockpit.gtd.data.HighPrioCounter
 import ch.sonensei.cockpit.gtd.data.ProjectRepository
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
 import ch.sonensei.cockpit.gtd.data.TaskRepository
 import ch.sonensei.cockpit.gtd.data.TaskView
 import ch.sonensei.cockpit.gtd.data.highPrioFirst
+import ch.sonensei.cockpit.gtd.data.highPrioHint
 import ch.sonensei.cockpit.gtd.next.CompletionMessage
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.TaskCompleter
@@ -104,6 +106,8 @@ data class InboxUiState(
     val converted: ConvertedItem? = null,
     /** The open "New context…" dialog of the processed item, or `null`. */
     val newContext: NewContextState? = null,
+    /** The count of open high-prio tasks for the "more than 3" hint after the flag was set while processing, until shown. */
+    val highPrioHint: Int? = null,
 ) {
     /** The item being processed. */
     val current: GtdTask? get() = tasks.firstOrNull()
@@ -130,6 +134,8 @@ class InboxViewModel internal constructor(
     private val clock: Clock,
     /** The synced settings: "To calendar" puts timed events in their time zone (else the [clock]'s, SPEC.md §5.3). */
     private val settings: StateFlow<UserSettings?> = MutableStateFlow(null),
+    /** Counts the open high-prio tasks for the "more than 3" hint; `null` when it cannot be had (then no hint). */
+    private val highPrioCount: suspend () -> Int? = { null },
     /** Monotonic milliseconds, for the double-tap guard. */
     private val uptimeMs: () -> Long,
 ) : ViewModel() {
@@ -141,7 +147,18 @@ class InboxViewModel internal constructor(
         contexts: ContextRepository,
         completion: TaskCompletionRepository,
         settings: UserSettingsRepository,
-    ) : this(inbox, tasks, projects, contexts, completion, Clock.systemDefaultZone(), settings.settings, { System.nanoTime() / 1_000_000 })
+        highPrio: HighPrioCounter,
+    ) : this(
+        inbox,
+        tasks,
+        projects,
+        contexts,
+        completion,
+        Clock.systemDefaultZone(),
+        settings.settings,
+        highPrio::openHighPrioCount,
+        { System.nanoTime() / 1_000_000 },
+    )
 
     private val completer = TaskCompleter(viewModelScope, completion)
 
@@ -173,6 +190,7 @@ class InboxViewModel internal constructor(
         val newContext: Pair<UUID, NewContextState>? = null,
         /** Contexts made here: the chips show them before the contexts have reloaded. */
         val createdContexts: List<GtdContext> = emptyList(),
+        val highPrioHint: Int? = null,
     )
 
     private val local = MutableStateFlow(Local())
@@ -204,6 +222,7 @@ class InboxViewModel internal constructor(
                 snackbar = done.snackbar,
                 converted = l.converted,
                 newContext = l.newContext?.takeIf { it.first == current?.id }?.second,
+                highPrioHint = l.highPrioHint,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), InboxUiState(today = today()))
 
@@ -216,6 +235,12 @@ class InboxViewModel internal constructor(
     fun setCreativity(creativity: Creativity?) = edit { it.copy(creativity = creativity) }
 
     fun setEstimate(minutes: Int?) = edit { it.copy(timeEstimateMin = minutes) }
+
+    /** Sets or clears the high prio flag; it is saved with the action ("Someday" and "Tickler" clear it). */
+    fun setHighPrio(on: Boolean) = edit { it.copy(highPrio = on) }
+
+    /** The "more than 3" hint was shown. */
+    fun dismissHighPrioHint(shown: Int) = local.update { if (it.highPrioHint == shown) it.copy(highPrioHint = null) else it }
 
     fun toggleContext(id: UUID) = edit { it.copy(contextIds = if (id in it.contextIds) it.contextIds - id else it.contextIds + id) }
 
@@ -383,6 +408,8 @@ class InboxViewModel internal constructor(
         local.update { it.copy(busy = it.busy + task.id, prompt = null, message = null) }
         viewModelScope.launch {
             val result = inbox.process(task, clarification, action)
+            val flagged = result == ProcessResult.Processed && action.keepsHighPrio() && clarification.highPrio && !task.highPrio
+            val hint = if (flagged) highPrioHint(highPrioCount) else null
             local.update {
                 val message =
                     when (result) {
@@ -397,6 +424,7 @@ class InboxViewModel internal constructor(
                     edit = it.edit?.takeIf { (id, _) -> id != task.id || message != null },
                     message = message ?: it.message,
                     converted = (result as? ProcessResult.Converted)?.item?.takeIf { seq == runSeq } ?: it.converted,
+                    highPrioHint = hint ?: it.highPrioHint,
                 )
             }
         }

@@ -144,6 +144,9 @@ data class InboxCallbacks(
     val editNewContext: (String) -> Unit = {},
     val confirmNewContext: () -> Unit = {},
     val dismissNewContext: () -> Unit = {},
+    val setHighPrio: (Boolean) -> Unit = {},
+    /** The "more than 3" high-prio hint with this count was shown. */
+    val dismissHighPrioHint: (Int) -> Unit = {},
 ) {
     companion object {
         fun of(vm: InboxViewModel) =
@@ -172,6 +175,8 @@ data class InboxCallbacks(
                 vm::editNewContext,
                 vm::confirmNewContext,
                 vm::dismissNewContext,
+                vm::setHighPrio,
+                vm::dismissHighPrioHint,
             )
     }
 }
@@ -190,6 +195,7 @@ internal object InboxTags {
     const val PROJECT_NONE = "inbox-project-none"
     const val PROJECT_NEW = "inbox-project-new"
     const val PROJECT_NAME = "inbox-project-name"
+    const val HIGH_PRIO = "inbox-high-prio"
 
     fun project(id: UUID) = "inbox-project-$id"
 
@@ -205,6 +211,7 @@ fun InboxContent(
     val snackbarHost = remember { SnackbarHostState() }
     CompletionSnackbarEffect(state.snackbar, snackbarHost, callbacks.undo, callbacks.dismissSnackbar)
     ConvertedSnackbarEffect(state.converted, snackbarHost, callbacks.dismissConverted)
+    HighPrioHintEffect(state.highPrioHint, snackbarHost, callbacks.dismissHighPrioHint)
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (state.offline) OfflineBanner(state.refreshedAt, state.retrying, callbacks.retry)
@@ -239,6 +246,25 @@ private fun ConvertedSnackbarEffect(
             )
         dismiss(item)
         if (result == SnackbarResult.ActionPerformed) opener?.open(item)
+    }
+}
+
+/** The non-blocking hint after setting the flag made more than 3 open high-prio tasks (SPEC.md §5.2). */
+@Composable
+private fun HighPrioHintEffect(
+    count: Int?,
+    host: SnackbarHostState,
+    dismiss: (Int) -> Unit,
+) {
+    val resources = LocalResources.current
+    LaunchedEffect(count) {
+        val shown = count ?: return@LaunchedEffect
+        host.showSnackbar(
+            resources.getQuantityString(R.plurals.tasks_high_prio_hint, shown, shown),
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        dismiss(shown)
     }
 }
 
@@ -483,6 +509,7 @@ private fun ClarificationPanel(
             NewContextDialog(dialog, callbacks.editNewContext, callbacks.confirmNewContext, callbacks.dismissNewContext)
         }
         ProjectRow(state, callbacks)
+        Chip(stringResource(R.string.tasks_high_prio), c.highPrio, enabled, InboxTags.HIGH_PRIO) { callbacks.setHighPrio(!c.highPrio) }
     }
 }
 

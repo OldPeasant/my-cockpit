@@ -100,7 +100,11 @@ class InboxRepository
             var converted: ConvertedItem? = null
             val result =
                 connectivity.refreshing {
-                    val chosen = clarification.takeUnless { action.trashes() }?.let { withProject(task, it, action) }
+                    val chosen =
+                        clarification
+                            .takeUnless { action.trashes() }
+                            ?.let { withProject(task, it, action) }
+                            ?.let { if (action.keepsHighPrio()) it else it.copy(highPrio = savedHighPrio(task)) }
                     converted = apply(task, clarify(task, chosen), action)
                     if (action == InboxAction.Next) chosen?.projectId?.let { makeNextStepIfStalled(it, task.id) }
                 }
@@ -140,6 +144,10 @@ class InboxRepository
                         .also { createdProjects[task.id] = CreatedProject(title, it) }
             return clarification.copy(projectId = projectId, newProject = null)
         }
+
+        /** The flag as last saved: an action that clears it on the server ("Someday", "Tickler") does not send it. */
+        private fun savedHighPrio(task: GtdTask): Boolean =
+            clarified[task.id]?.takeIf { it.version > task.version }?.let { it.highPrio == true } ?: task.highPrio
 
         /** Saves the changed attributes (none for `null`); returns the task's version afterwards. */
         private suspend fun clarify(
@@ -236,4 +244,5 @@ private fun TaskResponse.clarification() =
         timeEstimateMin = timeEstimateMin,
         contextIds = contextIds,
         projectId = projectId,
+        highPrio = highPrio == true,
     )
