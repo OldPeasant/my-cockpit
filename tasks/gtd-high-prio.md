@@ -12,7 +12,8 @@ Server side of the **high prio** flag (SPEC.md §5.1, §5.2 "High prio", §4.5 `
 rare task that is above everything else. Stored as a timestamp so clients can show its age and sort by it.
 
 ## Acceptance criteria
-- [ ] New Flyway migration in `db/migration/gtd/` adds nullable `task.high_prio_since` (timestamptz); no edit of applied migrations
+- [x] New Flyway migration in `db/migration/gtd/` adds nullable `task.high_prio_since` (timestamptz); no edit of applied migrations
+  - verified (2026-12-16 13:22+0100 by dell26/agent-1): added server/src/main/resources/db/migration/gtd/V202612161200__gtd_task_high_prio.sql (alter table task add column high_prio_since timestamptz); git diff 5fdcb907f..HEAD shows no change to applied migrations; Flyway applied it in Testcontainers runs of HighPrioWebTests -> pass
 - [ ] Task API: responses carry `highPrio` (boolean) and `highPrioSince` (ISO-8601, nullable, read-only); create and
   update accept `highPrio`. `true` sets `highPrioSince` to now, `true` again keeps the original time, `false` clears it.
   ETag/If-Match and Problem Details behave as for other fields
