@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task": "and-high-prio-capture",
+  "reviewed_revision": "d74015feadfff6d9e1bd9575f0a56e51addaba46",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-high-prio-capture/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-high-prio-capture/review.md"},
+    "fixer":         {"status": "not_required", "reason": "the only finding (CR-1, P2 missing sheet UI test) was resolved by test-writer adding CaptureHighPrioSheetTest; no production code change needed; final review has no findings"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "accepted",
+     "note": "non-blocking first-round test gap, no fixer needed: test-writer added CaptureHighPrioSheetTest (test-only change), final code-review confirms it resolved and reports 0 findings"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests '*capture.share*'", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
