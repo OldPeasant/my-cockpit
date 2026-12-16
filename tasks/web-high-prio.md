@@ -1,11 +1,11 @@
 ---
 title: Web: high prio badge, toggle, sorting and hint
-status: todo
-owner: 
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-high-prio, web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle]
 touches: [web/src/app/features/gtd,web/src/app/features/capture]
 prio: 2
-lease_until: 
+lease_until: 2026-12-16T21:17:03Z
 subtasks: web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle
 releases: 0
 extended: 
