@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "task": "web-high-prio-toggle",
+  "reviewed_revision": "129bf6b6b452c5105c6ae066c17d6811d22a1795",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/web-high-prio-toggle/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-high-prio-toggle/review.md"},
+    "fixer": {"status": "completed", "report": "reviews/web-high-prio-toggle/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "unit tests for toggle, P key and hint added by test-writer (commit 129bf6b6b)"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "HighPrioToggle tracks in-flight toggles per task; Inbox actions wait out a running toggle"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "highPrioAllowed refuses newly flagging a done task, like canBeHighPrio"},
+    {"id": "CR-4", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "done, unflagged task shows a disabled checkbox without explanation; done tasks are outside high prio scope, UI clarity only"}
+  ],
+  "validation": [
+    {"command": "cd web && npm run check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
