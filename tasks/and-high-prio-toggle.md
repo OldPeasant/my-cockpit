@@ -1,11 +1,11 @@
 ---
 title: Android high prio toggle and more-than-3 hint
-status: todo
-owner: 
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort]
 prio: 2
 parent: and-high-prio
-lease_until: 
+lease_until: 2026-12-16T23:32:44Z
 releases: 0
 extended: 
 hold: 
