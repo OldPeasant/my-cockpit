@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import {
   completeTask,
   deleteTask,
@@ -16,7 +16,7 @@ export type ReviewNextAction = TaskResponse & { readonly stale: boolean };
 
 /**
  * Step 6: first the "High prio" block ({@link HighPrioBlock}), then every open next action, stale ones (> 30 days unchanged) first and marked — done, keep,
- * someday, or delete.
+ * someday, or delete. One load feeds both parts; a task in both stays in sync.
  */
 @Component({
   selector: 'app-review-next-actions-step',
@@ -24,7 +24,13 @@ export type ReviewNextAction = TaskResponse & { readonly stale: boolean };
   imports: [DatePipe, HighPrioBlock],
   styleUrl: './steps.scss',
   template: `
-    <app-review-high-prio-block (completed)="drop($event)" />
+    <app-review-high-prio-block
+      [tasks]="highPrio()"
+      [failed]="failed()"
+      (retry)="load()"
+      (completed)="drop($event)"
+      (unflagged)="unflagged($event)"
+    />
     <p class="status" role="status">{{ status() }}</p>
     @if (loaded()) {
       <ul class="items">
@@ -97,13 +103,34 @@ export type ReviewNextAction = TaskResponse & { readonly stale: boolean };
   `,
 })
 export class NextActionsStep extends StepList<ReviewNextAction> {
+  /** The tasks of the High prio block, from the same load as the next actions. */
+  protected readonly highPrio = signal<readonly TaskResponse[] | undefined>(undefined);
+  private readonly block = viewChild.required(HighPrioBlock);
+
   protected async fetch(): Promise<ReviewNextAction[]> {
-    const { items } = await this.api.invoke(getReviewNextActions, { olderThanDays: 30 });
+    const { items, highPrio } = await this.api.invoke(getReviewNextActions, { olderThanDays: 30 });
+    this.highPrio.set(highPrio ?? []);
     return items.map(({ task, stale }) => ({ ...task, stale }));
   }
 
+  /** Keeps the copy of a task unflagged in the High prio block current (its new version). */
+  protected unflagged(task: TaskResponse): void {
+    const current = this.items().find((item) => item.id === task.id);
+    if (current) this.replace({ ...task, stale: current.stale });
+  }
+
+  /** Runs `action` on `task`; when the task leaves the list, it leaves the High prio block too. */
+  private async leave(task: ReviewNextAction, status: string, action: () => Promise<unknown>) {
+    let removed = false;
+    await this.decide(task, status, async () => {
+      await action();
+      removed = true;
+    });
+    if (removed) this.block().drop(task.id);
+  }
+
   protected done(task: ReviewNextAction): void {
-    void this.decide(
+    void this.leave(
       task,
       $localize`:@@review.next.completed:Completed “${task.title}:title:”.`,
       () => this.api.invoke(completeTask, { id: task.id, 'If-Match': etag(task.version) }),
@@ -115,7 +142,7 @@ export class NextActionsStep extends StepList<ReviewNextAction> {
   }
 
   protected someday(task: ReviewNextAction): void {
-    void this.decide(
+    void this.leave(
       task,
       $localize`:@@review.movedSomeday:Moved “${task.title}:title:” to Someday.`,
       () =>
@@ -128,7 +155,7 @@ export class NextActionsStep extends StepList<ReviewNextAction> {
   }
 
   protected remove(task: ReviewNextAction): void {
-    void this.decide(
+    void this.leave(
       task,
       $localize`:@@review.deleted:Moved “${task.title}:title:” to the trash.`,
       () => this.api.invoke(deleteTask, { id: task.id, 'If-Match': etag(task.version) }),

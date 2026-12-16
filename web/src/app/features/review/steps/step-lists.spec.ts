@@ -158,7 +158,10 @@ describe('Review step lists', () => {
           return { ...current, stalled: false, nextTaskId: body!['taskId'] as string, version: 2 };
         }
         if (fn === moveTask || fn === completeTask || fn === updateProject) return {};
-        if (fn === updateTask) return {};
+        if (fn === updateTask) {
+          const current = [...highPrio, ...tasks].find((t) => t.id === params['id'])!;
+          return { ...current, ...body, version: current.version + 1 };
+        }
         if (fn === deleteTask || fn === deleteProject) return undefined;
         throw new Error('unexpected call');
       },
@@ -783,14 +786,14 @@ describe('Review step lists', () => {
 
       loadFails = false;
       const loads = () => calls.filter((call) => LOADERS.includes(call.fn as never)).length;
-      // Step 6 also has the High prio block, with a retry of its own.
-      const initial = loads();
-      for (let i = 0; i < initial; i++) await click(button('Try again'));
+      expect(loads()).toBe(1);
+      // In step 6 the High prio block shows the same failed load with a retry of its own.
+      await click(button('Try again'));
       expect(button('Try again')).toBeUndefined();
 
       expect(element.querySelector('[role=alert]')).toBeNull();
       expect(titles()).toEqual(['Fictional item']);
-      expect(loads()).toBe(initial * 2);
+      expect(loads()).toBe(2);
     });
   });
   describe('High prio block (step 6)', () => {
@@ -801,6 +804,13 @@ describe('Review step lists', () => {
       [...element.querySelectorAll('.item .title')]
         .filter((e) => !e.closest('section.high-prio'))
         .map((e) => e.textContent?.trim());
+    /** A choice of the Next Actions part (the block comes first and has the same labels). */
+    const nextChoice = (title: string, label: string) =>
+      [
+        ...[...element.querySelectorAll(`[role=group][aria-label="${title}"]`)]
+          .filter((group) => !group.closest('section.high-prio'))
+          .flatMap((group) => [...group.querySelectorAll<HTMLButtonElement>('button')]),
+      ].find((b) => b.textContent?.trim() === label);
     const blockStatus = () => block().querySelector('[role=status]')?.textContent?.trim();
     const blockChoice = (title: string, label: string) =>
       [
@@ -912,7 +922,17 @@ describe('Review step lists', () => {
       expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
     });
 
-    it('shows a load error in the block with a retry that loads its tasks', async () => {
+    it('loads the block and the next actions with one request', async () => {
+      await render(NextActionsStep);
+
+      expect(callsOf(getReviewNextActions)).toEqual([
+        { fn: getReviewNextActions, params: { olderThanDays: 30 } },
+      ]);
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('shows a load error in the block with a retry that loads the whole step once', async () => {
       loadFails = true;
       await render(NextActionsStep);
 
@@ -922,7 +942,79 @@ describe('Review step lists', () => {
       loadFails = false;
       await click(block().querySelector<HTMLButtonElement>('[role=alert] button')!);
 
-      expect(block().querySelector('[role=alert]')).toBeNull();
+      expect(callsOf(getReviewNextActions)).toHaveLength(2);
+      expect(element.querySelector('[role=alert]')).toBeNull();
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('shows the loading state in the block until the step is loaded', async () => {
+      let release!: () => void;
+      loadGate = new Promise<void>((resolve) => (release = resolve));
+      await render(NextActionsStep);
+
+      expect(block().textContent).toContain('Loading…');
+      release();
+      await refresh();
+      expect(block().textContent).not.toContain('Loading…');
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+    });
+
+    it('after unflag, the next actions act on the new version', async () => {
+      staleIds = new Set(['h1']);
+      await render(NextActionsStep);
+
+      await click(blockChoice('Fictional visa renewal', 'Unflag'));
+      await click(nextChoice('Fictional visa renewal', 'Done'));
+
+      expect(callsOf(completeTask)).toEqual([
+        { fn: completeTask, params: { id: 'h1', 'If-Match': '"4"' } },
+      ]);
+      expect(nextTitles()).toEqual(['Fictional bike repair']);
+    });
+
+    it('after unflag, the next action keeps its stale mark', async () => {
+      staleIds = new Set(['h1']);
+      await render(NextActionsStep);
+
+      await click(blockChoice('Fictional visa renewal', 'Unflag'));
+
+      const item = [...element.querySelectorAll('.item')].find(
+        (e) => !e.closest('section.high-prio') && e.textContent?.includes('Fictional visa renewal'),
+      );
+      expect(item?.classList).toContain('stale');
+    });
+
+    it.each([
+      ['Done', completeTask],
+      ['Someday', moveTask],
+      ['Delete', deleteTask],
+    ] as const)('%s in the next actions removes the task from the block too', async (label, fn) => {
+      await render(NextActionsStep);
+
+      await click(nextChoice('Fictional visa renewal', label));
+
+      expect(callsOf(fn)[0].params).toMatchObject({ id: 'h1', 'If-Match': '"3"' });
+      expect(nextTitles()).toEqual(['Fictional bike repair']);
+      expect(blockTitles()).toEqual(['Fictional dentist call']);
+    });
+
+    it('keep in the next actions leaves the task in the block', async () => {
+      await render(NextActionsStep);
+
+      await click(nextChoice('Fictional visa renewal', 'Keep'));
+
+      expect(nextTitles()).toEqual(['Fictional bike repair']);
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+    });
+
+    it('a failed done in the next actions leaves the task in both parts', async () => {
+      await render(NextActionsStep);
+      failing = completeTask;
+
+      await click(nextChoice('Fictional visa renewal', 'Done'));
+
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
       expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
     });
   });

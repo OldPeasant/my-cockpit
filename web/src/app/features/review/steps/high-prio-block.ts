@@ -1,17 +1,13 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import {
-  completeTask,
-  getReviewNextActions,
-  TaskResponse,
-  updateTask,
-} from '../../../api/generated';
+import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
+import { completeTask, TaskResponse, updateTask } from '../../../api/generated';
 import { etag } from '../../gtd/data';
 import { HighPrioBadge } from '../../gtd/ui';
-import { StepList } from './step-list';
+import { DecisionList } from './step-list';
 
 /**
  * The "High prio" block at the start of step 6 (SPEC.md §8.6): each open high-prio task of any list
- * with the age of its flag, and "Still high prio?" — keep, unflag, or done.
+ * with the age of its flag, and "Still high prio?" — keep, unflag, or done. The step loads the tasks
+ * ({@link tasks}) together with its next actions, so both parts show the same state.
  */
 @Component({
   selector: 'app-review-high-prio-block',
@@ -84,7 +80,7 @@ import { StepList } from './step-list';
       } @else if (failed()) {
         <div role="alert">
           <p class="empty" i18n="@@review.loadError">This step could not be loaded.</p>
-          <button type="button" class="choice" (click)="load()" i18n="@@review.retry">
+          <button type="button" class="choice" (click)="retry.emit()" i18n="@@review.retry">
             Try again
           </button>
         </div>
@@ -94,30 +90,44 @@ import { StepList } from './step-list';
     </section>
   `,
 })
-export class HighPrioBlock extends StepList<TaskResponse> {
+export class HighPrioBlock extends DecisionList<TaskResponse> {
+  /** The high-prio tasks of the step's load; unset while it loads or when it failed. */
+  readonly tasks = input<readonly TaskResponse[]>();
+  /** The step's load failed. */
+  readonly failed = input(false);
+  /** "Try again" after a failed load. */
+  readonly retry = output();
   /** A task was completed here (it leaves the Next Actions part too). */
   readonly completed = output<string>();
+  /** A task was unflagged here: its new state, for the Next Actions part. */
+  readonly unflagged = output<TaskResponse>();
 
-  protected async fetch(): Promise<readonly TaskResponse[]> {
-    const { highPrio } = await this.api.invoke(getReviewNextActions, { olderThanDays: 30 });
-    return highPrio ?? [];
+  constructor() {
+    super();
+    effect(() => {
+      const tasks = this.tasks();
+      if (tasks) this.show(tasks);
+    });
   }
 
   protected keep(task: TaskResponse): void {
     void this.decide(task, $localize`:@@review.kept:Kept “${task.title}:title:”.`);
   }
 
-  protected unflag(task: TaskResponse): void {
-    void this.decide(
+  protected async unflag(task: TaskResponse): Promise<void> {
+    let updated: TaskResponse | undefined;
+    await this.decide(
       task,
       $localize`:@@review.highPrio.unflagged:“${task.title}:title:” is no longer high prio.`,
-      () =>
-        this.api.invoke(updateTask, {
+      async () => {
+        updated = await this.api.invoke(updateTask, {
           id: task.id,
           'If-Match': etag(task.version),
           body: { highPrio: false },
-        }),
+        });
+      },
     );
+    if (updated) this.unflagged.emit(updated);
   }
 
   protected async done(task: TaskResponse): Promise<void> {

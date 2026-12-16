@@ -2,19 +2,18 @@ import { computed, Directive, inject, signal } from '@angular/core';
 import { Api } from '../../../api/generated';
 
 /**
- * The items of a review step that the user goes through one decision at a time. A decided item
- * leaves the list; the last decision is announced in {@link status}. Errors are shown by the HTTP
- * layer, and the item stays.
+ * Items the user goes through one decision at a time. A decided item leaves the list; the last
+ * decision is announced in {@link status}. Errors are shown by the HTTP layer, and the item stays.
+ * The items come from {@link show}; {@link StepList} loads them itself.
  */
 @Directive()
-export abstract class StepList<T extends { readonly id: string }> {
+export abstract class DecisionList<T extends { readonly id: string }> {
   protected readonly api = inject(Api);
 
   private readonly itemsState = signal<readonly T[]>([]);
   private readonly decided = signal<ReadonlySet<string>>(new Set());
   private readonly busyState = signal<ReadonlySet<string>>(new Set());
   readonly loaded = signal(false);
-  readonly failed = signal(false);
   /** What happened to the last decided item. */
   readonly status = signal('');
 
@@ -23,22 +22,11 @@ export abstract class StepList<T extends { readonly id: string }> {
   /** Items whose action is running. */
   readonly busy = this.busyState.asReadonly();
 
-  constructor() {
-    void this.load();
-  }
-
-  /** The step's items. Runs from the constructor: it may use only {@link api}. */
-  protected abstract fetch(): Promise<readonly T[]>;
-
-  async load(): Promise<void> {
-    this.failed.set(false);
-    try {
-      this.itemsState.set(await this.fetch());
-      this.decided.set(new Set());
-      this.loaded.set(true);
-    } catch {
-      this.failed.set(true);
-    }
+  /** Shows freshly loaded `items`, all of them still to decide on. */
+  protected show(items: readonly T[]): void {
+    this.itemsState.set(items);
+    this.decided.set(new Set());
+    this.loaded.set(true);
   }
 
   /** Takes an item out of the list that was decided elsewhere (e.g. completed in another block). */
@@ -47,7 +35,7 @@ export abstract class StepList<T extends { readonly id: string }> {
   }
 
   /** Shows the new state of an item that stays in the list. */
-  private replace(item: T): void {
+  protected replace(item: T): void {
     this.itemsState.update((all) => all.map((other) => (other.id === item.id ? item : other)));
   }
 
@@ -76,6 +64,29 @@ export abstract class StepList<T extends { readonly id: string }> {
         rest.delete(item.id);
         return rest;
       });
+    }
+  }
+}
+
+/** The items of a review step, loaded when the step is created ({@link fetch}). */
+@Directive()
+export abstract class StepList<T extends { readonly id: string }> extends DecisionList<T> {
+  readonly failed = signal(false);
+
+  constructor() {
+    super();
+    void this.load();
+  }
+
+  /** The step's items. Runs from the constructor: it may use only {@link api}. */
+  protected abstract fetch(): Promise<readonly T[]>;
+
+  async load(): Promise<void> {
+    this.failed.set(false);
+    try {
+      this.show(await this.fetch());
+    } catch {
+      this.failed.set(true);
     }
   }
 }
