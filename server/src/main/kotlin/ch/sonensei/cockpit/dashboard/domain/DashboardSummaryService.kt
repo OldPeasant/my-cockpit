@@ -87,7 +87,7 @@ data class DashboardSummary(
 	val inbox: InboxSummary?,
 	val upcoming: Part<Occurrence>?,
 	val waitingOverdue: Part<Task>?,
-	val highPrio: Part<Task>? = null,
+	val highPrio: Part<Task>?,
 )
 
 /**

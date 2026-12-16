@@ -29,7 +29,7 @@ data class DashboardSummaryResponse(
 	val upcoming: EventPartResponse?,
 	val waitingOverdue: TaskPartResponse?,
 	@get:Schema(description = "All open high-prio tasks of any list, oldest flag first")
-	val highPrio: TaskPartResponse? = null,
+	val highPrio: TaskPartResponse?,
 ) {
 	companion object {
 		fun of(summary: DashboardSummary) =
@@ -51,6 +51,7 @@ data class DashboardSummaryResponse(
 					},
 				upcoming = summary.upcoming?.let(EventPartResponse::of),
 				waitingOverdue = summary.waitingOverdue?.let { part -> TaskPartResponse.of(part.map { TodayTask(it, true) }) },
+				highPrio = summary.highPrio?.let { part -> TaskPartResponse.of(part.map { TodayTask(it, it.isOverdue(summary.date)) }) },
 			)
 	}
 }
