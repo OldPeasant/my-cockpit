@@ -1,10 +1,11 @@
 ---
 title: Android: high prio badge, toggle, sorting and hint
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd,android/app/src/main/java/ch/sonensei/cockpit/capture,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/gtd,android/app/src/test/java/ch/sonensei/cockpit/capture]
 prio: 2
+lease_until: 2026-12-16T14:35:14Z
 ---
 ## Goal
 High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`), matching the web.
