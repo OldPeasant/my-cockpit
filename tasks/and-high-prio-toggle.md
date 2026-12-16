@@ -1,11 +1,11 @@
 ---
 title: Android high prio toggle and more-than-3 hint
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort]
 prio: 2
 parent: and-high-prio
-lease_until: 2026-12-16T23:43:20Z
+lease_until: 
 releases: 0
 extended: 
 hold: 
@@ -30,3 +30,4 @@ Goal: The user can set and clear high prio on Android (SPEC.md §5.2, §5.3), ma
 - release by dell26/agent-1: Done: Inbox processing High prio chip (Clarification.highPrio, patch only for Next/Waiting/Schedule, InboxViewModel hint via HighPrioCounter, snackbar), task detail/create switch + hint (earlier). Own InboxHighPrioToggleTest passes. Code review round 1 committed (reviews/and-high-prio-toggle/review.md): P1 CR-1 missing TaskDetail tests, P3 CR-2 (form hint Short w/o dismiss), CR-3 (busy until count returns), CR-4 (InboxRepository Someday/Tickler not tested). Test-writer was mid-run: its partial, UNVERIFIED tests are committed in 231aefb64 (TaskDetailHighPrio*Test, TaskDraftHighPrioTest, ...); no tests.md yet. LEFT: run those tests and fix, rerun test-writer (tests.md, coverage) + code-reviewer on final code, fixer for P3s if wanted, ktlintCheck testDebugUnitTest lintDebug + check.sh, verify 3 criteria, quality.json, done.
 - release by dell26/agent-1: Done: all toggle/hint code; tests round 2 by test-writer committed (tests.md with coverage; CR-1 and CR-4 covered; HighPrioAgeTest updated for hint plurals). One intentionally FAILING test: TaskDetailHighPrioScreenTest 'a save the server refuses at highPrio shows its problem at the switch' = TW-1 (HighPrioSwitch in TaskDetailScreen.kt ~1351 does not show state.problems[HIGH_PRIO]; add ProblemText under the switch). LEFT: fixer for TW-1 (+ optionally CR-2 snackbar Long+dismiss; CR-3 can be deferred as P3), fixes.md; rerun code-reviewer on final code (review.md is round 1, stale); ktlintCheck testDebugUnitTest lintDebug + check.sh; verify 3 criteria; quality.json; done.
 - unhold by Peter Gürtler: Finish only: fix TW-1 (show state.problems[HIGH_PRIO] under HighPrioSwitch, TaskDetailScreen.kt ~1351), rerun code-reviewer on the final code, ktlintCheck testDebugUnitTest lintDebug + check.sh, verify, quality.json, done. CR-2 and CR-3 (P3) are deferred by the owner: record them as accepted, don't fix them.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 79s on df703138f; criteria verified 3/3
