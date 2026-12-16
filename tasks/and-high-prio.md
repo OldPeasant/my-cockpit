@@ -1,13 +1,13 @@
 ---
 title: Android: high prio badge, toggle, sorting and hint
-status: in_progress
-owner: dell26/agent-1
+status: todo
+owner: 
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd,android/app/src/main/java/ch/sonensei/cockpit/capture,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/gtd,android/app/src/test/java/ch/sonensei/cockpit/capture]
 prio: 2
-lease_until: 2026-12-17T00:03:33Z
+lease_until: 
 subtasks: and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture
-releases: 0
+releases: 1
 extended: 
 ---
 ## Goal
@@ -26,3 +26,4 @@ High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "H
 - [ ] Unit/Robolectric tests for sorting, badge, toggle, hint, `!!`;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 - split by dell26/agent-1: into and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture. Data layer done and compiles (commit efcb3610a): highPrioSince in model/Room cache v4, highPrioFirst applied to Inbox/Next/Today/Waiting/Scheduled/Tickler. No tests yet. Badge UI, toggle+hint, capture !! split out; the original only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/and-high-prio (if anything), verify the acceptance criteria end to end, done.
+- release by dell26/agent-1: Integration only. wip merged (superseded, no diff). Round-1 code review committed (reviews/and-high-prio/review.md): CR-1 P2 Logbook rows lack HighPrioBadge (LogbookScreen.kt:212), CR-2 P3 German day-0 'heute' vs web 'seit heute', CR-3 P3 hint snackbar duration/dismiss differs inbox vs task detail. Test-writer added 3 test files (committed, unverified - run Gradle) but no tests.md yet. Left: run fixer for CR-1..3, re-run test-writer + code-reviewer on final code, verify 7 criteria (subtasks' evidence covers each), quality.json, done.
