@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "and-context-inline",
-  "reviewed_revision": "80641b1cf935c7a3e0bc73a856323d5601aac4dd",
+  "reviewed_revision": "6e33cac82ddf7fb6c79dcbeb12387caec286f9ad",
   "helpers": {
     "test-writer":   {"status": "completed", "report": "reviews/and-context-inline/tests.md"},
     "code-reviewer": {"status": "completed", "report": "reviews/and-context-inline/review.md"},
