@@ -163,6 +163,33 @@ describe('GTD list pages', () => {
       expect(titles()).toEqual(['Lease', 'Invoice', 'Quote', 'Parcel']);
     });
 
+    it('lists open high-prio tasks first, oldest flag first, then longest waiting first', async () => {
+      await render(WaitingPage, [
+        ...waiting(),
+        task('t5', {
+          title: 'Urgent reply',
+          waitingSince: today,
+          highPrio: true,
+          highPrioSince: '2026-12-10T08:00:00Z',
+        }),
+        task('t6', {
+          title: 'Older flag',
+          waitingSince: addDays(today, -1),
+          highPrio: true,
+          highPrioSince: '2026-11-20T08:00:00Z',
+        }),
+      ]);
+
+      expect(titles()).toEqual([
+        'Older flag',
+        'Urgent reply',
+        'Lease',
+        'Invoice',
+        'Quote',
+        'Parcel',
+      ]);
+    });
+
     it('shows how long each task waits and accents waits over a week', async () => {
       await render(WaitingPage, waiting());
 
@@ -539,6 +566,32 @@ describe('GTD list pages', () => {
         [...day.querySelectorAll('app-task-row .title')].map((e) => e.textContent?.trim()),
       );
       expect(groups).toEqual([['Water plants'], ['Book dentist'], ['Renew passport', 'Call bank']]);
+    });
+
+    it('lists open high-prio tasks first within their date group, keeping the dates', async () => {
+      const later = addDays(today, 5);
+      await render(ScheduledPage, [
+        task('t1', { title: 'Book dentist', list: 'SCHEDULED', scheduledDate: later }),
+        task('t2', { title: 'Water plants', list: 'SCHEDULED', scheduledDate: today }),
+        task('t3', {
+          title: 'Pay fictitious fine',
+          list: 'SCHEDULED',
+          scheduledDate: later,
+          highPrio: true,
+          highPrioSince: '2026-12-01T08:00:00Z',
+        }),
+        task('t4', { title: 'Call bank', list: 'SCHEDULED', scheduledDate: later }),
+      ]);
+
+      expect(headings()[0]).toBe('Today');
+      expect(headings()).toHaveLength(2);
+      const groups = [...element.querySelectorAll('.day')].map((day) =>
+        [...day.querySelectorAll('app-task-row .title')].map((e) => e.textContent?.trim()),
+      );
+      expect(groups).toEqual([
+        ['Water plants'],
+        ['Pay fictitious fine', 'Book dentist', 'Call bank'],
+      ]);
     });
 
     it('shows an empty state', async () => {

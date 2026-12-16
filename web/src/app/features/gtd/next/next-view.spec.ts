@@ -252,6 +252,116 @@ describe('NextView', () => {
     });
   });
 
+  describe('high prio first (SPEC.md §5.3)', () => {
+    const today = localDate();
+    const badges = () =>
+      [...root.querySelectorAll('ul.tasks > li')].map(
+        (li) => li.querySelector('.new-today-badge')?.textContent?.trim() ?? '',
+      );
+    const flagged = (
+      id: string,
+      title: string,
+      since: string,
+      fields: Partial<TaskResponse> = {},
+    ) => task(id, title, { highPrio: true, highPrioSince: since, ...fields });
+
+    it('lists open high-prio tasks first (oldest flag first), then New today, then the rest', async () => {
+      serverTasks = [
+        task('t-a', 'Old one'),
+        task('t-b', 'Fresh one', { releasedOn: today }),
+        flagged('t-c', 'Young flag', '2026-12-10T08:00:00Z'),
+        task('t-d', 'Another one'),
+        flagged('t-e', 'Old flag', '2026-11-02T08:00:00Z'),
+        flagged('t-f', 'Fresh flag', '2026-12-12T08:00:00Z', { releasedOn: today }),
+      ];
+      await open('/next');
+
+      expect(shownTitles()).toEqual([
+        'Old flag',
+        'Young flag',
+        'Fresh flag',
+        'Fresh one',
+        'Old one',
+        'Another one',
+      ]);
+      // A high-prio task released today keeps its "New today" badge in the high-prio block.
+      expect(badges()).toEqual(['', '', 'New today', 'New today', '', '']);
+    });
+
+    it('keeps the order with a context filter and shows no task the server filtered out', async () => {
+      const phoneFlag = flagged('t-p', 'Call the bank', '2026-12-01T08:00:00Z', {
+        contextIds: [PHONE.id],
+      });
+      const homeFlag = flagged('t-h', 'Sort the shed', '2026-11-01T08:00:00Z', {
+        contextIds: [HOME.id],
+      });
+      const all = [
+        CALL_PLUMBER,
+        task('t-f', 'Fresh call', { contextIds: [PHONE.id], releasedOn: today }),
+        homeFlag,
+        phoneFlag,
+      ];
+      // Like the server: the context filter keeps only the tasks with that context.
+      serverTasks = all;
+      api.invoke.mockImplementation(async (fn, params = {}) => {
+        if (fn === listTasks) {
+          taskCalls.push(params);
+          const context = params['context'] as string | undefined;
+          return { items: all.filter((t) => !context || t.contextIds.includes(context)) };
+        }
+        if (fn === listProjects) return { items: [KITCHEN, REPORT, GARDEN] };
+        if (fn === listContexts) return { items: [PHONE, HOME] };
+        if (fn === listAreas) return { items: [WORK, HOUSE] };
+        throw new Error(`unexpected call ${String(fn)}`);
+      });
+
+      await open(`/next?context=${PHONE.id}`);
+
+      expect(lastQuery()).toMatchObject({ context: PHONE.id });
+      expect(shownTitles()).toEqual(['Call the bank', 'Fresh call', 'Call the plumber']);
+      expect(shownTitles()).not.toContain('Sort the shed');
+    });
+
+    it('drops a high-prio task outside the chosen area (client-side filter)', async () => {
+      serverTasks = [
+        CALL_PLUMBER,
+        flagged('t-r', 'Send the figures', '2026-11-01T08:00:00Z', { projectId: REPORT.id }),
+        flagged('t-k', 'Order the tiles', '2026-12-01T08:00:00Z', { projectId: KITCHEN.id }),
+      ];
+      await open(`/next?area=${HOUSE.id}`);
+
+      expect(shownTitles()).toEqual(['Order the tiles', 'Call the plumber']);
+      expect(root.querySelector('.count')?.textContent?.trim()).toBe('2 actions');
+    });
+
+    it('keeps high prio first after applying a preset', async () => {
+      const CALLS = { name: 'Quick calls', filter: { context: PHONE.id } };
+      settings.current.set(fakeSettings({ [PRESETS_SETTING]: stored(CALLS) }));
+      serverTasks = [
+        CALL_PLUMBER,
+        flagged('t-p', 'Call the bank', '2026-12-01T08:00:00Z', { contextIds: [PHONE.id] }),
+      ];
+      await open('/next');
+
+      await click(presetButton('Quick calls')!);
+
+      expect(lastQuery()).toMatchObject({ context: PHONE.id });
+      expect(shownTitles()).toEqual(['Call the bank', 'Call the plumber']);
+    });
+
+    it('does not lift a done high-prio task still in the answer', async () => {
+      serverTasks = [
+        task('t-a', 'Open one'),
+        flagged('t-d', 'Done flag', '2026-11-01T08:00:00Z', {
+          completedAt: '2026-11-02T08:00:00Z',
+        }),
+      ];
+      await open('/next');
+
+      expect(shownTitles()).toEqual(['Open one', 'Done flag']);
+    });
+  });
+
   describe('isNewToday / highPrioFirst', () => {
     const today = '2026-11-23';
 

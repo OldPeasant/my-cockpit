@@ -271,6 +271,78 @@ describe('TodayView', () => {
     expect(root.querySelectorAll('app-task-row')).toHaveLength(3);
   });
 
+  it('lists open high-prio tasks first within each section, then the ones new today', async () => {
+    const lateFlag = task('t-tax', 'File the fictitious tax form', {
+      dueDate: YESTERDAY,
+      highPrio: true,
+      highPrioSince: '2026-10-18T08:00:00Z',
+      position: 3,
+    });
+    const earlyFlag = task('t-fence', 'Fix the fence', {
+      dueDate: YESTERDAY,
+      highPrio: true,
+      highPrioSince: '2026-10-02T08:00:00Z',
+      position: 4,
+    });
+    const urgentDue = task('t-bill', 'Pay the fictitious bill', {
+      dueDate: TODAY,
+      highPrio: true,
+      highPrioSince: '2026-10-19T08:00:00Z',
+      position: 2,
+    });
+    const released = task('t-mail', 'Sort the old mail', { releasedOn: TODAY, position: 1 });
+    const flaggedScheduled = task('t-car', 'Wash the car', {
+      list: 'SCHEDULED',
+      scheduledDate: TODAY,
+      highPrio: true,
+      highPrioSince: '2026-10-15T08:00:00Z',
+      position: 5,
+    });
+    configure();
+    await render();
+    await answer(
+      [RENEW_PASSPORT, lateFlag, earlyFlag],
+      [PAY_INVOICE, urgentDue],
+      [WATER_PLANTS, released, flaggedScheduled],
+    );
+
+    // The sections and their order stay; only the order within a section changes.
+    expect(sectionIds()).toEqual(['today-overdue', 'today-due', 'today-scheduled']);
+    expect(titlesIn('overdue')).toEqual([
+      'Fix the fence',
+      'File the fictitious tax form',
+      'Renew the passport',
+    ]);
+    expect(titlesIn('due')).toEqual(['Pay the fictitious bill', 'Pay the fictitious invoice']);
+    expect(titlesIn('scheduled')).toEqual([
+      'Wash the car',
+      'Sort the old mail',
+      'Water the plants',
+    ]);
+  });
+
+  it('does not lift a high-prio task out of the first section it is in', async () => {
+    const overdueAndScheduled = task('t-fence', 'Fix the fence', {
+      dueDate: YESTERDAY,
+      scheduledDate: TODAY,
+      list: 'SCHEDULED',
+      highPrio: true,
+      highPrioSince: '2026-10-02T08:00:00Z',
+    });
+    configure();
+    await render();
+    await answer(
+      [RENEW_PASSPORT, overdueAndScheduled],
+      [PAY_INVOICE],
+      [overdueAndScheduled, WATER_PLANTS],
+    );
+
+    expect(titlesIn('overdue')).toEqual(['Fix the fence', 'Renew the passport']);
+    expect(titlesIn('due')).toEqual(['Pay the fictitious invoice']);
+    expect(titlesIn('scheduled')).toEqual(['Water the plants']);
+    expect(root.querySelectorAll('app-task-row')).toHaveLength(4);
+  });
+
   it('keeps tasks the server released to Next today in Scheduled for today', async () => {
     const released = task('t-mail', 'Sort the old mail', { releasedOn: TODAY, position: 0 });
     configure();

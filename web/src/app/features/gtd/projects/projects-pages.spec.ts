@@ -22,6 +22,7 @@ import {
 } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { BackNavigation } from '../../../shared/navigation';
+import { localDate } from '../data';
 import { TaskUndo } from '../ui';
 import { ProjectDetailPage } from './project-detail-page';
 import { ProjectsPage } from './projects-page';
@@ -315,6 +316,25 @@ describe('Projects views', () => {
         row.querySelector('app-high-prio-badge')?.textContent?.trim(),
       );
       expect(badges).toEqual([undefined, 'High prio · 4 days']);
+    });
+
+    it('keeps the manual order: high-prio and new-today tasks are not lifted (SPEC.md §5.3)', async () => {
+      tasks = [
+        task('t1', { title: 'Collect receipts' }),
+        task('t2', { title: 'Fill form', releasedOn: localDate() }),
+        task('t3', {
+          title: 'Sign return',
+          highPrio: true,
+          highPrioSince: '2026-11-02T08:00:00Z',
+        }),
+      ];
+      await render(ProjectDetailPage);
+
+      expect(text('.task app-task-row .title')).toEqual([
+        'Collect receipts',
+        'Fill form',
+        'Sign return',
+      ]);
     });
 
     it('leads back to all projects when opened by a deep link', async () => {

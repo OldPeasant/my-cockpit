@@ -211,6 +211,38 @@ describe('InboxPage', () => {
     expect(left()).toBe('2 items left');
   });
 
+  describe('high prio first (SPEC.md §5.3)', () => {
+    const items = () => [
+      task('t1', { title: 'Plain first' }),
+      task('t2', { title: 'Young flag', highPrio: true, highPrioSince: '2026-12-10T08:00:00Z' }),
+      task('t3', { title: 'Plain second' }),
+      task('t4', { title: 'Old flag', highPrio: true, highPrioSince: '2026-11-02T08:00:00Z' }),
+    ];
+    const rowTitles = () =>
+      [...element.querySelectorAll('app-task-row .title')].map((e) => e.textContent?.trim());
+
+    it('lists open high-prio items first, oldest flag first, then in Inbox order', async () => {
+      await render(items());
+
+      expect(rowTitles()).toEqual(['Old flag', 'Young flag', 'Plain first', 'Plain second']);
+    });
+
+    it('processes the high-prio items first, in the order the list shows', async () => {
+      await render(items());
+      await press('p');
+      expect(title()).toBe('Old flag');
+      expect(left()).toBe('4 items left');
+
+      await press('m');
+      expect(callsOf(moveTask)[0].params).toMatchObject({ id: 't4' });
+      expect(title()).toBe('Young flag');
+
+      await press('m');
+      expect(callsOf(moveTask)[1].params).toMatchObject({ id: 't2' });
+      expect(title()).toBe('Plain first');
+    });
+  });
+
   it('shows an empty inbox without a process button', async () => {
     await render([]);
     expect(element.textContent).toContain('Your inbox is empty');

@@ -170,6 +170,35 @@ describe('Tickler page', () => {
     expect(backs()).toEqual(['Back tomorrow', label(soon), label(soon), label(later)]);
   });
 
+  it('lists open high-prio tasks first, oldest flag first, then soonest back first', async () => {
+    const soon = addDays(today, 3);
+    const later = addDays(today, 500);
+    await render([
+      task('t1', { title: 'Check offer', ticklerDate: soon }),
+      task('t2', {
+        title: 'Renew lease',
+        ticklerDate: later,
+        highPrio: true,
+        highPrioSince: '2026-12-10T08:00:00Z',
+      }),
+      task('t3', { title: 'Call back', ticklerDate: addDays(today, 1) }),
+      task('t4', {
+        title: 'Plan trip',
+        ticklerDate: addDays(today, 40),
+        highPrio: true,
+        highPrioSince: '2026-11-02T08:00:00Z',
+      }),
+    ]);
+
+    expect(titles()).toEqual(['Plan trip', 'Renew lease', 'Call back', 'Check offer']);
+    expect(backs()).toEqual([
+      label(addDays(today, 40)),
+      label(later),
+      'Back tomorrow',
+      label(soon),
+    ]);
+  });
+
   it('hides tasks whose tickler date has come and tasks only due in the range', async () => {
     await render([
       task('t1', { title: 'Back today', ticklerDate: today }),
