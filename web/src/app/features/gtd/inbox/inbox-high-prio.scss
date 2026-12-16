@@ -1,0 +1,29 @@
+// The "High prio" toggle of the item being processed (SPEC.md §5.3): off it is quiet, on it takes
+// the colors of the high prio badge. The pressed state is in `aria-pressed`, not in color only.
+.high-prio-toggle {
+  margin: 0 0 var(--app-space-3);
+  border: 1px solid var(--app-border);
+  background: transparent;
+  color: var(--app-fg-muted);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: currentcolor;
+  }
+
+  kbd {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--app-fg);
+  }
+
+  &.on {
+    border-color: transparent;
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+    font-weight: 600;
+  }
+}

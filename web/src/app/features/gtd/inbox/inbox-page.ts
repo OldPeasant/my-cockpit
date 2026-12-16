@@ -21,7 +21,14 @@ import {
 import { isTypingTarget } from '../../../shell/hotkeys';
 import { addDays, ContextStore, highPrioFirst, localDate, ProjectStore, TaskStore } from '../data';
 import { askForCalendar, eventStartDay } from '../task-detail/to-calendar-dialog';
-import { ContextChips, CreativityPicker, EnergyPicker, EstimatePicker, TaskRow } from '../ui';
+import {
+  ContextChips,
+  CreativityPicker,
+  EnergyPicker,
+  EstimatePicker,
+  HighPrioToggle,
+  TaskRow,
+} from '../ui';
 import {
   actionForKey,
   Clarification,
@@ -43,6 +50,8 @@ const NEW_PROJECT = 'new';
  * The Inbox (SPEC.md §5.3): the list of captured items and the processing mode, which shows one
  * item at a time with its attributes and the actions that move it out of the Inbox, all on the
  * keyboard (`P` starts processing, the action letters shown on the buttons, `Esc` goes back).
+ * High prio is toggled with `P` on a focused row of the list, and in processing with the "High prio"
+ * button or `P` on the current item (SPEC.md §5.3).
  */
 @Component({
   selector: 'app-inbox-page',
@@ -50,7 +59,7 @@ const NEW_PROJECT = 'new';
   imports: [RouterLink, TaskRow, EnergyPicker, CreativityPicker, EstimatePicker, ContextChips],
   providers: [TaskStore],
   templateUrl: './inbox-page.html',
-  styleUrl: './inbox-page.scss',
+  styleUrls: ['./inbox-page.scss', './inbox-high-prio.scss'],
   host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export class InboxPage {
@@ -59,6 +68,7 @@ export class InboxPage {
   protected readonly projects = inject(ProjectStore);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly highPrio = inject(HighPrioToggle);
 
   protected readonly groups = INBOX_ACTION_GROUPS;
   protected readonly noProject = NO_PROJECT;
@@ -243,6 +253,12 @@ export class InboxPage {
     this.tasks.complete(task).catch(ignore);
   }
 
+  /** Sets or clears high prio of `task` (with the hint for more than 3), see {@link HighPrioToggle}. */
+  protected togglePrio(task: TaskResponse): void {
+    if (this.busy().has(task.id)) return;
+    void this.highPrio.toggle(task, (t, patch) => this.tasks.update(t, patch));
+  }
+
   /** Runs `action` on the current item, or asks for its value first. */
   protected choose(action: InboxAction): void {
     const task = this.current();
@@ -307,6 +323,12 @@ export class InboxPage {
       return;
     }
     if (this.prompt() || this.asking()) return;
+    const current = this.current();
+    if (current && event.key.toLowerCase() === 'p' && !event.repeat) {
+      event.preventDefault();
+      this.togglePrio(current);
+      return;
+    }
     const action = actionForKey(event.key);
     if (action && this.current()) {
       event.preventDefault();
