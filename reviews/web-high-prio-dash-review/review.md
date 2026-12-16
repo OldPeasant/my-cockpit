@@ -4,7 +4,7 @@ Date: 2026-12-16
 
 Task: web-high-prio-dash-review - Web: High prio dashboard widget and weekly review block
 
-Scope: round 2 review of the final code, `git diff 000018dde46cd1175efbb82dbf3d7258ef40a027..14dd16b84 -- web` (implementation 3adcabf22, tests 91936baed, fixes 14dd16b84)
+Scope: round 2 review of the final code, `git diff 000018dde46cd1175efbb82dbf3d7258ef40a027..14dd16b84 -- web` (implementation 3adcabf22, tests 91936baed, fixes 14dd16b84), plus a delta review of `git diff 455657bfe..26da93f48 -- web` (round 2 tests 26da93f48). Final reviewed revision: 26da93f482a6ea8a41e872d51e6dcb963e6665e8.
 
 Requirements:
 - tasks/web-high-prio-dash-review.md acceptance criteria and recorded assumptions
@@ -14,9 +14,9 @@ Requirements:
 
 Git range:
 - Branch: main
-- HEAD: 14dd16b841eea9177e088d2d8a6472a1bcb7d7ca
+- HEAD: 26da93f482a6ea8a41e872d51e6dcb963e6665e8
 - Base/start: 000018dde46cd1175efbb82dbf3d7258ef40a027
-- Commits reviewed: 7 (3 touch web code; 4 touch only tasks/ or reviews/)
+- Commits reviewed: 9 (4 touch web code, of which 26da93f48 only adds tests; 5 touch only tasks/ or reviews/)
 - Uncommitted changes: none at review start
 
 Summary: 0 P0, 0 P1, 0 P2, 1 P3
@@ -45,6 +45,25 @@ private to protected and `drop`/`show` were added; none of `WaitingStep`, `Proje
 `SomedayStep` defines a member with these names, so their behavior is unchanged. The shared "load
 error with a retry" test still runs for all steps; for step 6 it now asserts one load before and two
 after the retry.
+
+## Delta review of 26da93f48 (round 2 tests)
+
+The commit changes no production code; it adds two tests to
+`web/src/app/features/review/steps/step-lists.spec.ts` (lines 951-978) and updates tests.md.
+
+- "the retry of the next actions part also loads the whole step once": with a failing load it picks
+  the alert outside `section.high-prio` (the step's own alert, next-actions-step.ts:94), clicks its
+  retry, and asserts exactly two loads, no alert left, and both parts filled. This complements the
+  existing block-retry test, so both retry buttons are now proven to share the single loader. The
+  `click` helper asserts its target is defined, so a missing alert fails the test instead of passing
+  silently.
+- "unflagging a task of another list leaves the next actions as they are": unflags `h2` (a WAITING
+  task, not in the Next Actions copy) with `If-Match: "4"` and asserts it leaves the block while the
+  Next Actions list is unchanged, which covers the not-found branch of `NextActionsStep.unflagged`.
+- Both tests assert visible behavior through the DOM and the recorded API calls, use fictitious data,
+  and follow the conventions of the surrounding tests. No issues found.
+- Run by this reviewer: `cd web && npx ng test --watch=false --include src/app/features/review/steps/step-lists.spec.ts`
+  -> 1 file, 69 tests passed.
 
 ## Acceptance criteria
 
@@ -90,4 +109,5 @@ None.
 ## Review conclusion
 
 No material issues found. Round 1 findings CR-1 and CR-2 are fixed and tested, CR-3 is covered by a
-recorded assumption; the remaining P3 is optional.
+recorded assumption; the remaining P3 is optional. The delta commit 26da93f48 adds only tests, which
+are correct and pass; it introduces no new findings.
