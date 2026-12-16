@@ -5,7 +5,7 @@ owner: dell26/agent-2
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/main/java/ch/sonensei/cockpit/gtd/data,android/app/src/main/res,android/app/src/test,SPEC.md,docs/PARITY.md]
 prio: 2
-lease_until: 2026-12-16T13:08:48Z
+lease_until: 2026-12-16T13:13:48Z
 ---
 ## Goal
 On Android you can only pick contexts that already exist, and capture's `@foo` ignores unknown names
