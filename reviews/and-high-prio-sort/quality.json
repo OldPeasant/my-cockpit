@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "task": "and-high-prio-sort",
+  "reviewed_revision": "8d51dc679dfdfe8c6e7fe4603851aef49f54cda1",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-high-prio-sort/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-high-prio-sort/review.md"},
+    "fixer":         {"status": "not_required", "reason": "no P0-P2 findings; both P3 findings accepted (comment-only drift, a regression guard for untouched code)"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "doc comments of Waiting/Scheduled/Tickler sort functions don't mention high-prio first; cosmetic, behavior is tested"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "no regression test that project detail keeps manual order with a high-prio task; the code path (TaskLists.kt position order) is untouched by this task"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests '*HighPrio*' ktlintCheck", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
