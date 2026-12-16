@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "task": "and-context-inline",
+  "reviewed_revision": "80641b1cf935c7a3e0bc73a856323d5601aac4dd",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-context-inline/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-context-inline/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/and-context-inline/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1 (first review)", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "tests for criterion 6 added (repository, both ViewModels, pickers screen)"},
+    {"id": "CR-2 (first review)", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "ContextRepository.create maps unreadable answers/cache failures to Failed(null)"},
+    {"id": "CR-3 (first review)", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "4xx shows the Problem Details field/detail message"},
+    {"id": "CR-1 (final review)", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "gtd.data imports the problem() parser from gtd.task (package cycle within the gtd feature); harmless in one module; moving the parser is a refactor beyond this task"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug createDebugUnitTestCoverageReport", "result": "pass"},
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests '*ContextCreationRepositoryTest' --tests '*TaskDetailNewContextViewModelTest' --tests '*InboxNewContextViewModelTest' --tests '*NewContextPickersScreenTest'", "result": "pass"}
+  ]
+}

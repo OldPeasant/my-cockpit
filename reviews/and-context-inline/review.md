@@ -4,7 +4,7 @@ Date: 2026-12-16
 
 Task: and-context-inline - Android: create a context inline from the context pickers
 
-Scope: `git diff 7c9db38e9..6664599bd` (merge base with origin/main to the final revision), excluding `tasks/` and `reviews/`. Commits: e799dad8a (implementation), 39411e8a1 (SPEC/PARITY), 48ec1acb9 (tests), 7b6f23fbd (fixes for CR-2/CR-3); c4c769e91 and 6664599bd only touch `reviews/`.
+Scope: `git diff 7c9db38e9..80641b1cf` (merge base with origin/main to the final revision), excluding `tasks/` and `reviews/`. Commits: e799dad8a (implementation), 39411e8a1 (SPEC/PARITY), 48ec1acb9 (tests), 7b6f23fbd (fixes for CR-2/CR-3), 80641b1cf (two extra tests, test-only); c4c769e91 and 6664599bd only touch `reviews/`. Revision 6664599bd was reviewed in full; 80641b1cf was reviewed as a delta on top of it.
 
 Requirements:
 - tasks/and-context-inline.md (acceptance criteria and the recorded assumption)
@@ -14,9 +14,9 @@ Requirements:
 
 Git range:
 - Branch: main
-- HEAD: 6664599bd822785d7705e6d1a09fff60c5f98490
+- HEAD: 80641b1cf935c7a3e0bc73a856323d5601aac4dd
 - Base/start: 7c9db38e988fd03336c36785ee71e587818d66e8
-- Commits reviewed: 6 (4 with code or doc changes in scope)
+- Commits reviewed: 7 (5 with code, test or doc changes in scope)
 
 Uncommitted changes from a parallel test-writer, if any, were not reviewed.
 
@@ -37,6 +37,18 @@ Summary: 0 P0, 0 P1, 0 P2, 1 P3
   reload failed. The dialog shows `new_context_failed_unknown` (en + de) and keeps the name through `NewContextState.after`.
 - CR-3 (raw status only, P3): resolved. A non-409 4xx uses the existing `problem()` parser and shows the first field
   message or the `detail`, the same rule "New project…" uses. The status text and then the generic text are fallbacks.
+
+## Delta 6664599bd..80641b1cf
+
+Test-only. `git show 80641b1cf -- android` adds two tests and changes no production code:
+- `ContextCreationRepositoryTest`: "a refused name without field errors reports the problem detail". A 422 Problem
+  Details answer without `errors` gives `ContextCreation.Failed(422, "Context limit reached")`. This covers the `detail`
+  fallback from the CR-3 fix through MockWebServer.
+- `InboxNewContextViewModelTest`: "the server's message and an unreadable answer reach the dialog with the name kept".
+  A server message and then `Failed(null)` reach `NewContextState.error`, the typed name stays, and the clarification
+  selects no context.
+
+Both tests assert observable behavior, use the existing fixtures, and do not weaken any existing test. No new findings.
 
 ## P0 Critical
 
