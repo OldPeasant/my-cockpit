@@ -49,6 +49,16 @@ Background sub-agents may run until --timeout: `claude -p` stops them 10 min aft
 by default, which killed slow test-writer runs mid-way, so the runner sets CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0
 (an explicit value in the environment wins).
 
+Memory limit (Linux): an agent is small, its builds are not. Test JVMs, build daemons and dev servers of a
+few agents can fill all RAM, and the kernel's OOM killer acts too late: the machine swaps until it freezes.
+So `start` puts the runners (and everything they start) into one systemd user slice, tfp-agents.slice, shared
+by all agents of all projects on this machine, with a memory limit: --mem-limit (or $AGENT_MEM_LIMIT), default
+auto = 60% of RAM. At the limit the kernel kills a process inside the slice (a build fails, the agent retries)
+and the desktop stays usable. A persistent `systemctl --user set-property tfp-agents.slice MemoryMax=...` wins
+over --mem-limit; a runner started inside an already limited cgroup (e.g. a service with MemoryMax) is kept
+there. --mem-limit off disables it. Containers of a container daemon (Testcontainers) are outside the slice.
+On macOS and Windows there is no limit: run fewer agents or lower the build's parallelism.
+
 Runs on Linux, macOS and Windows (on Windows: Git for Windows and Claude Code's native claude.exe).
 
 Agent command (default: Claude Code headless). Override with --cmd or AGENT_CMD; the prompt is
@@ -356,6 +366,95 @@ def agent_argv(cmd, prompt):
     return [*argv, prompt]
 
 
+# ---------- memory limit (Linux: one systemd user slice for every runner on this machine) ----------
+MEM_SLICE = "tfp-agents.slice"
+MEM_AUTO_SHARE = 0.6  # auto: this share of RAM; the rest stays for the desktop and container daemons
+GIB = 1024 ** 3
+
+
+def mem_size(v):
+    """argparse type: 'auto', 'off', or a size like 20G, 512M, 1.5G, 20GiB (at least 1G) -> bytes."""
+    v = str(v).strip()
+    if v.lower() in ("auto", "off"):
+        return v.lower()
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([KMGT]?)(?:i?B)?", v, re.I)
+    if not m:
+        raise argparse.ArgumentTypeError(f"expected auto, off or a size like 20G, got {v!r}")
+    n = int(float(m.group(1)) * 1024 ** " KMGT".index(m.group(2).upper() or " "))
+    if n < GIB:
+        raise argparse.ArgumentTypeError(f"memory limit below 1G is too small for any build, got {v!r}")
+    return n
+
+
+def fmt_size(n):
+    return f"{int(n) / GIB:.1f}G" if str(n).isdigit() else str(n)
+
+
+def mem_total(meminfo="/proc/meminfo"):
+    try:
+        for line in Path(meminfo).read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def inherited_mem_limit(proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):
+    """(cgroup path, bytes) of the nearest cgroup at or above this process with a memory.max, else None
+    (cgroup v2 only)."""
+    try:
+        rel = next(ln[3:] for ln in Path(proc_cgroup).read_text().splitlines() if ln.startswith("0::"))
+    except (OSError, StopIteration):
+        return None
+    base = Path(root)
+    p = base / rel.strip().lstrip("/")
+    while True:
+        try:
+            v = (p / "memory.max").read_text().strip()
+        except OSError:
+            v = "max"
+        if v.isdigit():
+            return "/" + str(p.relative_to(base)), int(v)
+        if p == base or base not in p.parents:
+            return None
+        p = p.parent
+
+
+def mem_wrap(limit):
+    """argv prefix that starts a runner inside MEM_SLICE limited to `limit` (bytes, 'auto' or 'off'), or []
+    when there is no limit to add. Prints what it did, so the user sees whether the agents are limited."""
+    if limit == "off":
+        print("memory limit: off (--mem-limit off)")
+        return []
+    if not sys.platform.startswith("linux"):
+        print("memory limit: none (needs Linux + systemd); with heavy builds run fewer agents")
+        return []
+    have = inherited_mem_limit()
+    if have:
+        print(f"memory limit: already inside {have[0]} with {fmt_size(have[1])}, agents stay there")
+        return []
+    if limit == "auto":
+        total = mem_total()
+        if not total:
+            print("memory limit: NOT set (RAM size unknown); pass --mem-limit 16G")
+            return []
+        limit = int(total * MEM_AUTO_SHARE)
+    run, ctl = shutil.which("systemd-run"), shutil.which("systemctl")
+    if not (run and ctl):
+        print("memory limit: NOT set (no systemd); agents run without one")
+        return []
+    props = [f"MemoryMax={limit}", f"MemoryHigh={limit * 85 // 100}", f"MemorySwapMax={min(2 * GIB, limit // 4)}"]
+    p = sh(ctl, "--user", "set-property", "--runtime", MEM_SLICE, *props)
+    if p.returncode:
+        print(f"memory limit: NOT set (systemd user manager: {p.stderr.strip() or p.returncode}); agents run without one")
+        return []
+    eff = sh(ctl, "--user", "show", MEM_SLICE, "-p", "MemoryMax", "--value").stdout.strip()
+    print(f"memory limit: {fmt_size(eff)} shared by all agents on this machine ({MEM_SLICE}; "
+          f"`systemd-cgtop --user` shows usage)")
+    return [run, "--user", "--scope", f"--slice={MEM_SLICE}", "--collect", "-q"]
+
+
 # ---------- launcher ----------
 def cmd_start(a):
     root = repo_root()
@@ -376,6 +475,7 @@ def cmd_start(a):
     base = base_dir(root)
     (base / "logs").mkdir(parents=True, exist_ok=True)
     st = json.loads(state_file(root).read_text()) if state_file(root).exists() else {}
+    wrap = mem_wrap(a.mem_limit)
     for i in range(a.first, a.first + a.n):
         name = f"agent-{i}"
         owner = f"{host(a)}/{name}"  # unique across machines: the claim owner and git author
@@ -392,7 +492,7 @@ def cmd_start(a):
         stop_flag(base, name).unlink(missing_ok=True)
         finish_flag(base, name).unlink(missing_ok=True)
         log = open(base / "logs" / f"{name}.log", "a", encoding="utf-8")
-        argv = [sys.executable, str(Path(__file__).resolve()), "run", name, str(clone), "--owner", owner,
+        argv = [*wrap, sys.executable, str(Path(__file__).resolve()), "run", name, str(clone), "--owner", owner,
                 "--cmd", cmd, "--timeout", str(a.timeout), "--lease", str(a.lease), "--limit-wait", str(a.limit_wait),
                 "--task-budget", str(a.task_budget), "--avoid", str(a.avoid), "--blocked-retry", str(a.blocked_retry),
                 "--result-grace", str(a.result_grace)]
@@ -946,6 +1046,9 @@ def main():
                    "pushes the remote refuses (blocked: no sessions on it meanwhile)")
     s.add_argument("--result-grace", type=positive, default=60, help="seconds (>= 1) a session may stay "
                    "alive and silent after its final result before the runner ends it (as a normal exit)")
+    s.add_argument("--mem-limit", type=mem_size, default=os.environ.get("AGENT_MEM_LIMIT", "auto"),
+                   help="Linux: memory all agents on this machine may use together, e.g. 20G; auto (60%% of "
+                        "RAM, default; $AGENT_MEM_LIMIT) or off")
     s.set_defaults(f=cmd_start)
     sp.add_parser("status").set_defaults(f=cmd_status)
     s = sp.add_parser("stop"); s.set_defaults(f=cmd_stop)

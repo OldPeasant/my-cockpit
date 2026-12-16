@@ -32,6 +32,10 @@ python agents.py start 2 --host <yourname>     # 2 agents; your name tells lapto
 Agents run in the background in `../my-cockpit-agents/`, one clone each. You can close the terminal,
 but the laptop must stay awake.
 
+Memory: an agent's builds and tests can use several GB. On Linux, `start` limits all agents on the laptop
+together to 60% of RAM (it prints `memory limit: ...`; change it with `--mem-limit 12G`). On macOS and
+Windows there is no limit: start 1 agent on a laptop with 16 GB or less, and watch memory before adding one.
+
 ## 3. Watch
 Dashboard: board, your agents, start/stop buttons. It runs on your laptop and manages your clone:
 ```bash
