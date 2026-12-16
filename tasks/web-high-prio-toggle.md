@@ -12,7 +12,8 @@ Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which 
 Goal: Toggle the flag (PATCH `highPrio`) in the task edit form, task detail and Inbox processing, plus the `P` key in list views, with the >3 hint (SPEC.md §5.2, §5.3). Touches web/src/app/features/gtd/task-detail, gtd/inbox, gtd/ui, gtd/lists, gtd/next, gtd/today.
 
 ## Acceptance criteria
-- [ ] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in list views when not in an input (no conflict with existing shortcuts)
+- [x] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in list views when not in an input (no conflict with existing shortcuts)
+  - verified (2026-12-16 21:54+0100 by dell26/agent-1): Implemented: task edit form/detail checkbox #td-high-prio (task-detail.html, task-draft patchFor/createRequest), Inbox processing button + P (inbox-page), P on focused TaskRow wired in Inbox/Next/Today/Waiting/Scheduled; Inbox row P preventDefaults so page P=process doesn't fire. cd web && npx ng test --watch=false --include task-row/inbox-page/list-pages/next-view/today-view/task-detail specs -> all pass (P in input/textarea/select, modifiers, repeat ignored)
 - [ ] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4 high-prio tasks. Are they all really above everything else?"); the flag is set anyway
 - [ ] Unit tests for toggle, P key (ignored in inputs) and hint (3 vs 4); `cd web && npm run check` and `sh scripts/check.sh` pass
 
