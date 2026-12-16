@@ -45,6 +45,7 @@ history is not touched.
 Hung sessions: a session that printed its final successful result but doesn't exit (seen after background
 sub-agents) is ended once it has printed nothing for --result-grace s (default 60), as a normal exit.
 Never while a tool call or a background task (not yet reported by a task notification) is still open.
+A session also stays alive while a wake-up it scheduled (ScheduleWakeup, cron) is pending; the grace ends it too.
 Background sub-agents may run until --timeout: `claude -p` stops them 10 min after the agent's last turn
 by default, which killed slow test-writer runs mid-way, so the runner sets CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0
 (an explicit value in the environment wins).
@@ -226,7 +227,11 @@ class Settled:
     sub-agents), so the runner ends it once it was quiet for a grace period. Any output restarts the quiet
     time; a stream-json event other than a successful result (a new turn, e.g. after a task notification)
     unsettles it until the next result. Open tool calls (tool_use without its tool_result) and background
-    tasks not yet reported by a task notification keep it unsettled too, so a running tool is never cut off."""
+    tasks not yet reported by a task notification keep it unsettled too, so a running tool is never cut off.
+    Background tasks are tracked by their system events (task_started / task_notification, matched by task_id)
+    when the stream has them. Only without such events does it count launch acknowledgements and results from a
+    task notification: those miss a notification that arrives while the agent is still in its turn (no result
+    of its own), which left a finished session waiting for its runner's --timeout."""
 
     # the launch acknowledgement of a background Agent/Bash call; a finished Agent returns its full report instead
     BACKGROUND_HINT = re.compile(r"\s*(async agent launched|command running in background)", re.I)
@@ -234,7 +239,8 @@ class Settled:
     def __init__(self):
         self.result, self.last = False, time.time()
         self.tools = {}  # open tool_use id -> True if it may start a background task
-        self.background = 0  # background tasks whose completion notification has not come yet
+        self.background = 0  # legacy count: background tasks whose completion notification has not come yet
+        self.started, self.finished = set(), set()  # task_ids from task_started / task_notification events
 
     def feed(self, line):
         line = line.strip()
@@ -247,6 +253,10 @@ class Settled:
             return  # plain text (a custom --cmd): only restarts the quiet time
         if not isinstance(ev, dict):
             return
+        if ev.get("type") == "system" and ev.get("subtype") in ("task_started", "task_notification"):
+            tid = ev.get("task_id")
+            if isinstance(tid, str):
+                (self.started if ev["subtype"] == "task_started" else self.finished).add(tid)
         if ev.get("type") == "result":
             origin = ev.get("origin")
             if isinstance(origin, dict) and origin.get("kind") == "task-notification":
@@ -271,9 +281,16 @@ class Settled:
 
     def idle(self, now=None):
         """Seconds the session has been quiet after its final result, else None (not settled)."""
-        if not self.result or self.tools or self.background:
+        if not self.result or self.tools or self.pending():
             return None
         return max(0.0, (now or time.time()) - self.last)
+
+
+    def pending(self):
+        """Background tasks still running: by task events if the stream has any, else the legacy count."""
+        if self.started or self.finished:
+            return len(self.started - self.finished)
+        return self.background
 
 
 def first_text(content):

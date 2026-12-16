@@ -281,6 +281,10 @@ def tool_result(tid, text):
     return ev(type="user", message={"content": [{"type": "tool_result", "tool_use_id": tid, "content": text}]})
 
 
+def sys_task(subtype, task_id, **kw):
+    return ev(type="system", subtype=subtype, task_id=task_id, **kw)
+
+
 def result(**kw):
     return ev(type="result", subtype="success", is_error=False, result="ok", **kw)
 
@@ -339,6 +343,43 @@ class SettledUnit(unittest.TestCase):
         s = self.feed(tool_use("b", "Bash", command="make", run_in_background=True),
                       tool_result("b", "Command running in background with ID: b1"), result())
         self.assertFalse(self.quiet(s))
+
+    def test_task_events_track_background_tasks(self):
+        s = self.feed(sys_task("task_started", "a1"), sys_task("task_started", "b1"), result())
+        self.assertFalse(self.quiet(s))
+        s.feed(sys_task("task_notification", "a1", status="completed"))
+        s.feed(result(origin={"kind": "task-notification"}))
+        self.assertFalse(self.quiet(s), "b1 still runs")
+        s.feed(sys_task("task_notification", "b1", status="failed"))
+        s.feed(result(origin={"kind": "task-notification"}))
+        self.assertTrue(self.quiet(s))
+
+    def test_notification_inside_a_turn_is_counted(self):
+        # 2026-12-16, agent-1: three background agents; the third one's notification arrived while the agent was
+        # still in its turn, so no result from a task notification followed. The legacy count stayed at 1 and
+        # the finished session waited ~8 min (until its own ScheduleWakeup) instead of ending after the grace.
+        launched = "Async agent launched successfully. agentId: x"
+        s = self.feed(
+            tool_use("t1", "Agent", prompt="tests"), sys_task("task_started", "w"), tool_result("t1", launched),
+            tool_use("t2", "Agent", prompt="review"), sys_task("task_started", "r"), tool_result("t2", launched),
+            result(),
+            sys_task("task_notification", "r", status="completed"), result(origin={"kind": "task-notification"}),
+            tool_use("t3", "Agent", prompt="delta review"), sys_task("task_started", "d"), tool_result("t3", launched),
+            sys_task("task_notification", "w", status="completed"), result(origin={"kind": "task-notification"}),
+            tool_use("b", "Bash", command="sh scripts/check.sh"), sys_task("task_started", "c"),
+            sys_task("task_notification", "d", status="completed"),  # mid-turn: no result of its own
+            sys_task("task_notification", "c", status="completed"), tool_result("b", "ok"),
+            result())
+        self.assertEqual(s.background, 1, "the legacy count misses the mid-turn notification")
+        self.assertTrue(self.quiet(s))
+
+    def test_notification_before_start_event_still_matches(self):
+        s = self.feed(sys_task("task_notification", "a", status="completed"), sys_task("task_started", "a"), result())
+        self.assertTrue(self.quiet(s))
+
+    def test_task_event_without_string_id_is_ignored(self):
+        s = self.feed(ev(type="system", subtype="task_started", task_id=None), result())
+        self.assertTrue(self.quiet(s))
 
     def test_error_result_after_success_unsettles(self):
         s = self.feed(result(), ev(type="result", subtype="error_during_execution", is_error=True))
