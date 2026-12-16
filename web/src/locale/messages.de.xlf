@@ -16719,6 +16719,46 @@
           <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="inbox.highPrio" datatype="html">
+        <source>High prio</source>
+        <target state="translated">Hohe Priorität</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
+          <context context-type="linenumber">164,165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="taskDetail.highPrio" datatype="html">
+        <source>High prio</source>
+        <target state="translated">Hohe Priorität</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
+          <context context-type="linenumber">196,198</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="taskDetail.highPrioNotNow" datatype="html">
+        <source> Someday and tickler tasks can&apos;t be high prio. </source>
+        <target state="translated"> Aufgaben in Irgendwann/Vielleicht oder im Tickler können keine hohe Priorität haben. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
+          <context context-type="linenumber">207,208</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.hint" datatype="html">
+        <source>You now have <x id="count" equiv-text="count"/> high-prio tasks. Are they all really above everything else?</source>
+        <target state="translated">Du hast jetzt <x id="count" equiv-text="count"/> Aufgaben mit hoher Priorität. Stehen wirklich alle über allem anderen?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-toggle.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.hintOk" datatype="html">
+        <source>OK</source>
+        <target state="translated">OK</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-toggle.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>
