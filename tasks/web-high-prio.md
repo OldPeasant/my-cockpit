@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [gtd-high-prio, web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle]
 touches: [web/src/app/features/gtd,web/src/app/features/capture]
 prio: 2
-lease_until: 2026-12-16T21:24:08Z
+lease_until: 2026-12-16T21:29:13Z
 subtasks: web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle
 releases: 0
 extended: 
