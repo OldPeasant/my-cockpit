@@ -1,6 +1,7 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import {
@@ -9,12 +10,14 @@ import {
   completeTask,
   createTask,
   getContact,
+  getDashboardSummary,
   listContexts,
   listProjects,
   listTasks,
   moveTask,
   TaskResponse,
   uncompleteTask,
+  updateTask,
 } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { addDays, localDate } from '../data';
@@ -101,11 +104,15 @@ describe('GTD list pages', () => {
     await refresh();
   }
 
+  /** The open high-prio tasks the fake dashboard counts. */
+  let highPrioTotal: number;
+
   beforeEach(() => {
     calls = [];
     failing = undefined;
     listFails = false;
     held = undefined;
+    highPrioTotal = 0;
     const api = {
       invoke: async (fn: unknown, params: Record<string, unknown> = {}) => {
         calls.push({ fn, params });
@@ -127,8 +134,18 @@ describe('GTD list pages', () => {
         if (fn === createTask) {
           return task('new', { ...(params['body'] as object), list: 'NEXT' });
         }
+        if (fn === getDashboardSummary) return { highPrio: { total: highPrioTotal, items: [] } };
         const current = items.find((t) => t.id === params['id'])!;
         if (fn === moveTask) return { ...current, ...(params['body'] as object), version: 2 };
+        if (fn === updateTask) {
+          const body = params['body'] as { highPrio?: boolean };
+          // Like the server: setting the flag stores when, clearing it drops that time.
+          const since =
+            body.highPrio === undefined
+              ? {}
+              : { highPrioSince: body.highPrio ? '2026-12-16T08:00:00Z' : undefined };
+          return { ...current, ...body, ...since, version: current.version + 1 };
+        }
         if (fn === completeTask) return { ...current, completedAt: new Date().toISOString() };
         if (fn === uncompleteTask) return { ...current, completedAt: undefined, version: 2 };
         throw new Error('unexpected call');
@@ -475,6 +492,128 @@ describe('GTD list pages', () => {
 
       expect(callsOf(uncompleteTask)).toHaveLength(1);
       expect(undo.completed).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('P toggles high prio on the focused task (SPEC.md §5.3)', () => {
+    let snack: { open: ReturnType<typeof vi.fn> };
+    const HINT = 'You now have 4 high-prio tasks. Are they all really above everything else?';
+
+    beforeEach(() => {
+      snack = { open: vi.fn() };
+      TestBed.overrideProvider(MatSnackBar, { useValue: snack });
+    });
+
+    const rowTitle = (title: string) =>
+      [...element.querySelectorAll<HTMLButtonElement>('app-task-row .title')].find(
+        (b) => b.textContent?.trim() === title,
+      )!;
+
+    async function press(target: HTMLElement, init: KeyboardEventInit = { key: 'p' }) {
+      target.focus();
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+      );
+      await refresh();
+    }
+
+    const pages = [
+      ['Waiting For', WaitingPage, { list: 'WAITING', waitingSince: today }],
+      ['Scheduled', ScheduledPage, { list: 'SCHEDULED', scheduledDate: today }],
+    ] as const;
+
+    for (const [name, page, fields] of pages) {
+      it(`${name}: P sets the flag with PATCH {highPrio: true} and lists the task first`, async () => {
+        await render(page, [
+          task('t1', { title: 'First errand', ...fields }),
+          task('t2', { title: 'Second errand', ...fields }),
+        ]);
+
+        await press(rowTitle('Second errand'));
+
+        expect(callsOf(updateTask).map((c) => c.params)).toEqual([
+          { id: 't2', 'If-Match': '"1"', body: { highPrio: true } },
+        ]);
+        expect(titles()[0]).toBe('Second errand');
+        expect(
+          [...element.querySelectorAll('app-task-row')][0].querySelector('app-high-prio-badge'),
+        ).not.toBeNull();
+      });
+
+      it(`${name}: P on a flagged task clears it`, async () => {
+        await render(page, [
+          task('t1', {
+            title: 'Flagged errand',
+            ...fields,
+            highPrio: true,
+            highPrioSince: '2026-12-01T08:00:00Z',
+          }),
+        ]);
+
+        await press(rowTitle('Flagged errand'));
+
+        expect(callsOf(updateTask)[0].params).toMatchObject({ body: { highPrio: false } });
+        expect(callsOf(getDashboardSummary)).toHaveLength(0);
+      });
+    }
+
+    it('P from the row checkbox works too; with a modifier or in an input it does nothing', async () => {
+      await render(WaitingPage, [task('t1', { title: 'Lease papers', waitingSince: today })]);
+      const check = element.querySelector<HTMLInputElement>('app-task-row input[type=checkbox]')!;
+      await press(check, { key: 'p', ctrlKey: true });
+      const input = document.createElement('input');
+      element.appendChild(input);
+      await press(input);
+      expect(callsOf(updateTask)).toHaveLength(0);
+
+      await press(check);
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      // Not completed by the key.
+      expect(callsOf(completeTask)).toHaveLength(0);
+    });
+
+    it('shows no hint when the flag makes 3 open high-prio tasks', async () => {
+      highPrioTotal = 3;
+      await render(WaitingPage, [task('t1', { title: 'Lease papers', waitingSince: today })]);
+      await press(rowTitle('Lease papers'));
+
+      expect(callsOf(getDashboardSummary)).toHaveLength(1);
+      expect(snack.open).not.toHaveBeenCalled();
+    });
+
+    it('shows the hint when the flag makes 4; the flag is set anyway', async () => {
+      highPrioTotal = 4;
+      await render(WaitingPage, [task('t1', { title: 'Lease papers', waitingSince: today })]);
+      await press(rowTitle('Lease papers'));
+
+      expect(callsOf(updateTask)[0].params).toMatchObject({ body: { highPrio: true } });
+      expect(snack.open).toHaveBeenCalledTimes(1);
+      expect(snack.open.mock.calls[0][0]).toBe(HINT);
+      expect(element.querySelector('app-high-prio-badge')).not.toBeNull();
+    });
+
+    it('sends one PATCH when P is pressed again while the first is running', async () => {
+      await render(WaitingPage, [task('t1', { title: 'Lease papers', waitingSince: today })]);
+      hold(updateTask);
+
+      await press(rowTitle('Lease papers'));
+      await press(rowTitle('Lease papers'));
+      held!.release();
+      await refresh();
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+    });
+
+    it('keeps the task unflagged when the PATCH fails', async () => {
+      await render(WaitingPage, [task('t1', { title: 'Lease papers', waitingSince: today })]);
+      failing = updateTask;
+
+      await press(rowTitle('Lease papers'));
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      expect(element.querySelector('app-high-prio-badge')).toBeNull();
+      expect(snack.open).not.toHaveBeenCalled();
     });
   });
 

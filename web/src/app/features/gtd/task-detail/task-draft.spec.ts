@@ -7,6 +7,7 @@ import {
   draftRule,
   effectiveList,
   hasChanges,
+  highPrioAllowed,
   listChoice,
   moveFor,
   patchFor,
@@ -53,6 +54,87 @@ describe('draftOf', () => {
     });
     expect(hasChanges(t, draft)).toBe(false);
     expect(patchFor(t, draft)).toEqual({});
+  });
+});
+
+describe('high prio in the form (SPEC.md §5.2)', () => {
+  const flagged = (fields: Partial<TaskResponse> = {}) =>
+    task({ highPrio: true, highPrioSince: '2026-10-10T08:00:00Z', ...fields });
+
+  it('the draft carries the flag; a task without it is off', () => {
+    expect(draftOf(task()).highPrio).toBe(false);
+    expect(draftOf(task({ highPrio: false })).highPrio).toBe(false);
+    expect(draftOf(flagged()).highPrio).toBe(true);
+    expect(hasChanges(flagged(), draftOf(flagged()))).toBe(false);
+  });
+
+  it('setting the flag patches {highPrio: true}, clearing it {highPrio: false}', () => {
+    expect(patchFor(task(), edited(task(), { highPrio: true }))).toEqual({ highPrio: true });
+    expect(patchFor(flagged(), edited(flagged(), { highPrio: false }))).toEqual({
+      highPrio: false,
+    });
+    expect(hasChanges(task(), edited(task(), { highPrio: true }))).toBe(true);
+  });
+
+  it('sends the flag together with other changes', () => {
+    expect(
+      patchFor(task(), edited(task(), { highPrio: true, title: 'Call the plumber now' })),
+    ).toEqual({ title: 'Call the plumber now', highPrio: true });
+  });
+
+  it('is allowed on the active lists, not on Someday or with a tickler', () => {
+    for (const list of ['INBOX', 'NEXT', 'WAITING', 'SCHEDULED'] as const) {
+      expect(highPrioAllowed(draftOf(task({ list })))).toBe(true);
+    }
+    expect(highPrioAllowed(draftOf(task({ list: 'SOMEDAY' })))).toBe(false);
+    expect(highPrioAllowed(edited(task(), { tickler: true, ticklerDate: '2026-11-01' }))).toBe(
+      false,
+    );
+  });
+
+  it('never sets the flag on a task going to Someday or into a tickler', () => {
+    const toSomeday = patchFor(task(), edited(task(), { list: 'SOMEDAY', highPrio: true }));
+    expect(toSomeday.highPrio).toBeUndefined();
+    const tickled = patchFor(
+      task(),
+      edited(task(), { tickler: true, ticklerDate: '2026-11-01', highPrio: true }),
+    );
+    expect(tickled.highPrio).toBeUndefined();
+  });
+
+  it('does not newly flag a done task (only open tasks may be high prio)', () => {
+    const done = task({ completedAt: '2026-10-19T09:00:00Z' });
+    expect(patchFor(done, edited(done, { highPrio: true })).highPrio).toBeUndefined();
+  });
+
+  it('can still clear the flag a done task kept (Logbook)', () => {
+    const done = flagged({ completedAt: '2026-10-19T09:00:00Z' });
+    expect(patchFor(done, edited(done, { highPrio: false }))).toEqual({ highPrio: false });
+    expect(patchFor(done, draftOf(done))).toEqual({});
+  });
+
+  describe('createRequest', () => {
+    const ID = '01890a5d-ac96-774b-bcce-b302099a8057';
+
+    it('sends highPrio: true only when set and allowed', () => {
+      const next = edited(blankTask(ID, 'NEXT', TODAY), { title: 'Fix the leak', highPrio: true });
+      expect(createRequest(ID, next)).toEqual({
+        id: ID,
+        title: 'Fix the leak',
+        list: 'NEXT',
+        highPrio: true,
+      });
+
+      const plain = edited(blankTask(ID, 'NEXT', TODAY), { title: 'Fix the leak' });
+      expect(createRequest(ID, plain)).not.toHaveProperty('highPrio');
+
+      const someday = edited(blankTask(ID, 'SOMEDAY', TODAY), { title: 'Learn', highPrio: true });
+      expect(createRequest(ID, someday)).not.toHaveProperty('highPrio');
+    });
+
+    it('a blank task starts without the flag', () => {
+      expect(draftOf(blankTask(ID, 'NEXT', TODAY)).highPrio).toBe(false);
+    });
   });
 });
 

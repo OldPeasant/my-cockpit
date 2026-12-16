@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, Subject } from 'rxjs';
 import {
   Api,
   completeTask,
+  getDashboardSummary,
   listCalendars,
   listContexts,
   listHabits,
@@ -13,6 +15,7 @@ import {
   listTasks,
   TaskResponse,
   uncompleteTask,
+  updateTask,
 } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { habit } from '../../habits/testing';
@@ -541,6 +544,97 @@ describe('TodayView', () => {
 
       expect(undo.completed).not.toHaveBeenCalled();
       expect(titlesIn('due')).toEqual(['Pay the fictitious invoice']);
+    });
+  });
+
+  describe('P toggles high prio on the focused task (SPEC.md §5.3)', () => {
+    let snack: { open: ReturnType<typeof vi.fn> };
+    let total: number;
+
+    beforeEach(() => {
+      total = 0;
+      snack = { open: vi.fn() };
+      const original = api.invoke.getMockImplementation()!;
+      api.invoke.mockImplementation((fn: unknown, params?: Record<string, unknown>) => {
+        if (fn === getDashboardSummary) return Promise.resolve({ highPrio: { total, items: [] } });
+        if (fn === updateTask) {
+          const current = [RENEW_PASSPORT, PAY_INVOICE, WATER_PLANTS].find(
+            (t) => t.id === params!['id'],
+          )!;
+          const body = params!['body'] as { highPrio: boolean };
+          return Promise.resolve({
+            ...current,
+            ...body,
+            highPrioSince: body.highPrio ? '2026-10-20T09:31:00Z' : undefined,
+            version: current.version + 1,
+          });
+        }
+        return original(fn, params);
+      });
+    });
+
+    async function pressP(section: string, init: KeyboardEventInit = {}): Promise<void> {
+      const row = root.querySelector<HTMLButtonElement>(
+        `section[aria-labelledby="today-${section}"] .title`,
+      )!;
+      row.focus();
+      row.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true, ...init }),
+      );
+      await refresh();
+    }
+
+    const patches = () => api.invoke.mock.calls.filter(([fn]) => fn === updateTask);
+    const badgeIn = (section: string) =>
+      root.querySelector(`section[aria-labelledby="today-${section}"] app-high-prio-badge`);
+
+    it('sets the flag of the task in its section with PATCH {highPrio: true}', async () => {
+      configure([{ provide: MatSnackBar, useValue: snack }]);
+      await render();
+      await answer([RENEW_PASSPORT], [PAY_INVOICE], [WATER_PLANTS]);
+
+      await pressP('due');
+
+      expect(patches()).toHaveLength(1);
+      expect(patches()[0][1]).toMatchObject({
+        id: PAY_INVOICE.id,
+        'If-Match': '"1"',
+        body: { highPrio: true },
+      });
+      expect(badgeIn('due')?.textContent).toContain('High prio');
+      expect(badgeIn('overdue')).toBeNull();
+    });
+
+    it('clears a flag and ignores P with a modifier', async () => {
+      configure([{ provide: MatSnackBar, useValue: snack }]);
+      await render();
+      const flagged = { ...RENEW_PASSPORT, highPrio: true, highPrioSince: '2026-10-01T08:00:00Z' };
+      await answer([flagged], [], []);
+
+      await pressP('overdue', { metaKey: true });
+      expect(patches()).toHaveLength(0);
+
+      await pressP('overdue');
+      expect(patches()[0][1]).toMatchObject({ body: { highPrio: false } });
+      expect(badgeIn('overdue')).toBeNull();
+    });
+
+    it('3 open high-prio tasks: no hint; 4: the hint, the flag set anyway', async () => {
+      configure([{ provide: MatSnackBar, useValue: snack }]);
+      await render();
+      await answer([RENEW_PASSPORT], [PAY_INVOICE], []);
+
+      total = 3;
+      await pressP('overdue');
+      expect(snack.open).not.toHaveBeenCalled();
+
+      total = 4;
+      await pressP('due');
+      expect(snack.open).toHaveBeenCalledTimes(1);
+      expect(snack.open.mock.calls[0][0]).toBe(
+        'You now have 4 high-prio tasks. Are they all really above everything else?',
+      );
+      expect(badgeIn('due')).not.toBeNull();
     });
   });
 

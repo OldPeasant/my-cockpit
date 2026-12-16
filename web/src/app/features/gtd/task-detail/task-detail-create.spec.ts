@@ -1,6 +1,7 @@
 import { HttpContext } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import {
@@ -9,6 +10,7 @@ import {
   createProject,
   createTask,
   CreateTaskRequest,
+  getDashboardSummary,
   getTask,
   listChecklistItems,
   listContexts,
@@ -349,6 +351,76 @@ describe('TaskDetail in create mode', () => {
     expect(callsOf(updateTask)).toHaveLength(0);
     expect(host.created.map((task) => task.id)).toEqual([body.id]);
     expect(host.created[0].title).toBe('Call the plumber');
+  });
+
+  describe('High prio (SPEC.md §5.2)', () => {
+    let snack: { open: ReturnType<typeof vi.fn> };
+    let total: number;
+    const box = () => field('#td-high-prio');
+
+    beforeEach(() => {
+      total = 0;
+      snack = { open: vi.fn() };
+      TestBed.overrideProvider(MatSnackBar, { useValue: snack });
+      answer = (fn) =>
+        fn === getDashboardSummary
+          ? Promise.resolve({ highPrio: { total, items: [] } })
+          : undefined;
+    });
+
+    async function flag(): Promise<void> {
+      box().checked = true;
+      box().dispatchEvent(new Event('change'));
+      await refresh();
+    }
+
+    it('starts unchecked; a checked flag is sent with the new task, 3 open: no hint', async () => {
+      total = 3;
+      await render('NEXT');
+      expect(box().checked).toBe(false);
+      await type('#td-title', 'Fix the fictitious leak');
+      await flag();
+      await add();
+
+      expect(posts()).toHaveLength(1);
+      expect(posts()[0]).toMatchObject({ title: 'Fix the fictitious leak', highPrio: true });
+      expect(callsOf(getDashboardSummary)).toHaveLength(1);
+      expect(snack.open).not.toHaveBeenCalled();
+    });
+
+    it('4 open after adding a flagged task: the hint; the task is created anyway', async () => {
+      total = 4;
+      await render('WAITING');
+      await type('#td-title', 'Fix the fictitious leak');
+      await flag();
+      await add();
+
+      expect(posts()[0].highPrio).toBe(true);
+      expect(host.created).toHaveLength(1);
+      expect(snack.open).toHaveBeenCalledTimes(1);
+      expect(snack.open.mock.calls[0][0]).toBe(
+        'You now have 4 high-prio tasks. Are they all really above everything else?',
+      );
+    });
+
+    it('an unflagged task is created without the flag and without counting', async () => {
+      await render('NEXT');
+      await type('#td-title', 'Fix the fictitious leak');
+      await add();
+
+      expect(posts()[0]).not.toHaveProperty('highPrio');
+      expect(callsOf(getDashboardSummary)).toHaveLength(0);
+    });
+
+    it('cannot be set for a new Someday task', async () => {
+      await render('SOMEDAY');
+      expect(box().disabled).toBe(true);
+      await type('#td-title', 'Learn the fictitious cello');
+      await add();
+
+      expect(posts()[0]).not.toHaveProperty('highPrio');
+      expect(callsOf(getDashboardSummary)).toHaveLength(0);
+    });
   });
 
   it('Ctrl+Enter adds the task too', async () => {

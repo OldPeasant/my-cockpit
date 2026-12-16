@@ -161,4 +161,93 @@ describe('TaskRow', () => {
     expect(opened).toEqual([value]);
     expect(check.checked).toBe(false);
   });
+
+  describe('P key (SPEC.md §5.3)', () => {
+    let prio: TaskResponse[];
+    let toggled: TaskResponse[];
+    let opened: TaskResponse[];
+
+    function renderWatched(value: TaskResponse): void {
+      render(value);
+      document.body.appendChild(element);
+      prio = [];
+      toggled = [];
+      opened = [];
+      fixture.componentInstance.togglePrio.subscribe((t) => prio.push(t));
+      fixture.componentInstance.toggleDone.subscribe((t) => toggled.push(t));
+      fixture.componentInstance.open.subscribe((t) => opened.push(t));
+    }
+
+    afterEach(() => element?.remove());
+
+    function press(target: HTMLElement, init: KeyboardEventInit): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    it('emits togglePrio with the task on P from the focused title or checkbox, and handles it', () => {
+      const value = task();
+      renderWatched(value);
+      const title = element.querySelector<HTMLButtonElement>('.title')!;
+      const check = element.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+
+      title.focus();
+      const fromTitle = press(title, { key: 'p' });
+      const fromCheck = press(check, { key: 'P', shiftKey: true });
+
+      expect(prio).toEqual([value, value]);
+      // Handled: page shortcuts (the Inbox's P = process) see defaultPrevented.
+      expect(fromTitle.defaultPrevented).toBe(true);
+      expect(fromCheck.defaultPrevented).toBe(true);
+      // P neither completes nor opens the task.
+      expect(toggled).toEqual([]);
+      expect(opened).toEqual([]);
+      expect(check.checked).toBe(false);
+    });
+
+    it('ignores P typed into an input or a textarea inside the row', () => {
+      renderWatched(task());
+      const row = element.querySelector('.row') ?? element;
+      const input = document.createElement('input');
+      input.type = 'text';
+      const area = document.createElement('textarea');
+      row.append(input, area);
+
+      const inInput = press(input, { key: 'p' });
+      const inArea = press(area, { key: 'p' });
+
+      expect(prio).toEqual([]);
+      expect(inInput.defaultPrevented).toBe(false);
+      expect(inArea.defaultPrevented).toBe(false);
+    });
+
+    it('ignores P with a modifier, a repeat, and other keys', () => {
+      renderWatched(task());
+      const title = element.querySelector<HTMLButtonElement>('.title')!;
+
+      for (const init of [
+        { key: 'p', ctrlKey: true },
+        { key: 'p', metaKey: true },
+        { key: 'p', altKey: true },
+        { key: 'p', repeat: true },
+        { key: 'o' },
+        { key: 'Enter' },
+      ]) {
+        expect(press(title, init).defaultPrevented).toBe(false);
+      }
+      expect(prio).toEqual([]);
+    });
+
+    it('emits the current task after the input changed', () => {
+      renderWatched(task());
+      const flagged = task({ highPrio: true, highPrioSince: '2026-10-19T08:00:00Z', version: 2 });
+      fixture.componentRef.setInput('task', flagged);
+      fixture.detectChanges();
+
+      press(element.querySelector<HTMLButtonElement>('.title')!, { key: 'p' });
+
+      expect(prio).toEqual([flagged]);
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import {
@@ -12,6 +13,7 @@ import {
   ConvertToEventRequest,
   EventResponse,
   createProject,
+  getDashboardSummary,
   deleteTask,
   listContexts,
   listProjects,
@@ -380,6 +382,206 @@ describe('InboxPage', () => {
         body: { list: 'SOMEDAY' },
       });
       expect(title()).toBe('New flag');
+    });
+  });
+
+  describe('high prio toggle (SPEC.md §5.2, §5.3)', () => {
+    let snack: { open: ReturnType<typeof vi.fn> };
+    /** The open high-prio tasks the fake dashboard counts after a flag was set. */
+    let total: number;
+    const prioButton = () => element.querySelector<HTMLButtonElement>('button.high-prio-toggle');
+    const patches = () => callsOf(updateTask).map((call) => call.params);
+    const rowTitle = (id: string) =>
+      [...element.querySelectorAll<HTMLButtonElement>('app-task-row .title')].find(
+        (b) => b.textContent?.trim() === `Item ${id}`,
+      )!;
+    const HINT = 'You now have 4 high-prio tasks. Are they all really above everything else?';
+
+    beforeEach(() => {
+      total = 0;
+      snack = { open: vi.fn() };
+      TestBed.overrideProvider(MatSnackBar, { useValue: snack });
+      answer = (fn) =>
+        fn === getDashboardSummary
+          ? Promise.resolve({ highPrio: { total, items: [] } })
+          : undefined;
+    });
+
+    it('P on a focused row sets the flag and does not start processing', async () => {
+      await render([task('t1'), task('t2')]);
+      const row = rowTitle('t2');
+      row.focus();
+
+      await press('p', row);
+
+      expect(patches()).toEqual([{ id: 't2', 'If-Match': '"1"', body: { highPrio: true } }]);
+      expect(element.querySelector('.desk')).toBeNull();
+      expect(element.querySelectorAll('app-task-row').length).toBe(2);
+    });
+
+    it('P on a focused flagged row clears the flag', async () => {
+      await render([task('t1', { highPrio: true, highPrioSince: '2026-12-01T08:00:00Z' })]);
+
+      await press('P', rowTitle('t1'));
+
+      expect(patches()[0]).toMatchObject({ id: 't1', body: { highPrio: false } });
+      expect(callsOf(getDashboardSummary)).toHaveLength(0);
+      expect(element.querySelector('.desk')).toBeNull();
+    });
+
+    it('P outside a row still starts processing', async () => {
+      await render([task('t1')]);
+      await press('p');
+      expect(title()).toBe('Item t1');
+      expect(callsOf(updateTask)).toHaveLength(0);
+    });
+
+    it('processing offers a High prio button (aria-pressed) that toggles the current item', async () => {
+      await render([task('t1'), task('t2')]);
+      await press('p');
+      expect(prioButton()!.textContent).toContain('High prio');
+      expect(prioButton()!.getAttribute('aria-pressed')).toBe('false');
+
+      prioButton()!.click();
+      await refresh();
+
+      expect(patches()).toEqual([{ id: 't1', 'If-Match': '"1"', body: { highPrio: true } }]);
+      // The item is still being processed, now shown as high prio.
+      expect(title()).toBe('Item t1');
+      expect(left()).toBe('2 items left');
+      expect(prioButton()!.getAttribute('aria-pressed')).toBe('true');
+
+      // Processing goes on with the version the PATCH returned.
+      await press('n');
+      expect(callsOf(moveTask)[0].params).toMatchObject({ id: 't1', 'If-Match': '"2"' });
+      expect(title()).toBe('Item t2');
+    });
+
+    it('P in processing toggles the current item instead of an action', async () => {
+      await render([task('t1')]);
+      await press('p');
+
+      await press('p');
+      expect(patches()).toEqual([{ id: 't1', 'If-Match': '"1"', body: { highPrio: true } }]);
+      expect(prioButton()!.getAttribute('aria-pressed')).toBe('true');
+      expect(callsOf(moveTask)).toHaveLength(0);
+      expect(title()).toBe('Item t1');
+    });
+
+    it('P in processing is ignored in a text field and while a prompt is open', async () => {
+      await render([task('t1')]);
+      await press('p');
+      const input = document.createElement('input');
+      element.appendChild(input);
+      await press('p', input);
+      await press('w');
+      await press('p', element.querySelector<HTMLInputElement>('.prompt input')!);
+      await press('p');
+
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(element.querySelector('.prompt')).not.toBeNull();
+    });
+
+    it('shows no hint when setting the flag makes 3 open high-prio tasks', async () => {
+      total = 3;
+      await render([task('t1')]);
+      await press('p');
+      await press('p');
+
+      expect(patches()[0]).toMatchObject({ body: { highPrio: true } });
+      expect(callsOf(getDashboardSummary)).toHaveLength(1);
+      expect(snack.open).not.toHaveBeenCalled();
+    });
+
+    it('shows the hint when setting the flag makes 4; the flag is set anyway', async () => {
+      total = 4;
+      await render([task('t1')]);
+      await press('p');
+      await press('p');
+
+      expect(patches()[0]).toMatchObject({ body: { highPrio: true } });
+      expect(prioButton()!.getAttribute('aria-pressed')).toBe('true');
+      expect(snack.open).toHaveBeenCalledTimes(1);
+      expect(snack.open.mock.calls[0][0]).toBe(HINT);
+      // Non-blocking: processing goes on.
+      expect(title()).toBe('Item t1');
+    });
+
+    it('an action while the flag is being saved does not write a stale version', async () => {
+      let finish!: () => void;
+      answer = (fn, params) => {
+        if (fn === getDashboardSummary) return Promise.resolve({ highPrio: { total, items: [] } });
+        if (fn !== updateTask) return undefined;
+        return new Promise((resolve) => {
+          finish = () => resolve({ ...task('t1'), ...(params['body'] as object), version: 2 });
+        });
+      };
+      await render([task('t1'), task('t2')]);
+      await press('p');
+      await press('p');
+      await press('n');
+      // A second P before the server answered sends nothing either.
+      await press('p');
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      expect(callsOf(moveTask).filter((call) => call.params['If-Match'] === '"1"')).toEqual([]);
+
+      finish();
+      await refresh();
+      // Whether the early N was dropped or waited for the PATCH, Next goes out with version 2.
+      if (title() === 'Item t1') await press('n');
+
+      expect(callsOf(moveTask)).toHaveLength(1);
+      expect(callsOf(moveTask)[0].params).toMatchObject({ id: 't1', 'If-Match': '"2"' });
+      expect(title()).toBe('Item t2');
+    });
+
+    it('a prompt confirmed while the flag is being saved does not write a stale version', async () => {
+      let finish!: () => void;
+      answer = (fn, params) => {
+        if (fn === getDashboardSummary) return Promise.resolve({ highPrio: { total, items: [] } });
+        if (fn !== updateTask) return undefined;
+        return new Promise((resolve) => {
+          finish = () => resolve({ ...task('t1'), ...(params['body'] as object), version: 2 });
+        });
+      };
+      await render([task('t1')]);
+      await press('p');
+      await press('w');
+      prioButton()!.click();
+      await refresh();
+      element.querySelector<HTMLFormElement>('.prompt')!.requestSubmit();
+      await refresh();
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      expect(callsOf(moveTask).filter((call) => call.params['If-Match'] === '"1"')).toEqual([]);
+
+      finish();
+      await refresh();
+      const prompt = element.querySelector<HTMLFormElement>('.prompt');
+      if (prompt) {
+        prompt.requestSubmit();
+        await refresh();
+      }
+      expect(callsOf(moveTask)).toHaveLength(1);
+      expect(callsOf(moveTask)[0].params).toMatchObject({
+        id: 't1',
+        'If-Match': '"2"',
+        body: { list: 'WAITING' },
+      });
+    });
+
+    it('a refused PATCH leaves the item unflagged and shows no hint', async () => {
+      total = 4;
+      answer = (fn) => (fn === updateTask ? Promise.reject(new Error('412')) : undefined);
+      await render([task('t1')]);
+      await press('p');
+      await press('p');
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      expect(prioButton()!.getAttribute('aria-pressed')).toBe('false');
+      expect(snack.open).not.toHaveBeenCalled();
+      expect(title()).toBe('Item t1');
     });
   });
 

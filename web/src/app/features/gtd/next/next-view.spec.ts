@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, Subject } from 'rxjs';
@@ -13,6 +14,7 @@ import {
   AreaResponse,
   completeTask,
   ContextResponse,
+  getDashboardSummary,
   listAreas,
   listContexts,
   listProjects,
@@ -22,6 +24,7 @@ import {
   SettingsPatch,
   TaskResponse,
   uncompleteTask,
+  updateTask,
 } from '../../../api/generated';
 import { ChangeEventsService } from '../../../core/events';
 import { SettingsService } from '../../settings/settings.service';
@@ -359,6 +362,104 @@ describe('NextView', () => {
       await open('/next');
 
       expect(shownTitles()).toEqual(['Open one', 'Done flag']);
+    });
+  });
+
+  describe('P toggles high prio on the focused task (SPEC.md §5.3)', () => {
+    let snack: { open: ReturnType<typeof vi.fn> };
+    let total: number;
+
+    beforeEach(() => {
+      total = 0;
+      snack = { open: vi.fn() };
+      TestBed.overrideProvider(MatSnackBar, { useValue: snack });
+      const original = api.invoke.getMockImplementation()!;
+      api.invoke.mockImplementation(async (fn: unknown, params?: Record<string, unknown>) => {
+        if (fn === getDashboardSummary) return { highPrio: { total, items: [] } };
+        if (fn === updateTask) {
+          const current = serverTasks.find((t) => t.id === params!['id'])!;
+          const body = params!['body'] as { highPrio: boolean };
+          return {
+            ...current,
+            ...body,
+            highPrioSince: body.highPrio ? '2026-12-16T08:00:00Z' : undefined,
+            version: current.version + 1,
+          };
+        }
+        return original(fn, params);
+      });
+    });
+
+    async function pressP(title: string, init: KeyboardEventInit = {}): Promise<void> {
+      const row = [...root.querySelectorAll<HTMLButtonElement>('ul.tasks .title')].find(
+        (b) => b.textContent!.trim() === title,
+      )!;
+      row.focus();
+      row.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true, ...init }),
+      );
+      await stable();
+    }
+
+    const patches = () => api.invoke.mock.calls.filter(([fn]) => fn === updateTask);
+
+    it('sets the flag with PATCH {highPrio: true}; the task moves first with its badge', async () => {
+      serverTasks = [CALL_PLUMBER, WRITE_REPORT, WATER_PLANTS];
+      await open('/next');
+
+      await pressP('Water the plants');
+
+      expect(patches()).toHaveLength(1);
+      expect(patches()[0][1]).toMatchObject({
+        id: WATER_PLANTS.id,
+        'If-Match': '"1"',
+        body: { highPrio: true },
+      });
+      expect(shownTitles()[0]).toBe('Water the plants');
+      expect(root.querySelector('ul.tasks > li app-high-prio-badge')).not.toBeNull();
+    });
+
+    it('clears the flag of a flagged task', async () => {
+      serverTasks = [
+        { ...WATER_PLANTS, highPrio: true, highPrioSince: '2026-12-01T08:00:00Z' },
+        CALL_PLUMBER,
+      ];
+      await open('/next');
+
+      await pressP('Water the plants');
+
+      expect(patches()[0][1]).toMatchObject({ body: { highPrio: false } });
+      expect(root.querySelector('app-high-prio-badge')).toBeNull();
+    });
+
+    it('ignores P with a modifier and P typed in the preset name field', async () => {
+      serverTasks = [WATER_PLANTS];
+      await open('/next');
+      await pressP('Water the plants', { ctrlKey: true });
+      const input = document.createElement('input');
+      root.appendChild(input);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', bubbles: true }));
+      await stable();
+
+      expect(patches()).toHaveLength(0);
+    });
+
+    it('3 open high-prio tasks: no hint; 4: the hint, the flag set anyway', async () => {
+      serverTasks = [WATER_PLANTS, CALL_PLUMBER];
+      await open('/next');
+
+      total = 3;
+      await pressP('Water the plants');
+      expect(snack.open).not.toHaveBeenCalled();
+
+      total = 4;
+      await pressP('Call the plumber');
+      expect(patches()[1][1]).toMatchObject({ id: CALL_PLUMBER.id, body: { highPrio: true } });
+      expect(snack.open).toHaveBeenCalledTimes(1);
+      expect(snack.open.mock.calls[0][0]).toBe(
+        'You now have 4 high-prio tasks. Are they all really above everything else?',
+      );
+      expect(root.querySelectorAll('app-high-prio-badge')).toHaveLength(2);
     });
   });
 

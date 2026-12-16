@@ -2,6 +2,7 @@ import { HttpContext } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import {
@@ -15,6 +16,7 @@ import {
   ConvertToEventRequest,
   deleteTask,
   EventResponse,
+  getDashboardSummary,
   getTask,
   listChecklistItems,
   listContexts,
@@ -381,6 +383,137 @@ describe('TaskDetail', () => {
       events.next({ type: 'TASK', id: 't1', op: 'UPDATED' } as ChangeEvent);
       await refresh();
       expect(badge()).toBeNull();
+    });
+  });
+
+  describe('high prio checkbox (SPEC.md §5.2, §5.3)', () => {
+    let snack: { open: ReturnType<typeof vi.fn> };
+    /** The open high-prio tasks the fake dashboard counts. */
+    let total: number;
+    const HINT = 'You now have 4 high-prio tasks. Are they all really above everything else?';
+    const box = () => field('#td-high-prio');
+    const counts = () => callsOf(getDashboardSummary);
+
+    beforeEach(() => {
+      total = 0;
+      snack = { open: vi.fn() };
+      TestBed.overrideProvider(MatSnackBar, { useValue: snack });
+      answer = (fn) =>
+        fn === getDashboardSummary
+          ? Promise.resolve({ highPrio: { total, items: [] } })
+          : undefined;
+    });
+
+    async function check(on: boolean): Promise<void> {
+      box().checked = on;
+      box().dispatchEvent(new Event('change'));
+      await refresh();
+    }
+
+    it('shows the flag, labelled "High prio"', async () => {
+      await render(task({ highPrio: true, highPrioSince: '2026-10-10T08:00:00Z' }));
+      expect(box().checked).toBe(true);
+      expect(box().disabled).toBe(false);
+      expect(element.querySelector('label[for="td-high-prio"]')?.textContent?.trim()).toBe(
+        'High prio',
+      );
+
+      element.remove();
+      await render(task());
+      expect(box().checked).toBe(false);
+    });
+
+    it('checking it and saving PATCHes {highPrio: true}; 3 open high-prio tasks: no hint', async () => {
+      total = 3;
+      await render();
+      await check(true);
+      expect(saveButton().disabled).toBe(false);
+
+      await save();
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      expect(callsOf(updateTask)[0].params).toMatchObject({
+        id: 't1',
+        'If-Match': '"1"',
+        body: { highPrio: true },
+      });
+      expect(counts()).toHaveLength(1);
+      expect(snack.open).not.toHaveBeenCalled();
+      expect(box().checked).toBe(true);
+    });
+
+    it('4 open high-prio tasks after saving: the hint, the flag saved anyway', async () => {
+      total = 4;
+      await render();
+      await check(true);
+      await save();
+
+      expect(callsOf(updateTask)[0].params['body']).toEqual({ highPrio: true });
+      expect(snack.open).toHaveBeenCalledTimes(1);
+      expect(snack.open.mock.calls[0][0]).toBe(HINT);
+      expect(text()).toContain('Saved');
+      expect(box().checked).toBe(true);
+    });
+
+    it('unchecking clears the flag without counting', async () => {
+      total = 9;
+      await render(task({ highPrio: true, highPrioSince: '2026-10-10T08:00:00Z' }));
+      await check(false);
+      await save();
+
+      expect(callsOf(updateTask)[0].params['body']).toEqual({ highPrio: false });
+      expect(counts()).toHaveLength(0);
+      expect(snack.open).not.toHaveBeenCalled();
+    });
+
+    it('saving other fields of a flagged task does not count again', async () => {
+      total = 9;
+      await render(task({ highPrio: true, highPrioSince: '2026-10-10T08:00:00Z' }));
+      await type('#td-title', 'Call the plumber again');
+      await save();
+
+      expect(callsOf(updateTask)[0].params['body']).toEqual({ title: 'Call the plumber again' });
+      expect(counts()).toHaveLength(0);
+    });
+
+    it('is disabled with an explanation for a Someday task and after choosing Someday', async () => {
+      await render(task({ list: 'SOMEDAY' }));
+      expect(box().disabled).toBe(true);
+      expect(box().getAttribute('aria-describedby')).toBe('td-high-prio-hint');
+      expect(text()).toContain("Someday and tickler tasks can't be high prio.");
+
+      element.remove();
+      await render(task());
+      expect(box().disabled).toBe(false);
+      expect(box().getAttribute('aria-describedby')).toBeNull();
+      await check(true);
+      await choose('#td-list', 'SOMEDAY');
+      expect(box().disabled).toBe(true);
+      expect(box().checked).toBe(false);
+
+      await save();
+      // Only the move; the flag is not sent for a Someday task.
+      expect(callsOf(moveTask)[0].params['body']).toEqual({ list: 'SOMEDAY' });
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(counts()).toHaveLength(0);
+    });
+
+    it('does not offer to newly flag a done task', async () => {
+      await render(task({ completedAt: '2026-10-19T09:00:00Z' }));
+      expect(box().disabled).toBe(true);
+    });
+
+    it('no hint when the PATCH is refused', async () => {
+      total = 4;
+      await render();
+      await check(true);
+      answer = (fn) =>
+        fn === updateTask ? Promise.reject(new ApiError(503, 'Service Unavailable')) : undefined;
+
+      await save();
+
+      expect(snack.open).not.toHaveBeenCalled();
+      expect(counts()).toHaveLength(0);
     });
   });
 
