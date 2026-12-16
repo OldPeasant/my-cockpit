@@ -1,0 +1,19 @@
+---
+title: Web high prio toggle, P key and hint
+status: todo
+owner:
+deps: [gtd-high-prio, web-high-prio-badge]
+prio: 2
+parent: web-high-prio
+---
+## Goal
+Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which was split.
+Goal: Toggle the flag (PATCH `highPrio`) in the task edit form, task detail and Inbox processing, plus the `P` key in list views, with the >3 hint (SPEC.md §5.2, §5.3). Touches web/src/app/features/gtd/task-detail, gtd/inbox, gtd/ui, gtd/lists, gtd/next, gtd/today.
+
+## Acceptance criteria
+- [ ] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in list views when not in an input (no conflict with existing shortcuts)
+- [ ] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4 high-prio tasks. Are they all really above everything else?"); the flag is set anyway
+- [ ] Unit tests for toggle, P key (ignored in inputs) and hint (3 vs 4); `cd web && npm run check` and `sh scripts/check.sh` pass
+
+## Notes
+- Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.

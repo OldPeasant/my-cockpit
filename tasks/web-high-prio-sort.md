@@ -1,0 +1,18 @@
+---
+title: Web high prio list sorting
+status: todo
+owner:
+deps: [gtd-high-prio]
+prio: 2
+parent: web-high-prio
+---
+## Goal
+Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which was split.
+Goal: Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (SPEC.md §5.3). Touches web/src/app/features/gtd/data, gtd/lists, gtd/next, gtd/today, gtd/inbox.
+
+## Acceptance criteria
+- [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest `highPrioSince` first), then "New today", then the rest in their normal order; filters and presets still apply. Project detail keeps its manual order
+- [ ] One shared, pure sort helper with unit tests (high prio ordering, with New today, with filters/presets); `cd web && npm run check` and `sh scripts/check.sh` pass
+
+## Notes
+- Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.

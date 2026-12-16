@@ -1,11 +1,14 @@
 ---
 title: Web: high prio badge, toggle, sorting and hint
-status: in_progress
-owner: dell26/agent-1
-deps: [gtd-high-prio]
+status: todo
+owner: 
+deps: [gtd-high-prio, web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle]
 touches: [web/src/app/features/gtd,web/src/app/features/capture]
 prio: 2
-lease_until: 2026-12-16T19:59:33Z
+lease_until: 
+subtasks: web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle
+releases: 0
+extended: 
 ---
 ## Goal
 High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`).
@@ -23,3 +26,4 @@ High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High 
 - [ ] Capture dialog preview shows `!!` as high prio
 - [ ] Unit tests for sorting (with New today and filters), badge, toggle, hint; `cd web && npm run check` and
   `sh scripts/check.sh` pass. Use the frontend-design skill for the badge
+- split by dell26/agent-1: into web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle. Nothing implemented yet; too big for one session with the quality gate (badge, sorting across 6 lists, toggle+P+hint, capture preview). Split into badge, sort, toggle; parent only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/web-high-prio (if anything), verify the acceptance criteria end to end, done.
