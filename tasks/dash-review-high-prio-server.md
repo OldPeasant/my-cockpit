@@ -1,11 +1,11 @@
 ---
 title: Server: high prio dashboard section and weekly review block
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio]
 touches: [server/src/main/kotlin/ch/sonensei/cockpit/dashboard,server/src/main/kotlin/ch/sonensei/cockpit/review,server/src/main/kotlin/ch/sonensei/cockpit/core/settings/infra/DashboardSettings.kt,server/src/test/kotlin/ch/sonensei/cockpit/dashboard,server/src/test/kotlin/ch/sonensei/cockpit/review,api/openapi.yaml,web/src/app/api/generated,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-16T14:23:25Z
+lease_until: 
 ---
 ## Goal
 Server data for the high-prio dashboard widget (SPEC.md §8.7 "High prio widget") and the "High prio" block of weekly
@@ -33,3 +33,4 @@ review step 6 (SPEC.md §8.6).
 - ASSUMPTION (2026-12-16 13:57+0100 by dell26/agent-1): dashboardWidgets layout migration is done on read/write in SettingType.TextList(normalize=...) (small change in core/settings/domain/SettingDefinition.kt): a non-empty stored layout without highPrio gets 'highPrio' inserted after the today entry (or appended when today is absent); the empty default stays empty (= clients' default, whose order web/android tasks set)
 - ASSUMPTION (2026-12-16 13:57+0100 by dell26/agent-1): High prio tasks for dashboard and review are read via TaskService.list(TaskFilter()) and filtered in memory (no gtd repository query added, gtd is outside touches); fine for a single-user task count
 - ASSUMPTION (2026-12-16 13:57+0100 by dell26/agent-1): Review NEXT_ACTIONS response gets an optional 'highPrio' array (TaskResponse items) next to 'items'; dashboard highPrio items compute 'overdue' from dueDate < summary date
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 89s on 794b91d74; criteria verified 5/5
