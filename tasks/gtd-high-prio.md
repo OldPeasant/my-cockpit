@@ -1,0 +1,30 @@
+---
+title: Server: high prio flag on tasks (model, API, rules, !! capture, backup)
+status: todo
+owner:
+deps: []
+touches: [server/src/main/kotlin/ch/sonensei/cockpit/gtd,server/src/main/resources/db/migration/gtd,server/src/test/kotlin/ch/sonensei/cockpit/gtd,api/openapi.yaml,web/src/app/api/generated]
+prio: 2
+---
+## Goal
+Server side of the **high prio** flag (SPEC.md §5.1, §5.2 "High prio", §4.5 `!!`): a single on/off flag on a task for the
+rare task that is above everything else. Stored as a timestamp so clients can show its age and sort by it.
+
+## Acceptance criteria
+- [ ] New Flyway migration in `db/migration/gtd/` adds nullable `task.high_prio_since` (timestamptz); no edit of applied migrations
+- [ ] Task API: responses carry `highPrio` (boolean) and `highPrioSince` (ISO-8601, nullable, read-only); create and
+  update accept `highPrio`. `true` sets `highPrioSince` to now, `true` again keeps the original time, `false` clears it.
+  ETag/If-Match and Problem Details behave as for other fields
+- [ ] Moving a task to SOMEDAY or setting a `ticklerDate` clears the flag (also through Inbox processing / list moves
+  that do this). Completing keeps the value. The next occurrence of a recurring task starts without the flag
+- [ ] Capture syntax: a standalone `!!` token sets high prio on the captured task, is shown in the capture preview
+  response, and does not break `!today`/`!tomorrow`/`!yyyy-MM-dd`
+- [ ] Backup/restore includes `high_prio_since`; the GTD backup round-trip test covers a high-prio task
+- [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`)
+- [ ] Tests for set / set-again keeps time / clear / Someday clears / tickler clears / recurrence / `!!`.
+  `cd server && ./gradlew check` and `sh scripts/check.sh` pass
+
+## Notes
+- Owner's request 2026-12-16: one flag, no priority levels, meant to stay rare. Spec amendment in commit
+  "SPEC: high prio flag for tasks".
+- No dashboard or review changes here (`dash-review-high-prio-server`).
