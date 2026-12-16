@@ -1,34 +1,44 @@
 # Code Review
 
-Date: 2026-12-16
+Date: 2026-12-17
 
-Task: and-high-prio-toggle - Android high prio toggle and more-than-3 hint
+Task: and-high-prio-toggle - Android high prio toggle and more-than-3 hint (round 2, final revision)
 
-Scope: task commits 1f82bcd47, b712987f2, d0af0522d (`git diff 3e94b33ac..d0af0522d`), Android only. Reviewed by reading code; Gradle was not run (parent's instruction).
+Scope: all task changes `git diff 32564acdf..7985d64f2` (task commits 318d14d41, b1535edb9, 6b0259178, fc588bd8e, e86d6e57e, d0a0fff4f, 7985d64f2 plus merges of main that bring no task-scoped code), Android only. Reviewed by reading code and tests; Gradle was not run (parent's instruction: a test-writer runs it in parallel).
 
 Requirements:
-- tasks/and-high-prio-toggle.md (acceptance criteria, recorded assumption on counting via dashboard summary and the create form waiting for the hint)
+- tasks/and-high-prio-toggle.md (acceptance criteria; recorded assumptions on counting via the dashboard summary, the create form waiting for the hint, and Inbox flag only with Next/Waiting/Schedule; owner note deferring CR-2 and CR-3)
 - SPEC.md §5.2 (high prio rules, "more than 3" hint), §5.3 (display)
 - AGENTS.md project notes (conventions, i18n EN+DE, lint)
+- Round-1 review (this file, previous revision) and reviews/and-high-prio-toggle/tests.md
 - Existing Android conventions in gtd/task and gtd/inbox
 
 Git range:
 - Branch: main
-- HEAD: d0af0522d
-- Base/start: 3e94b33ac0684f3967070a58e8afd771cc80d35e
-- Commits reviewed: 3
+- HEAD: 7985d64f220b6a0c8b4c0cbb2c5d9d8ae43fb415
+- Base/start: 32564acdf55208fe6c7a7b2389848a6aac942110
+- Commits reviewed: 10 (7 task commits, 3 merges)
 - Uncommitted changes: none
 
-Summary: 0 P0, 1 P1, 0 P2, 3 P3
+Summary: 0 P0, 0 P1, 0 P2, 2 P3 (both deferred by the owner as accepted)
+
+## Changes since round 1
+
+- Production code: only 7985d64f2 (TW-1), which adds `state.problems[TaskField.HIGH_PRIO]?.let { ProblemText(TaskField.HIGH_PRIO, it) }` under `HighPrioSwitch` (`TaskDetailScreen.kt:986`). This is correct and needed: round 1 added `HIGH_PRIO("highPrio")` to `TaskField`, so `refused()` (`TaskDetailViewModel.kt:779`) placed a server `highPrio` problem on the field and suppressed the `Failed` message, but nothing rendered it. Now it shows with the field's error test tag, like the other fields; `requiredMessage` is not reached because only `FieldProblem.Server` is ever set for this field. `changed()` (`TaskDetailViewModel.kt:1065`) clears the problem only when `savedHighPrio` changes, consistent with the other fields.
+- Tests: `TaskDraftHighPrioTest`, `TaskDetailHighPrioViewModelTest`, `TaskDetailHighPrioScreenTest`, `InboxHighPrioRepositoryTest`, `InboxHighPrioHintTest`, `InboxHighPrioScreenTest`, `HighPrioCounterTest`, plus plural strings in `HighPrioAgeTest`.
+
+## Round-1 findings status
+
+- CR-1 (P1, task detail/create tests missing): resolved. `TaskDraftHighPrioTest` covers `createRequest` (sent only when allowed and on), the PATCH (sent only when allowed and changed, not on a move to SOMEDAY or into the tickler, sent after a move from SOMEDAY to Next) and server error mapping. `TaskDetailHighPrioViewModelTest` covers the edit hint above 3, none at exactly 3 or without a count, none when already flagged or cleared or refused, the move to Someday, clearing the hint message, and the create path (hint kept for the closing form, no message at 3 or without count, no count for an unflagged task, offline create). `TaskDetailHighPrioScreenTest` covers the switch on/off and PATCH, disabled on SOMEDAY, the TW-1 problem text, the create form showing the hint before closing and closing at once without a hint, and EN/DE plurals.
+- CR-4 (P3, InboxRepository untested): resolved. `InboxHighPrioRepositoryTest` exercises the real repository with fakes for Next/Waiting/Schedule (flag patched with the cached version), Someday/Tickler/Done/Trash (no `highPrio` sent, other changes still sent), the `clarified` retry cache in both directions, and a reloaded item newer than the cache.
+- CR-2, CR-3 (P3): unchanged in code, deferred by the owner as accepted (task note "unhold by Peter Gürtler"). Kept below for the record.
 
 ## What was checked and found correct
 
-- Task form: `TaskDraft.highPrio` is loaded from the task, sent in `createRequest` only when allowed and true, and in the PATCH only when allowed and changed (`TaskField.HIGH_PRIO`), so a move to SOMEDAY or into the tickler lets the server clear the flag instead of sending a contradicting value (SPEC §5.2). The PATCH still goes through `source.update` with the task version (If-Match as before). The switch is disabled and shown off on SOMEDAY or with a tickler.
-- Hint in the edit path fires only when the saved result is high prio and the task was not before; in the create path only when the created task is high prio. The create form stays read-only (`readOnly` includes `created != null`) while the hint shows, so no double create; it closes when the message is dismissed.
-- Inbox: `Clarification.highPrio` is part of `patchFrom` and `of`; for Someday/Tickler/Done the repository replaces it with the last saved value (`savedHighPrio`, respecting the `clarified` retry cache), so nothing is sent for actions that clear or ignore it. Hint only for Next/Waiting/Schedule after `Processed`.
-- `DashboardHighPrioCounter` rethrows cancellation and swallows other failures to `null` (no hint), matching the recorded assumption; the server `highPrio` section `total` counts all open high-prio tasks of any list (DashboardSummaryService.highPrioTasks). No other `DashboardApi` provider exists, so the new Hilt binding does not duplicate one.
-- EN and DE plural strings added; English text matches SPEC wording.
-- Existing tests constructing `InboxViewModel` positionally still compile against the new optional `highPrioCount` parameter (it sits before the trailing `uptimeMs` lambda, all callers use the trailing-lambda form or named args).
+- Criterion 1: task form switch (`HighPrioSwitch`, toggleable row with `Role.Switch`, disabled and off on SOMEDAY or with a tickler), `TaskDraft.highPrio` loaded from the task, sent in `createRequest` and in the PATCH through `source.update(task, patch)` with the task version (If-Match unchanged). Inbox chip (`InboxTags.HIGH_PRIO`) edits `Clarification.highPrio`; `patchFrom` sends it only when changed; the repository keeps the saved value for actions that clear or ignore it.
+- Criterion 2: hint only when the saved result newly has the flag and the count is above `HIGH_PRIO_HINT_THRESHOLD` (3); a failed count yields no hint and never turns a saved change into an error; cancellation is rethrown. EN text matches SPEC wording; DE plural present. Non-blocking: shown as a snackbar; the create form stays read-only while the hint shows (`readOnly` includes `created != null`), so no double create, and Back closes at once.
+- Criterion 3: tests listed above are present and assert behavior through public state, request bodies and the Compose tree rather than internals; no existing test was weakened (the `HighPrioAgeTest` change only adds the new plurals to its known-strings check). Running Gradle and `scripts/check.sh` is the parent's evidence to record; it was not run in this review.
+- No secrets, no logging of user content, no new dependencies; the Hilt `DashboardApi` provider is the only one in the app.
 
 ## P0 Critical
 
@@ -36,12 +46,7 @@ None.
 
 ## P1 High
 
-- [ ] **CR-1 | Task detail / task create toggle and hint have no tests**
-    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/task/TaskDetailViewModel.kt:463` (also :454, :706, :754; `TaskDetailScreen.kt:332`, `:1354`)
-    - Category: Tests
-    - Problem: The only test added is `InboxHighPrioToggleTest` (Inbox). Nothing in `android/app/src/test` references `savedHighPrio`, `HIGH_PRIO_SWITCH`, `DetailMessage.HighPrioHint` or `tasks_high_prio_hint` (grep confirmed). Untested: `TaskDraft.patch` sending `highPrio` only when allowed and changed (and not on a move to SOMEDAY/tickler), `createRequest` carrying `highPrio`, the edit-save hint (above 3, not at 3, not when already flagged, not when the count fails), the create-path hint and the create form waiting for the hint before closing (`hintPending`), and the switch itself (enabled/disabled, toggling edits the draft). No Compose/Robolectric test covers the Inbox chip (`InboxTags.HIGH_PRIO`) or either snackbar text.
-    - Why it matters: Acceptance criterion 3 requires "Unit/Robolectric tests for toggle and hint"; half of criterion 1 (task detail / task create) and of criterion 2 has no verification. The create-form close logic is regression-prone (a mistake would either close before the hint or never close).
-    - Suggested fix: Add unit tests for `TaskDraft.patch`/`createRequest` high prio cases and `TaskDetailViewModel` save/create hint cases (inject `highPrioCount`), plus Robolectric Compose tests for the detail switch (including disabled on SOMEDAY), the Inbox chip, and the create form closing only after the hint is dismissed.
+None.
 
 ## P2 Medium
 
@@ -49,27 +54,20 @@ None.
 
 ## P3 Low
 
-- [ ] **CR-2 | Hint snackbar duration differs between task form and Inbox**
-    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/task/TaskDetailScreen.kt:1305`
+- [ ] **CR-2 | Hint snackbar duration differs between task form and Inbox** (deferred by the owner, accepted)
+    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/task/TaskDetailScreen.kt:1284`
     - Category: Quality
-    - Problem: `DetailMessage.HighPrioHint` falls into the generic branch and is shown with `SnackbarDuration.Short` and no dismiss action, while the Inbox shows the same two-sentence hint with `SnackbarDuration.Long` and `withDismissAction = true` (`InboxScreen.kt:196`).
-    - Why it matters: The same hint behaves differently on two screens; a Short snackbar may be too brief to read the two-sentence text.
-    - Suggested fix: Show `HighPrioHint` with the same duration and dismiss action as the Inbox (a dedicated branch in `MessageEffect`).
+    - Problem: `DetailMessage.HighPrioHint` uses the generic branch of `MessageEffect` (`SnackbarDuration.Short`, no dismiss action), while the Inbox shows the same two-sentence hint with `SnackbarDuration.Long` and `withDismissAction = true` (`InboxScreen.kt:265`).
+    - Why it matters: The same hint behaves differently on two screens; a Short snackbar may be brief for the two-sentence text.
+    - Suggested fix: Give `HighPrioHint` its own branch with the Inbox duration and dismiss action (the create-form screen test that advances past the short snackbar would need its wait adjusted).
 
-- [ ] **CR-3 | Saving waits for the high-prio count request before finishing**
-    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/task/TaskDetailViewModel.kt:706` (also :754; `InboxViewModel.kt:306`)
+- [ ] **CR-3 | Saving waits for the high-prio count request before finishing** (deferred by the owner, accepted)
+    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/task/TaskDetailViewModel.kt:706` (also :754; `InboxViewModel.kt:412`)
     - Category: Correctness
-    - Problem: After a successful PATCH/create, `highPrioHint(highPrioCount)` (a GET of the dashboard summary, which loads all tasks server-side) is awaited before `busy = false`, the cleared draft and the result are written to state. A slow or hanging summary request keeps the form busy until the HTTP timeout even though the change is already saved.
-    - Why it matters: The hint is specified as non-blocking; the count currently delays the visible save result. Low impact in normal use because the server is reachable right after the save.
-    - Suggested fix: Apply the save result first, then fetch the count in a separate step and set the hint message when it arrives (for the create form, keep it open only while that fetch is in flight, or show the hint on the list it returns to).
-
-- [ ] **CR-4 | InboxRepository high-prio handling is not tested**
-    - File: `android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox/InboxRepository.kt:107`, `:149`
-    - Category: Tests
-    - Problem: `InboxHighPrioToggleTest` mocks `InboxRepository`, so the repository logic that replaces the flag with the last saved value for Someday/Tickler/Done (including the `clarified` retry cache) and sends `highPrio` in the PATCH for Next/Waiting/Schedule is never exercised.
-    - Why it matters: This is where the "do not send for actions that clear it" rule lives; a regression would not be caught.
-    - Suggested fix: Add repository tests (MockWebServer or mocked APIs, as in the existing InboxRepository tests) asserting the PATCH body for Next with the flag set and the absence of `highPrio` for Someday/Tickler.
+    - Problem: After a successful PATCH/create/process, `highPrioHint(highPrioCount)` (a dashboard summary GET) is awaited before `busy = false` and the result are written to state; a slow summary request keeps the form or item busy until the HTTP timeout although the change is already saved.
+    - Why it matters: Visible save result is delayed in the slow-network case; low impact in normal use.
+    - Suggested fix: Apply the save result first, then fetch the count separately and set the hint when it arrives.
 
 ## Review conclusion
 
-Material issues found; fix before completing the task.
+No material issues found.
