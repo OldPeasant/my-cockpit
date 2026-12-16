@@ -24,8 +24,9 @@ High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High 
   `highPrioSince` first), then "New today", then the rest; filters and presets still apply. Project detail keeps its
   manual order
   - verified (2026-12-16 22:05+0100 by dell26/agent-1): npm --prefix web run check at f3d211078 -> pass (5412 tests): task-order.spec (shared highPrioFirst: oldest highPrioSince first, then New today, then rest; filter composition; 100% coverage) + inbox-page, next-view, today-view (per section), list-pages (Waiting, Scheduled per date group), tickler-page specs assert order with filters/presets; projects-pages.spec asserts project detail keeps manual order
-- [ ] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4
+- [x] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4
   high-prio tasks. Are they all really above everything else?"); the flag is set anyway
+  - verified (2026-12-16 22:05+0100 by dell26/agent-1): npm --prefix web run check at f3d211078 -> pass: high-prio-toggle.spec + view specs: total 3 open high-prio -> no snackbar; total 4 -> non-blocking snackbar 'You now have 4 high-prio tasks. Are they all really above everything else?' while PATCH highPrio=true is still sent; code-reviewer confirmed the hint fires on every way of setting the flag
 - [ ] Capture dialog preview shows `!!` as high prio
 - [ ] Unit tests for sorting (with New today and filters), badge, toggle, hint; `cd web && npm run check` and
   `sh scripts/check.sh` pass. Use the frontend-design skill for the badge
