@@ -29,9 +29,10 @@ server or API change.
   draft for task detail/create, in the processing state for Inbox) and appears in the picker right away; the cached
   context list (`ContextRepository`) is refreshed so Next Actions filters and other screens show it
   - verified (2026-12-16 13:59+0100 by dell26/agent-2): ContextCreationRepositoryTest + TaskDetail/InboxNewContextViewModelTest (gradlew testDebugUnitTest, MockWebServer+Room) -> success selects in draft/clarification and reloads context cache; 13+11+9 passed
-- [ ] If the name matches an existing context case-insensitively (locally or the server's 409), no duplicate is
+- [x] If the name matches an existing context case-insensitively (locally or the server's 409), no duplicate is
   created: the existing context is selected instead. Other failures (offline, 5xx) show an error and keep the typed
   name so the user can retry; nothing is selected
+  - verified (2026-12-16 13:59+0100 by dell26/agent-2): same suites -> local case-insensitive and 409 duplicates select existing; offline/5xx/4xx/unreadable keep name, show error, select nothing; all passed
 - [x] No rename/delete/reorder/color UI is added on Android
   - verified (2026-12-16 13:18+0100 by dell26/agent-2): git diff 6d19d6fbb..HEAD -- android | grep -i 'rename|delete|reorder|color' -> only a doc comment and the error text color; no context rename/delete/reorder/color UI added
 - [x] SPEC.md §9.2 and `docs/PARITY.md` say: context management stays web-only, except creating a context inline
