@@ -14,7 +14,8 @@ Goal: Toggle the flag (PATCH `highPrio`) in the task edit form, task detail and 
 ## Acceptance criteria
 - [x] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in list views when not in an input (no conflict with existing shortcuts)
   - verified (2026-12-16 21:54+0100 by dell26/agent-1): Implemented: task edit form/detail checkbox #td-high-prio (task-detail.html, task-draft patchFor/createRequest), Inbox processing button + P (inbox-page), P on focused TaskRow wired in Inbox/Next/Today/Waiting/Scheduled; Inbox row P preventDefaults so page P=process doesn't fire. cd web && npx ng test --watch=false --include task-row/inbox-page/list-pages/next-view/today-view/task-detail specs -> all pass (P in input/textarea/select, modifiers, repeat ignored)
-- [ ] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4 high-prio tasks. Are they all really above everything else?"); the flag is set anyway
+- [x] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4 high-prio tasks. Are they all really above everything else?"); the flag is set anyway
+  - verified (2026-12-16 21:55+0100 by dell26/agent-1): HighPrioToggle.hintAfterSet counts open high-prio via GET dashboard summary sections=highPrio after the PATCH; high-prio-toggle.spec.ts + view specs: total 3 -> no snackbar, total 4 -> snackbar 'You now have 4 high-prio tasks. Are they all really above everything else?' and PATCH highPrio=true still sent -> pass
 - [ ] Unit tests for toggle, P key (ignored in inputs) and hint (3 vs 4); `cd web && npm run check` and `sh scripts/check.sh` pass
 
 ## Notes
