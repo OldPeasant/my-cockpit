@@ -1,11 +1,11 @@
 ---
 title: Android capture preview recognises `!!`
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline]
 prio: 2
 parent: and-high-prio
-lease_until: 2026-12-16T19:22:58Z
+lease_until: 
 ---
 ## Goal
 Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), which was split.
@@ -19,3 +19,4 @@ Goal: `CaptureSyntax` (android capture/share) recognises the standalone `!!` tok
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 75s on 33544d864; criteria verified 2/2
