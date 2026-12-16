@@ -26,7 +26,8 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
   - verified (2026-12-16 13:23+0100 by dell26/agent-1): HighPrioWebTests: POST /api/v1/capture/preview 'Call the bank !! !tomorrow' -> highPrio=true, title 'Call the bank', dueDate 2026-03-02; POST /api/v1/capture with '!! !2026-03-05' -> highPrio task due 2026-03-05; all *Capture* tests pass
 - [x] Backup/restore includes `high_prio_since`; the GTD backup round-trip test covers a high-prio task
   - verified (2026-12-16 13:23+0100 by dell26/agent-1): GtdBackupFixture has a high-prio task (highPrioSince with micros); ./server/gradlew -p server test --tests '*BackupRoundTripTest' --tests '*GtdBackup*' -> pass
-- [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`)
+- [x] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`)
+  - verified (2026-12-16 13:23+0100 by dell26/agent-1): ./server/gradlew -p server updateOpenApi and npm --prefix web run api:gen -> api/openapi.yaml + 5 generated models updated and committed; npm --prefix web run check -> 203 test files passed
 - [ ] Tests for set / set-again keeps time / clear / Someday clears / tickler clears / recurrence / `!!`.
   `cd server && ./gradlew check` and `sh scripts/check.sh` pass
 
