@@ -18,8 +18,9 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
   update accept `highPrio`. `true` sets `highPrioSince` to now, `true` again keeps the original time, `false` clears it.
   ETag/If-Match and Problem Details behave as for other fields
   - verified (2026-12-16 13:22+0100 by dell26/agent-1): ./server/gradlew -p server test --tests '*HighPrioWebTests' --tests '*Task*' (Testcontainers Postgres) -> pass: set/true-again keeps time/false clears, create highPrio, highPrio null -> 400 problem+json, stale If-Match -> 412
-- [ ] Moving a task to SOMEDAY or setting a `ticklerDate` clears the flag (also through Inbox processing / list moves
+- [x] Moving a task to SOMEDAY or setting a `ticklerDate` clears the flag (also through Inbox processing / list moves
   that do this). Completing keeps the value. The next occurrence of a recurring task starts without the flag
+  - verified (2026-12-16 13:23+0100 by dell26/agent-1): HighPrioWebTests: move to SOMEDAY clears, move with ticklerDate clears, WAITING move keeps, complete keeps highPrioSince, next occurrence highPrio=false -> pass (plus existing Tickler*/Recurrence* tests pass)
 - [ ] Capture syntax: a standalone `!!` token sets high prio on the captured task, is shown in the capture preview
   response, and does not break `!today`/`!tomorrow`/`!yyyy-MM-dd`
 - [ ] Backup/restore includes `high_prio_since`; the GTD backup round-trip test covers a high-prio task
