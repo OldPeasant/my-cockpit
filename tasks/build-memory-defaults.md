@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: []
 touches: [server/gradle.properties,server/build.gradle.kts,android/gradle.properties,docs/OPERATIONS.md,docs/ARCHITECTURE.md]
 prio: 2
-lease_until: 2026-12-16T21:30:46Z
+lease_until: 2026-12-16T21:34:15Z
 ---
 ## Goal
 A build or test run on any machine (teammates' laptops, 16-32 GB RAM) stays within a sane memory budget by
