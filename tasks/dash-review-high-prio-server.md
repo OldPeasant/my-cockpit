@@ -22,7 +22,8 @@ review step 6 (SPEC.md §8.6).
 - [ ] Weekly review step NEXT_ACTIONS data includes the open high-prio tasks of any list (not deleted, not completed),
   oldest flag first, separate from the stale/next list; "unflag" works through the normal task update (no new endpoint
   unless the step needs one)
-- [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated
+- [x] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated
+  - verified (2026-12-16 14:47+0100 by dell26/agent-1): UPDATE_OPENAPI regenerated api/openapi.yaml (da0c0c26d); npm --prefix web run api:gen on final code -> no diff in web/src/app/api/generated; OpenApiContractTest runs in sh scripts/check.sh
 - [ ] Tests cover ordering, completed/deleted tasks excluded, empty case, layout default/migration.
   `cd server && ./gradlew check` and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-12-16 13:57+0100 by dell26/agent-1): dashboardWidgets layout migration is done on read/write in SettingType.TextList(normalize=...) (small change in core/settings/domain/SettingDefinition.kt): a non-empty stored layout without highPrio gets 'highPrio' inserted after the today entry (or appended when today is absent); the empty default stays empty (= clients' default, whose order web/android tasks set)
