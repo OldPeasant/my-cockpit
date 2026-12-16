@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "task": "web-high-prio-badge",
+  "reviewed_revision": "61b8b301022dafe9e0a2ef2c86bcb375c150be46",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/web-high-prio-badge/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-high-prio-badge/review.md"},
+    "fixer":         {"status": "not_required", "reason": "only finding CR-1 (P3, missing task-detail badge test) was addressed by the test-writer's added specs and confirmed in the delta review; no production change needed"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "task-detail badge tests added by test-writer in 61b8b3010; delta review marks it resolved"},
+    {"id": "TW-1", "source": "test-writer", "severity": "P3", "disposition": "accepted",
+     "note": "task detail guards on highPrio only, task row on highPrio and highPrioSince; badge renders nothing without since, so no visible difference"}
+  ],
+  "validation": [
+    {"command": "cd web && npm run check", "result": "pass"},
+    {"command": "cd web && npm run coverage", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
