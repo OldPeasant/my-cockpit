@@ -8,4 +8,9 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <!-- The non-blocking hint when setting the flag makes more than 3 open high-prio tasks (SPEC.md §5.2). -->
+    <plurals name="tasks_high_prio_hint">
+        <item quantity="one">You now have %1$d high-prio task. Are they all really above everything else?</item>
+        <item quantity="other">You now have %1$d high-prio tasks. Are they all really above everything else?</item>
+    </plurals>
 </resources>

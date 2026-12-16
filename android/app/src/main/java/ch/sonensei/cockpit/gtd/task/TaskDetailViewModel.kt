@@ -14,9 +14,11 @@ import ch.sonensei.cockpit.gtd.data.Energy
 import ch.sonensei.cockpit.gtd.data.GtdContext
 import ch.sonensei.cockpit.gtd.data.GtdProject
 import ch.sonensei.cockpit.gtd.data.GtdTask
+import ch.sonensei.cockpit.gtd.data.HighPrioCounter
 import ch.sonensei.cockpit.gtd.data.ProjectRepository
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
 import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.data.highPrioHint
 import ch.sonensei.cockpit.notes.NoteImages
 import coil3.ImageLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,6 +67,7 @@ enum class TaskField(
     WAITING_SINCE("waitingSince"),
     RECURRENCE("recurrenceRule"),
     RECURRENCE_MODE("recurrenceMode"),
+    HIGH_PRIO("highPrio"),
     ;
 
     companion object {
@@ -115,7 +118,15 @@ data class TaskDraft(
     val waitingFor: String = "",
     val waitingSince: LocalDate? = null,
     val repeat: RepeatDraft = RepeatDraft(),
+    /** High prio (SPEC.md §5.2): not possible on SOMEDAY or with a tickler ("not now" contradicts "above everything"). */
+    val highPrio: Boolean = false,
 ) {
+    /** Whether the draft's list allows high prio: SOMEDAY and the tickler clear it. */
+    val highPrioAllowed: Boolean get() = !tickler && list != TaskList.SOMEDAY
+
+    /** The high prio flag as it is saved: cleared on SOMEDAY or with a tickler. */
+    val savedHighPrio: Boolean get() = highPrio && highPrioAllowed
+
     /** The draft on [target]: a list other than SCHEDULED has no scheduled date, and no list keeps the tickler. */
     fun onList(target: TaskList): TaskDraft =
         copy(list = target, scheduledDate = scheduledDate.takeIf { target == TaskList.SCHEDULED }, tickler = false, ticklerDate = null)
@@ -160,6 +171,7 @@ data class TaskDraft(
             waitingForText = waitingFor.trim().takeIf { target == TaskList.WAITING && it.isNotEmpty() },
             recurrenceRule = repeat.rule(),
             recurrenceMode = repeat.modeOrNull()?.let { CreateTaskRequest.RecurrenceMode.valueOf(it.name) },
+            highPrio = savedHighPrio.takeIf { it },
         )
     }
 
@@ -255,6 +267,8 @@ data class TaskDraft(
         if (minutes != task.timeEstimateMin) fields[TaskField.ESTIMATE.apiName] = jsonOf(minutes)
         if (energy != before.energy) fields[TaskField.ENERGY.apiName] = jsonOf(energy?.name)
         if (creativity != before.creativity) fields[TaskField.CREATIVITY.apiName] = jsonOf(creativity?.name)
+        // A move to SOMEDAY or into the tickler clears the flag on the server: then it is not sent at all.
+        if (highPrioAllowed && highPrio != task.highPrio) fields[TaskField.HIGH_PRIO.apiName] = jsonOf(highPrio)
         return JsonObject(fields)
     }
 
@@ -292,6 +306,7 @@ data class TaskDraft(
                 scheduledDate = task.scheduledDate,
                 waitingFor = task.waitingForText.orEmpty(),
                 waitingSince = task.waitingSince,
+                highPrio = task.highPrio,
             )
 
         /** The form for [detail]: the task with its tickler and repeat. */
@@ -345,6 +360,11 @@ sealed interface DetailMessage {
     /** The task became [item] (a note or an event) and is in the Trash; the snackbar offers to open the item. */
     data class Converted(
         val item: ConvertedItem,
+    ) : DetailMessage
+
+    /** Saved, and setting high prio made more than 3 open high-prio tasks: the non-blocking hint names [count]. */
+    data class HighPrioHint(
+        val count: Int,
     ) : DetailMessage
 }
 
@@ -418,6 +438,8 @@ class TaskDetailViewModel internal constructor(
     private val settings: StateFlow<UserSettings?> = MutableStateFlow(null),
     /** "New context…": creates a context unless one of the known ones has the name ([ContextRepository.create]). */
     private val createContext: suspend (String, List<GtdContext>) -> ContextCreation = { _, _ -> ContextCreation.Offline },
+    /** The number of open high-prio tasks, for the hint after setting the flag; `null` (no count) shows no hint. */
+    private val highPrioCount: suspend () -> Int? = { null },
 ) : ViewModel() {
     @Inject
     constructor(
@@ -427,6 +449,7 @@ class TaskDetailViewModel internal constructor(
         serverUrls: ServerUrlRepository,
         images: NoteImages,
         settings: UserSettingsRepository,
+        highPrio: HighPrioCounter,
     ) : this(
         source,
         projects.observe().map { it.data },
@@ -436,6 +459,7 @@ class TaskDetailViewModel internal constructor(
         Clock.systemDefaultZone(),
         settings.settings,
         contexts::create,
+        highPrio::openHighPrioCount,
     )
 
     private val state = MutableStateFlow(TaskDetailUiState())
@@ -679,6 +703,7 @@ class TaskDetailViewModel internal constructor(
             val result = if (patch.isEmpty()) TaskResult.Ok(task) else source.update(task, patch)
             when (result) {
                 is TaskResult.Ok -> {
+                    val hint = if (result.value.highPrio && !detail.task.highPrio) highPrioHint(highPrioCount) else null
                     state.update {
                         it.copy(
                             busy = false,
@@ -690,7 +715,7 @@ class TaskDetailViewModel internal constructor(
                                     recurrenceRule = draft.repeat.rule(),
                                     recurrenceMode = draft.repeat.modeOrNull(),
                                 ),
-                            message = DetailMessage.Saved,
+                            message = hint?.let(DetailMessage::HighPrioHint) ?: DetailMessage.Saved,
                         )
                     }
                     // A project made here with "New project…" has no next step yet: the task becomes it (as in the Inbox).
@@ -724,8 +749,17 @@ class TaskDetailViewModel internal constructor(
         viewModelScope.launch {
             when (val result = source.create(id, draft)) {
                 is TaskResult.Ok -> {
-                    // No Saved message: the form closes on created, so it would never be seen.
-                    state.update { it.copy(busy = false, created = result.value, problems = emptyMap()) }
+                    // No Saved message: the form closes on created, so it would never be seen. The high prio hint is
+                    // shown before it closes (TaskDetailContent).
+                    val hint = if (result.value.highPrio) highPrioHint(highPrioCount) else null
+                    state.update {
+                        it.copy(
+                            busy = false,
+                            created = result.value,
+                            problems = emptyMap(),
+                            message = hint?.let(DetailMessage::HighPrioHint),
+                        )
+                    }
                     val projectId = result.value.projectId
                     if (projectId != null && state.value.createdProjects.any { it.id == projectId }) {
                         source.makeNextStepIfStalled(projectId, result.value.id)
@@ -1028,6 +1062,7 @@ class TaskDetailViewModel internal constructor(
             TaskField.WAITING_FOR -> a.waitingFor != b.waitingFor || a.list != b.list
             TaskField.WAITING_SINCE -> a.waitingSince != b.waitingSince
             TaskField.RECURRENCE, TaskField.RECURRENCE_MODE -> a.repeat != b.repeat
+            TaskField.HIGH_PRIO -> a.savedHighPrio != b.savedHighPrio
         }
 
     private companion object {

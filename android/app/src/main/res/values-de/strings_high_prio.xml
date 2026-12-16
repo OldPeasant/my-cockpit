@@ -8,4 +8,8 @@
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
+    <plurals name="tasks_high_prio_hint">
+        <item quantity="one">Du hast jetzt %1$d Aufgabe mit hoher Priorität. Stehen wirklich alle über allem anderen?</item>
+        <item quantity="other">Du hast jetzt %1$d Aufgaben mit hoher Priorität. Stehen wirklich alle über allem anderen?</item>
+    </plurals>
 </resources>

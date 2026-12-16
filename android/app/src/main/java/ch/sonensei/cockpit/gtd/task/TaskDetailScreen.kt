@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -52,6 +53,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -77,6 +79,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -250,6 +253,7 @@ data class TaskDetailCallbacks(
 
 object TaskDetailTags {
     const val SCREEN = "task-detail"
+    const val HIGH_PRIO_SWITCH = "task-detail-high-prio"
     const val LOADING = "task-detail-loading"
     const val ERROR = "task-detail-error"
     const val NOT_FOUND = "task-detail-not-found"
@@ -324,7 +328,9 @@ fun TaskDetailContent(
     MessageEffect(state.message, snackbarHost, callbacks)
     // The create form closes once the new task is saved; it shows in its list.
     val created = state.created
-    LaunchedEffect(created) { if (created != null) callbacks.close() }
+    // A high prio hint is shown before it closes (non-blocking: Back or Cancel closes at once).
+    val hintPending = created != null && state.message is DetailMessage.HighPrioHint
+    LaunchedEffect(created, hintPending) { if (created != null && !hintPending) callbacks.close() }
     Box(modifier.fillMaxSize().testTag(TaskDetailTags.SCREEN)) {
         Column(Modifier.fillMaxSize()) {
             if (state.offline) DetailOfflineBanner(state.cachedAt, callbacks.retry)
@@ -976,6 +982,7 @@ private fun EditFields(
             NewContextDialog(dialog, callbacks.editNewContext, callbacks.confirmNewContext, callbacks.dismissNewContext)
         }
         DueFields(state, draft, callbacks, enabled)
+        HighPrioSwitch(draft, callbacks, enabled)
         OutlinedTextField(
             value = draft.estimate,
             onValueChange = { value -> callbacks.edit { it.copy(estimate = value.filter(Char::isDigit).take(ESTIMATE_DIGITS)) } },
@@ -1273,6 +1280,8 @@ private fun MessageEffect(
                 DetailMessage.Deleted -> resources.getString(R.string.task_detail_message_deleted)
                 DetailMessage.Restored -> resources.getString(R.string.task_detail_message_restored)
                 is DetailMessage.Converted -> convertedText(resources, message.item)
+                is DetailMessage.HighPrioHint ->
+                    resources.getQuantityString(R.plurals.tasks_high_prio_hint, message.count, message.count)
             }
         if (message is DetailMessage.Converted) {
             val result =
@@ -1339,3 +1348,27 @@ internal fun creativityLabel(creativity: Creativity) =
 
 private const val ESTIMATE_DIGITS = 5
 private const val DEFAULT_HOUR = 9
+
+/** The high prio toggle of the form (SPEC.md §5.2); off and disabled on SOMEDAY or with a tickler. */
+@Composable
+private fun HighPrioSwitch(
+    draft: TaskDraft,
+    callbacks: TaskDetailCallbacks,
+    enabled: Boolean,
+) {
+    val allowed = draft.highPrioAllowed
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = draft.savedHighPrio,
+                enabled = enabled && allowed,
+                role = Role.Switch,
+                onValueChange = { on -> callbacks.edit { it.copy(highPrio = on) } },
+            ).testTag(TaskDetailTags.HIGH_PRIO_SWITCH),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.tasks_high_prio), Modifier.weight(1f))
+        Switch(checked = draft.savedHighPrio, onCheckedChange = null, enabled = enabled && allowed)
+    }
+}
