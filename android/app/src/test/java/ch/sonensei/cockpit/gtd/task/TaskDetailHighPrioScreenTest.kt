@@ -71,7 +71,11 @@ class TaskDetailHighPrioScreenTest {
     fun `the switch shows the task's flag and toggling it saves highPrio with PATCH`() {
         val (source, _) = editing(plain, count = 4, answer = flagged.copy(version = 4))
 
-        switch().assertIsDisplayed().assertIsEnabled().assertIsOff().performClick()
+        switch()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .assertIsOff()
+            .performClick()
         switch().assertIsOn()
         composeRule.onNodeWithTag(TaskDetailTags.SAVE).performClick()
         composeRule.waitForIdle()
@@ -93,6 +97,20 @@ class TaskDetailHighPrioScreenTest {
 
         assertEquals(JsonObject(mapOf("highPrio" to JsonPrimitive(false))), source.updates.single().second)
         composeRule.onNodeWithText("high-prio tasks", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a save the server refuses at highPrio shows its problem at the switch`() {
+        val (source, _) = editing(plain, count = 9)
+        source.updateResult = TaskResult.Invalid(mapOf("highPrio" to REFUSED_TEXT), "Validation failed")
+
+        switch().performClick()
+        composeRule.onNodeWithTag(TaskDetailTags.SAVE).performClick()
+        composeRule.waitForIdle()
+
+        // The form stays open: without the problem text the refused save would fail without any visible reason.
+        switch().assertIsOn()
+        composeRule.onNodeWithText(REFUSED_TEXT).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -184,5 +202,8 @@ class TaskDetailHighPrioScreenTest {
     private companion object {
         /** Longer than a short snackbar (4 s) stays. */
         const val SNACKBAR_GONE_MS = 10_000L
+
+        /** The server's field error for highPrio (wording of the server's TaskService). */
+        const val REFUSED_TEXT = "is not allowed on the SOMEDAY list or in a tickler"
     }
 }

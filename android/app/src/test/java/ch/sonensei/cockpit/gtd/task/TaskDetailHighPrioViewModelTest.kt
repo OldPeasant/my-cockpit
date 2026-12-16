@@ -145,6 +145,27 @@ class TaskDetailHighPrioViewModelTest {
         }
 
     @Test
+    fun `a server problem at highPrio stays until the flag itself is changed`() =
+        runTest {
+            val (source, vm) = editing(plain, count = 9)
+            source.updateResult = TaskResult.Invalid(mapOf("highPrio" to REFUSED_TEXT), "Validation failed")
+
+            vm.edit { it.copy(highPrio = true) }
+            vm.save()
+
+            assertEquals(mapOf(TaskField.HIGH_PRIO to FieldProblem.Server(REFUSED_TEXT)), vm.uiState.value.problems)
+            assertEquals(0, counted)
+            // Another field does not clear it; switching the flag does.
+            vm.edit { it.copy(title = "Renew the passport soon") }
+            assertTrue(TaskField.HIGH_PRIO in vm.uiState.value.problems)
+            vm.edit { it.copy(highPrio = false) }
+            assertTrue(
+                vm.uiState.value.problems
+                    .isEmpty(),
+            )
+        }
+
+    @Test
     fun `moving a flagged task to Someday sends no highPrio and shows no hint`() =
         runTest {
             val (source, vm) = editing(flagged, count = 9)
@@ -153,7 +174,12 @@ class TaskDetailHighPrioViewModelTest {
             vm.edit { it.onList(TaskList.SOMEDAY) }
             vm.save()
 
-            assertEquals(TaskList.SOMEDAY, source.relists.single().second.list)
+            assertEquals(
+                TaskList.SOMEDAY,
+                source.relists
+                    .single()
+                    .second.list,
+            )
             assertTrue(source.updates.none { "highPrio" in it.second })
             assertEquals(DetailMessage.Saved, vm.uiState.value.message)
             assertEquals(0, counted)
@@ -236,4 +262,9 @@ class TaskDetailHighPrioViewModelTest {
             assertNull(vm.uiState.value.created)
             assertEquals(0, counted)
         }
+
+    private companion object {
+        /** The server's field error for highPrio (wording of the server's TaskService). */
+        const val REFUSED_TEXT = "is not allowed on the SOMEDAY list or in a tickler"
+    }
 }

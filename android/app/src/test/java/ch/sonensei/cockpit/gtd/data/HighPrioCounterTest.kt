@@ -2,12 +2,16 @@ package ch.sonensei.cockpit.gtd.data
 
 import ch.sonensei.cockpit.core.network.generated.apis.DashboardApi
 import ch.sonensei.cockpit.core.network.generated.infrastructure.Serializer
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import okhttp3.MediaType.Companion.toMediaType
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
@@ -65,6 +69,13 @@ class HighPrioCounterTest {
         server.close()
 
         assertNull(runBlocking { counter.openHighPrioCount() })
+    }
+
+    @Test
+    fun `a cancelled count is not swallowed as unknown`() {
+        val api = mockk<DashboardApi> { coEvery { getDashboardSummary(any(), any()) } throws CancellationException("screen closed") }
+
+        assertThrows(CancellationException::class.java) { runBlocking { DashboardHighPrioCounter(api).openHighPrioCount() } }
     }
 
     @Test

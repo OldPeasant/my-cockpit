@@ -52,7 +52,11 @@ class InboxHighPrioHintTest {
         result: ProcessResult,
         count: Int? = 7,
     ): Pair<InboxRepository, InboxViewModel> {
-        val tasks = mockk<TaskRepository> { every { observe(TaskView.INBOX) } returns MutableStateFlow(Cached(listOf(item), false, loadedAt)) }
+        val tasks =
+            mockk<TaskRepository> {
+                every { observe(TaskView.INBOX) } returns
+                    MutableStateFlow(Cached(listOf(item), false, loadedAt))
+            }
         val inbox = mockk<InboxRepository> { coEvery { process(any(), any(), any()) } returns result }
         val vm =
             InboxViewModel(inbox, tasks, projects, contexts, mockk(), clock, highPrioCount = {

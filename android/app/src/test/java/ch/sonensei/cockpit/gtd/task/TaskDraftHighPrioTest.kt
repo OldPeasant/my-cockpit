@@ -104,7 +104,14 @@ class TaskDraftHighPrioTest {
         assertEquals(JsonObject(emptyMap()), toTickler.patch(flagged, RepeatDraft()))
 
         // Switching it on while moving to SOMEDAY sends nothing either.
-        assertEquals(JsonObject(emptyMap()), TaskDraft.of(plain).copy(highPrio = true).onList(TaskList.SOMEDAY).patch(plain))
+        assertEquals(
+            JsonObject(emptyMap()),
+            TaskDraft
+                .of(plain)
+                .copy(highPrio = true)
+                .onList(TaskList.SOMEDAY)
+                .patch(plain),
+        )
     }
 
     @Test

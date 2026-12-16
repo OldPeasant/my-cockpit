@@ -188,6 +188,55 @@ class InboxHighPrioRepositoryTest {
     }
 
     @Test
+    fun `done with the flag set completes without sending it`() {
+        dispatcher.enqueue("$path/complete", json(taskJson(1, "Call the plumber", extra = ""","needsNextStep":false""")))
+
+        assertEquals(ProcessResult.Processed, process(task, Clarification.of(task).copy(highPrio = true), InboxAction.Done))
+
+        assertTrue(patches().isEmpty())
+        assertEquals("\"3\"", calls().single { it.url.encodedPath == "$path/complete" }.headers["If-Match"])
+    }
+
+    @Test
+    fun `done with the flag and another change patches only the other change`() {
+        dispatcher.enqueue(path, answer(4, extra = ""","energy":"HIGH""""))
+        dispatcher.enqueue("$path/complete", json(taskJson(1, "Call the plumber", extra = ""","needsNextStep":false""")))
+
+        process(task, Clarification.of(task).copy(highPrio = true, energy = Energy.HIGH), InboxAction.Done)
+
+        assertEquals(Json.parseToJsonElement("""{"energy":"HIGH"}"""), patches().single().json())
+    }
+
+    @Test
+    fun `a retry as tickler after the flag was saved and then switched off sends nothing`() {
+        dispatcher.enqueue(path, answer(4, extra = ""","highPrio":true"""))
+        dispatcher.enqueue("$path/move", status(503))
+        dispatcher.enqueue("$path/move", answer(5, "INBOX"))
+
+        assertEquals(ProcessResult.Offline, process(task, Clarification.of(task).copy(highPrio = true), InboxAction.Next))
+        // Switching the chip off before "Tickler" does not PATCH false: the server clears the flag with the move.
+        assertEquals(ProcessResult.Processed, process(task, Clarification.of(task).copy(highPrio = false), InboxAction.Tickler(day)))
+
+        assertEquals(1, patches().size)
+        assertEquals(listOf("\"4\"", "\"4\""), moves().map { it.headers["If-Match"] })
+    }
+
+    @Test
+    fun `a reloaded item newer than the cached save uses its own flag`() {
+        dispatcher.enqueue(path, answer(4, extra = ""","highPrio":true"""))
+        dispatcher.enqueue("$path/move", status(503))
+        dispatcher.enqueue("$path/move", answer(6, "SOMEDAY"))
+
+        process(task, Clarification.of(task).copy(highPrio = true), InboxAction.Next)
+        // Meanwhile the item was changed elsewhere (version 5) and the flag cleared there: the stale cache is ignored.
+        val reloaded = task.copy(version = 5)
+        assertEquals(ProcessResult.Processed, process(reloaded, Clarification.of(reloaded).copy(highPrio = true), InboxAction.Someday))
+
+        assertEquals(1, patches().size)
+        assertEquals(listOf("\"4\"", "\"5\""), moves().map { it.headers["If-Match"] })
+    }
+
+    @Test
     fun `trash sends no flag`() {
         dispatcher.enqueue(path, status(204))
 

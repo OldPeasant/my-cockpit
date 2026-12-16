@@ -61,7 +61,11 @@ class InboxHighPrioScreenTest {
     fun `the chip shows the flag and toggles it`() {
         show(processing)
 
-        chip().assertIsDisplayed().assertIsEnabled().assertIsNotSelected().performClick()
+        chip()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .assertIsNotSelected()
+            .performClick()
         chip().assertIsSelected().performClick()
         chip().assertIsNotSelected()
 
