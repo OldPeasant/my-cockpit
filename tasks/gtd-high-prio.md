@@ -14,9 +14,10 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
 ## Acceptance criteria
 - [x] New Flyway migration in `db/migration/gtd/` adds nullable `task.high_prio_since` (timestamptz); no edit of applied migrations
   - verified (2026-12-16 13:22+0100 by dell26/agent-1): added server/src/main/resources/db/migration/gtd/V202612161200__gtd_task_high_prio.sql (alter table task add column high_prio_since timestamptz); git diff 5fdcb907f..HEAD shows no change to applied migrations; Flyway applied it in Testcontainers runs of HighPrioWebTests -> pass
-- [ ] Task API: responses carry `highPrio` (boolean) and `highPrioSince` (ISO-8601, nullable, read-only); create and
+- [x] Task API: responses carry `highPrio` (boolean) and `highPrioSince` (ISO-8601, nullable, read-only); create and
   update accept `highPrio`. `true` sets `highPrioSince` to now, `true` again keeps the original time, `false` clears it.
   ETag/If-Match and Problem Details behave as for other fields
+  - verified (2026-12-16 13:22+0100 by dell26/agent-1): ./server/gradlew -p server test --tests '*HighPrioWebTests' --tests '*Task*' (Testcontainers Postgres) -> pass: set/true-again keeps time/false clears, create highPrio, highPrio null -> 400 problem+json, stale If-Match -> 412
 - [ ] Moving a task to SOMEDAY or setting a `ticklerDate` clears the flag (also through Inbox processing / list moves
   that do this). Completing keeps the value. The next occurrence of a recurring task starts without the flag
 - [ ] Capture syntax: a standalone `!!` token sets high prio on the captured task, is shown in the capture preview
