@@ -24,7 +24,8 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
 - [x] Capture syntax: a standalone `!!` token sets high prio on the captured task, is shown in the capture preview
   response, and does not break `!today`/`!tomorrow`/`!yyyy-MM-dd`
   - verified (2026-12-16 13:23+0100 by dell26/agent-1): HighPrioWebTests: POST /api/v1/capture/preview 'Call the bank !! !tomorrow' -> highPrio=true, title 'Call the bank', dueDate 2026-03-02; POST /api/v1/capture with '!! !2026-03-05' -> highPrio task due 2026-03-05; all *Capture* tests pass
-- [ ] Backup/restore includes `high_prio_since`; the GTD backup round-trip test covers a high-prio task
+- [x] Backup/restore includes `high_prio_since`; the GTD backup round-trip test covers a high-prio task
+  - verified (2026-12-16 13:23+0100 by dell26/agent-1): GtdBackupFixture has a high-prio task (highPrioSince with micros); ./server/gradlew -p server test --tests '*BackupRoundTripTest' --tests '*GtdBackup*' -> pass
 - [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`)
 - [ ] Tests for set / set-again keeps time / clear / Someday clears / tickler clears / recurrence / `!!`.
   `cd server && ./gradlew check` and `sh scripts/check.sh` pass
