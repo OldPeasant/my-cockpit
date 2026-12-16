@@ -215,6 +215,13 @@ h1 {
   font: var(--mat-sys-body-small);
 }
 
+.prio .meta {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  padding-left: 0;
+}
+
 .more {
   font: var(--mat-sys-label-large);
 }

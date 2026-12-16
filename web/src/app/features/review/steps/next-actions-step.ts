@@ -8,21 +8,23 @@ import {
   TaskResponse,
 } from '../../../api/generated';
 import { etag } from '../../gtd/data';
+import { HighPrioBlock } from './high-prio-block';
 import { StepList } from './step-list';
 
 /** A next action of the step, `stale` when it was not changed for more than 30 days. */
 export type ReviewNextAction = TaskResponse & { readonly stale: boolean };
 
 /**
- * Step 6: every open next action, stale ones (> 30 days unchanged) first and marked — done, keep,
+ * Step 6: first the "High prio" block ({@link HighPrioBlock}), then every open next action, stale ones (> 30 days unchanged) first and marked — done, keep,
  * someday, or delete.
  */
 @Component({
   selector: 'app-review-next-actions-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, HighPrioBlock],
   styleUrl: './steps.scss',
   template: `
+    <app-review-high-prio-block (completed)="drop($event)" />
     <p class="status" role="status">{{ status() }}</p>
     @if (loaded()) {
       <ul class="items">

@@ -3416,95 +3416,109 @@
           <context context-type="linenumber">168,170</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="dashboard.highPrioMore" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ prio.value.total - shown }}"/> more</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
+          <context context-type="linenumber">189,190</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.highPrioNone" datatype="html">
+        <source>No high-prio tasks</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
+          <context context-type="linenumber">193,195</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="dashboard.inboxTasks" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {task to process} other {tasks to process}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">183,185</context>
+          <context context-type="linenumber">208,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.inboxMail" datatype="html">
         <source>unread mail</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">193,195</context>
+          <context context-type="linenumber">218,220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.upcomingMore" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ upcoming.value.length - shown }}"/> more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">218,219</context>
+          <context context-type="linenumber">243,244</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.upcomingNone" datatype="html">
         <source> No events in the next <x id="INTERPOLATION" equiv-text="{{ upcomingDays }}"/> days. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">223,224</context>
+          <context context-type="linenumber">248,249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.waitingMore" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ waiting.value.length - shown }}"/> more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">245,246</context>
+          <context context-type="linenumber">270,271</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.waitingNone" datatype="html">
         <source> Nothing you wait for is overdue. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">250,251</context>
+          <context context-type="linenumber">275,276</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.stalledMore" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ stalled.value.length - shown }}"/> more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">268,269</context>
+          <context context-type="linenumber">293,294</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.stalledNone" datatype="html">
         <source> Every active project has a next step. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">273,274</context>
+          <context context-type="linenumber">298,299</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.reviewNever" datatype="html">
         <source>No weekly review done yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">283,285</context>
+          <context context-type="linenumber">308,310</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.reviewToday" datatype="html">
         <source>Today</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">288,289</context>
+          <context context-type="linenumber">313,314</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.reviewDaysAgo" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {day ago} other {days ago}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">294,296</context>
+          <context context-type="linenumber">319,321</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.reviewContinue" datatype="html">
         <source>Continue the open review</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">303,305</context>
+          <context context-type="linenumber">328,330</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.reviewStart" datatype="html">
         <source>Start a weekly review</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">307,309</context>
+          <context context-type="linenumber">332,334</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.readLaterMore" datatype="html">
@@ -3512,14 +3526,14 @@
                       }}"/><x id="INTERPOLATION_1" equiv-text="{{ reading.value.more ? &apos;+&apos; : &apos;&apos; }}"/> more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">327,329</context>
+          <context context-type="linenumber">352,354</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.readLaterNone" datatype="html">
         <source>Your reading queue is empty.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">332,334</context>
+          <context context-type="linenumber">357,359</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.pinnedMore" datatype="html">
@@ -3527,84 +3541,126 @@
                       }}"/><x id="INTERPOLATION_1" equiv-text="{{ pinned.value.more ? &apos;+&apos; : &apos;&apos; }}"/> more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">349,351</context>
+          <context context-type="linenumber">374,376</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.pinnedNone" datatype="html">
         <source>Pin a note to keep it here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">354,356</context>
+          <context context-type="linenumber">379,381</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.today" datatype="html">
         <source>Today</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.highPrio" datatype="html">
+        <source>High prio</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.inbox" datatype="html">
         <source>Inbox</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.upcoming" datatype="html">
         <source>Upcoming events</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.waitingOverdue" datatype="html">
         <source>Waiting For overdue</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.stalledProjects" datatype="html">
         <source>Stalled projects</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.weeklyReview" datatype="html">
         <source>Last weekly review</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.readLater" datatype="html">
         <source>Read later</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.pinnedNotes" datatype="html">
         <source>Pinned notes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.inbox" datatype="html">
+        <source>Inbox</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.next" datatype="html">
+        <source>Next actions</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.waiting" datatype="html">
+        <source>Waiting For</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.scheduled" datatype="html">
+        <source>Scheduled</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.someday" datatype="html">
+        <source>Someday/Maybe</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.moveUp" datatype="html">
         <source>Move <x id="title" equiv-text="this.widgets[id].title"/> up</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.moveDown" datatype="html">
         <source>Move <x id="title" equiv-text="this.widgets[id].title"/> down</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.dashboard" datatype="html">
@@ -6590,63 +6646,63 @@
         <source>Give the task a title.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">137</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.titleLength" datatype="html">
         <source>Keep the title under <x id="max" equiv-text="MAX_TITLE_LENGTH"/> characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">139</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.notesLength" datatype="html">
         <source>Notes can have at most <x id="max" equiv-text="MAX_NOTES_LENGTH"/> characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.estimate" datatype="html">
         <source>Enter whole minutes from 0 to <x id="max" equiv-text="MAX_ESTIMATE_MINUTES"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.dueTime" datatype="html">
         <source>A due time needs a due date.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.scheduled" datatype="html">
         <source>Scheduled tasks need a date.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">152</context>
+          <context context-type="linenumber">158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.ticklerRequired" datatype="html">
         <source>Pick the date it comes back.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">155</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.tickler" datatype="html">
         <source>Pick a date after today.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.waitingLength" datatype="html">
         <source>Keep this under <x id="max" equiv-text="MAX_TITLE_LENGTH"/> characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-draft.ts</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.reminders" datatype="html">
@@ -7133,7 +7189,7 @@
         <source>OK</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-toggle.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.energy.low" datatype="html">
@@ -10521,8 +10577,12 @@
           <context context-type="linenumber">98,102</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">92,95</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">93,97</context>
+          <context context-type="linenumber">95,99</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/projects-step.ts</context>
@@ -10555,8 +10615,12 @@
           <context context-type="linenumber">94,95</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">88,89</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">89,90</context>
+          <context context-type="linenumber">91,92</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/projects-step.ts</context>
@@ -10841,8 +10905,12 @@
           <context context-type="linenumber">92,93</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">86,87</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">87,88</context>
+          <context context-type="linenumber">89,90</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/projects-step.ts</context>
@@ -10871,75 +10939,69 @@
           <context context-type="linenumber">17,19</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.next.staleFlag" datatype="html">
-        <source>Stale</source>
+      <trans-unit id="review.highPrio.heading" datatype="html">
+        <source>High prio</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">35,36</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.next.unchangedSince" datatype="html">
-        <source>unchanged since <x id="INTERPOLATION" equiv-text="{{ task.updatedAt | date: &apos;mediumDate&apos; }}"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
           <context context-type="linenumber">37,38</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.next.done" datatype="html">
-        <source> Done </source>
+      <trans-unit id="review.highPrio.question" datatype="html">
+        <source>Still high prio?</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">47,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.keep" datatype="html">
         <source> Keep </source>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">58,59</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">59,60</context>
+          <context context-type="linenumber">61,62</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/someday-step.ts</context>
           <context context-type="linenumber">58,59</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.toSomeday" datatype="html">
-        <source> Someday </source>
+      <trans-unit id="review.highPrio.unflag" datatype="html">
+        <source> Unflag </source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">68,69</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.delete" datatype="html">
-        <source> Delete </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">77,78</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/someday-step.ts</context>
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
           <context context-type="linenumber">67,68</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.next.empty" datatype="html">
-        <source>No next actions.</source>
+      <trans-unit id="review.next.done" datatype="html">
+        <source> Done </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">76,77</context>
+        </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">82,85</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.next.completed" datatype="html">
-        <source>Completed “<x id="title" equiv-text="task.title"/>”.</source>
+      <trans-unit id="review.highPrio.empty" datatype="html">
+        <source>No high-prio tasks.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">81,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.kept" datatype="html">
         <source>Kept “<x id="title" equiv-text="task.title"/>”.</source>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">112</context>
+          <context context-type="linenumber">114</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/projects-step.ts</context>
@@ -10950,18 +11012,75 @@
           <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="review.highPrio.unflagged" datatype="html">
+        <source>“<x id="title" equiv-text="task.title"/>” is no longer high prio.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.completed" datatype="html">
+        <source>Completed “<x id="title" equiv-text="task.title"/>”.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.staleFlag" datatype="html">
+        <source>Stale</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">37,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.unchangedSince" datatype="html">
+        <source>unchanged since <x id="INTERPOLATION" equiv-text="{{ task.updatedAt | date: &apos;mediumDate&apos; }}"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">39,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.toSomeday" datatype="html">
+        <source> Someday </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">70,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.delete" datatype="html">
+        <source> Delete </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">79,80</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/someday-step.ts</context>
+          <context context-type="linenumber">67,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.next.empty" datatype="html">
+        <source>No next actions.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
+          <context context-type="linenumber">84,87</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="review.movedSomeday" datatype="html">
         <source>Moved “<x id="title" equiv-text="task.title"/>” to Someday.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.deleted" datatype="html">
         <source>Moved “<x id="title" equiv-text="task.title"/>” to the trash.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/next-actions-step.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">133</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/review/steps/someday-step.ts</context>

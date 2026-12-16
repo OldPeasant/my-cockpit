@@ -16759,6 +16759,110 @@
           <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="dashboard.highPrio" datatype="html">
+        <source>High prio</source>
+        <target state="translated">Hohe Priorität</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.highPrioNone" datatype="html">
+        <source>No high-prio tasks</source>
+        <target state="translated">Keine Aufgaben mit hoher Priorität</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
+          <context context-type="linenumber">193,195</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.highPrioMore" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ prio.value.total - shown }}"/> more</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ prio.value.total - shown }}"/> weitere</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
+          <context context-type="linenumber">189,190</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.inbox" datatype="html">
+        <source>Inbox</source>
+        <target state="translated">Eingang</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.next" datatype="html">
+        <source>Next actions</source>
+        <target state="translated">Nächste Schritte</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.waiting" datatype="html">
+        <source>Waiting For</source>
+        <target state="translated">Warten auf</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.scheduled" datatype="html">
+        <source>Scheduled</source>
+        <target state="translated">Geplant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.list.someday" datatype="html">
+        <source>Someday/Maybe</source>
+        <target state="translated">Irgendwann/Vielleicht</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.highPrio.heading" datatype="html">
+        <source>High prio</source>
+        <target state="translated">Hohe Priorität</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">37,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.highPrio.question" datatype="html">
+        <source>Still high prio?</source>
+        <target state="translated">Noch hohe Priorität?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">47,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.highPrio.unflag" datatype="html">
+        <source> Unflag </source>
+        <target state="translated">Markierung entfernen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">67,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.highPrio.empty" datatype="html">
+        <source>No high-prio tasks.</source>
+        <target state="translated">Keine Aufgaben mit hoher Priorität.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">81,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.highPrio.unflagged" datatype="html">
+        <source>“<x id="title" equiv-text="task.title"/>” is no longer high prio.</source>
+        <target state="translated">“<x id="title" equiv-text="task.title"/>” hat keine hohe Priorität mehr.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/review/steps/high-prio-block.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

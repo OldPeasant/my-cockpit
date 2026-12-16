@@ -41,6 +41,11 @@ export abstract class StepList<T extends { readonly id: string }> {
     }
   }
 
+  /** Takes an item out of the list that was decided elsewhere (e.g. completed in another block). */
+  drop(id: string): void {
+    this.decided.update((ids) => new Set(ids).add(id));
+  }
+
   /** Shows the new state of an item that stays in the list. */
   private replace(item: T): void {
     this.itemsState.update((all) => all.map((other) => (other.id === item.id ? item : other)));

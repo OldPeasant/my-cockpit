@@ -11,7 +11,9 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { RouterLink } from '@angular/router';
+import { DashboardTaskResponse } from '../../api/generated';
 import { localDate } from '../gtd/data';
+import { HighPrioBadge } from '../gtd/ui';
 import { Count, DashboardData, UPCOMING_DAYS } from './dashboard-data';
 import { DashboardLayout, WidgetId } from './dashboard-layout';
 
@@ -23,6 +25,7 @@ export const REVIEW_DUE_DAYS = 7;
 /** Title and link of each widget. */
 export const WIDGETS: Record<WidgetId, { readonly title: string; readonly link: string }> = {
   today: { title: $localize`:@@dashboard.today:Today`, link: '/today' },
+  highPrio: { title: $localize`:@@dashboard.highPrio:High prio`, link: '/next' },
   inbox: { title: $localize`:@@dashboard.inbox:Inbox`, link: '/inbox' },
   upcoming: { title: $localize`:@@dashboard.upcoming:Upcoming events`, link: '/calendar' },
   waitingOverdue: {
@@ -38,6 +41,15 @@ export const WIDGETS: Record<WidgetId, { readonly title: string; readonly link: 
   pinnedNotes: { title: $localize`:@@dashboard.pinnedNotes:Pinned notes`, link: '/notes' },
 };
 
+/** The name of each GTD list, for the High prio widget. */
+export const LIST_NAMES: Record<DashboardTaskResponse['list'], string> = {
+  INBOX: $localize`:@@dashboard.list.inbox:Inbox`,
+  NEXT: $localize`:@@dashboard.list.next:Next actions`,
+  WAITING: $localize`:@@dashboard.list.waiting:Waiting For`,
+  SCHEDULED: $localize`:@@dashboard.list.scheduled:Scheduled`,
+  SOMEDAY: $localize`:@@dashboard.list.someday:Someday/Maybe`,
+};
+
 /**
  * The home page (SPEC.md §8.7): the widgets the user chose, in their order. "Customize" shows or
  * hides each widget and moves it up or down; the layout is saved in the user settings
@@ -46,7 +58,7 @@ export const WIDGETS: Record<WidgetId, { readonly title: string; readonly link: 
 @Component({
   selector: 'app-dashboard-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatCheckboxModule, RouterLink],
+  imports: [DatePipe, HighPrioBadge, MatButtonModule, MatCheckboxModule, RouterLink],
   providers: [DashboardData],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
@@ -56,6 +68,7 @@ export default class DashboardPage {
   protected readonly data = inject(DashboardData);
 
   protected readonly widgets = WIDGETS;
+  protected readonly listNames = LIST_NAMES;
   protected readonly shown = SHOWN;
   protected readonly upcomingDays = UPCOMING_DAYS;
   protected readonly reviewDueDays = REVIEW_DUE_DAYS;

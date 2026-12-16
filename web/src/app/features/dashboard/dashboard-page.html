@@ -169,6 +169,31 @@
                 }
               }
             }
+            @case ('highPrio') {
+              @let prio = data.state('highPrio');
+              @if (prio.status === 'ready') {
+                @if (prio.value.items.length) {
+                  <ul class="list">
+                    @for (task of prio.value.items.slice(0, shown); track task.id) {
+                      <li class="task prio">
+                        <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+                        <span class="meta">
+                          {{ listNames[task.list] }}
+                          <app-high-prio-badge [since]="task.highPrioSince" />
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                  @if (prio.value.total > shown) {
+                    <a class="more" routerLink="/next" i18n="@@dashboard.highPrioMore"
+                      >{{ prio.value.total - shown }} more</a
+                    >
+                  }
+                } @else {
+                  <p class="note" i18n="@@dashboard.highPrioNone">No high-prio tasks</p>
+                }
+              }
+            }
             @case ('inbox') {
               @let inbox = data.state('inbox');
               @if (inbox.status === 'ready') {

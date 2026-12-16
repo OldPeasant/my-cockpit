@@ -5,6 +5,8 @@ import { debounceTime, merge } from 'rxjs';
 import {
   Api,
   BookmarkResponse,
+  DashboardTaskResponse,
+  getDashboardSummary,
   getWeeklyReviewStatus,
   HabitResponse,
   listBookmarks,
@@ -55,6 +57,8 @@ export interface InboxData {
 /** What each widget shows. */
 export interface WidgetData {
   today: TodayData;
+  /** Open high-prio tasks of any list, oldest flag first; `total` counts all of them. */
+  highPrio: { readonly items: readonly DashboardTaskResponse[]; readonly total: number };
   inbox: InboxData;
   upcoming: readonly OccurrenceResponse[];
   waitingOverdue: readonly TaskResponse[];
@@ -77,6 +81,7 @@ export type WidgetState<T> =
  */
 const SOURCES: Record<WidgetId, readonly string[]> = {
   today: ['TASK', 'EVENT', 'HABIT'],
+  highPrio: ['TASK'],
   inbox: ['TASK', 'MAIL_FOLDER'],
   upcoming: ['EVENT', 'CALENDAR'],
   waitingOverdue: ['TASK'],
@@ -168,6 +173,8 @@ export class DashboardData {
     switch (id) {
       case 'today':
         return this.today();
+      case 'highPrio':
+        return this.highPrio();
       case 'inbox':
         return this.inbox();
       case 'upcoming':
@@ -212,6 +219,18 @@ export class DashboardData {
       habitsDue: habitsDue.length,
       habitsDone: habitsDue.filter((habit) => habit.stats.doneToday).length,
     };
+  }
+
+  /** The server's dashboard summary keeps the order (oldest flag first) and filters open tasks. */
+  private async highPrio(): Promise<WidgetData['highPrio']> {
+    const summary = await this.api.invoke(
+      getDashboardSummary,
+      { sections: 'highPrio', limit: PAGE },
+      silent(),
+    );
+    const part = summary.highPrio;
+    if (!part?.available) throw new Error('High prio tasks unavailable');
+    return { items: part.items, total: part.total };
   }
 
   private async inbox(): Promise<InboxData> {

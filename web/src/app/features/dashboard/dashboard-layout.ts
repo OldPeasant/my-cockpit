@@ -9,6 +9,7 @@ const HIDDEN = ':hidden';
 /** The widgets of the dashboard (SPEC.md §8.7), in their default order. */
 export const WIDGET_IDS = [
   'today',
+  'highPrio',
   'inbox',
   'upcoming',
   'waitingOverdue',
