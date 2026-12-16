@@ -1,10 +1,11 @@
 ---
 title: Android high prio data, cache and list order
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline]
 prio: 2
 parent: and-high-prio
+lease_until: 2026-12-16T14:37:46Z
 ---
 ## Goal
 Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), which was split.
