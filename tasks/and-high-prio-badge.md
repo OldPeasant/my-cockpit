@@ -12,7 +12,8 @@ Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), wh
 Goal: A high-prio task shows its badge in every Android task view (SPEC.md §5.3 "High prio display"), matching the web.
 
 ## Acceptance criteria
-- [ ] A high-prio task shows an icon plus the text "High prio" / "Hohe Priorität" and its age ("High prio · 12 days"), not color only, in every task list (Inbox, Next, Today, Waiting, Scheduled, Tickler), project detail and task detail
+- [x] A high-prio task shows an icon plus the text "High prio" / "Hohe Priorität" and its age ("High prio · 12 days"), not color only, in every task list (Inbox, Next, Today, Waiting, Scheduled, Tickler), project detail and task detail
+  - verified (2026-12-16 15:57+0100 by dell26/agent-1): HighPrioBadgeScreensTest (Robolectric) renders Inbox row+processing card, Next, Today, Waiting, Scheduled, Tickler, Someday, project detail, task detail: badge 'High prio · 12 days' with icon on flagged task, absent on normal task -> pass (./gradlew testDebugUnitTest --tests ...)
 - [ ] Strings in English and German resources
 - [ ] Robolectric/Compose tests for the badge (shown/hidden, label, age); `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 
