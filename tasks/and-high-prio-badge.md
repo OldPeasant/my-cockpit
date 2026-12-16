@@ -1,11 +1,11 @@
 ---
 title: Android high prio badge
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort]
 prio: 2
 parent: and-high-prio
-lease_until: 2026-12-16T15:18:55Z
+lease_until: 
 ---
 ## Goal
 Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), which was split.
@@ -22,3 +22,4 @@ Goal: A high-prio task shows its badge in every Android task view (SPEC.md §5.3
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
 - ASSUMPTION (2026-12-16 15:43+0100 by dell26/agent-1): Badge sits under the task title (icon + 'High prio · N days', 'today' for day 0, error color); age = calendar days between highPrioSince in the device zone and today; web has no badge yet to copy, so this format defines it
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 78s on 9077b8cc3; criteria verified 3/3
