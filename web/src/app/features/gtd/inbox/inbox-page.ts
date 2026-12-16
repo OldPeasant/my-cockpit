@@ -83,10 +83,30 @@ export class InboxPage {
   protected readonly queue = computed(() =>
     this.ordered().filter((task) => !this.busy().has(task.id)),
   );
+  /**
+   * The id of {@link current}: unlike it, it does not change when the item is refetched. While
+   * processing, the item stays put as long as it is in the queue (an item flagged high prio
+   * meanwhile does not replace it); only the next item is the first of the queue. Starting to
+   * process and an action that failed set it explicitly ({@link startProcessing}, {@link run}).
+   */
+  private readonly currentId = linkedSignal<
+    { readonly queue: readonly TaskResponse[]; readonly processing: boolean },
+    string | undefined
+  >({
+    source: () => ({ queue: this.queue(), processing: this.processing() }),
+    computation: ({ queue, processing }, previous) => {
+      const pinned = previous?.value;
+      if (processing && pinned !== undefined && queue.some((task) => task.id === pinned)) {
+        return pinned;
+      }
+      return queue[0]?.id;
+    },
+  });
   /** The item being processed. */
-  protected readonly current = computed<TaskResponse | undefined>(() => this.queue()[0]);
-  /** The id of {@link current}: unlike it, it does not change when the item is refetched. */
-  private readonly currentId = computed(() => this.current()?.id);
+  protected readonly current = computed<TaskResponse | undefined>(() => {
+    const id = this.currentId();
+    return this.queue().find((task) => task.id === id);
+  });
   /** Percentage of the items processed since the processing mode started. */
   protected readonly progress = computed(() => {
     const done = this.processed();
@@ -188,6 +208,8 @@ export class InboxPage {
     this.lastNote.set(null);
     this.lastEvent.set(null);
     this.processing.set(true);
+    // Start with the first item, whatever was pinned before.
+    this.currentId.set(this.queue()[0]?.id);
   }
 
   protected stopProcessing(): void {
@@ -305,6 +327,7 @@ export class InboxPage {
     this.prompt.set(null);
     const seq = ++this.runSeq;
     this.busy.update((ids) => new Set(ids).add(task.id));
+    let failed = false;
     try {
       let note: NoteResponse | null = null;
       let event: MovedEvent | null = null;
@@ -338,12 +361,17 @@ export class InboxPage {
       this.processed.update((count) => count + 1);
     } catch {
       // Rolled back by the store; the HTTP layer shows the error.
+      failed = true;
     } finally {
       this.busy.update((ids) => {
         const rest = new Set(ids);
         rest.delete(task.id);
         return rest;
       });
+    }
+    // The item comes back as the one being processed, so it can be processed again.
+    if (failed && this.processing() && this.queue().some((item) => item.id === task.id)) {
+      this.currentId.set(task.id);
     }
   }
 

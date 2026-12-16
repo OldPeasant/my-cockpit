@@ -53,8 +53,6 @@ import {
   taskQuery,
 } from './next-filter';
 
-export { isNewToday } from '../data';
-
 /**
  * The Next Actions view (SPEC.md §5.3): open NEXT tasks, filtered by context, energy, creativity,
  * maximum estimate, area/project and due window. The filter lives in the URL query; saved presets
@@ -109,9 +107,8 @@ export default class NextView {
   });
 
   /**
-   * The tasks shown: the server's answer for the filter, narrowed to the area. Tasks released from
-   * Open high-prio tasks come first, then the ones released from Scheduled today
-   * ({@link highPrioFirst}).
+   * The tasks shown: the server's answer for the filter, narrowed to the area. Open high-prio
+   * tasks come first, then the ones released from Scheduled today ({@link highPrioFirst}).
    */
   protected readonly tasks = computed(() => {
     const filter = this.filter();

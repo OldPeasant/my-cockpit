@@ -241,6 +241,68 @@ describe('InboxPage', () => {
       expect(callsOf(moveTask)[1].params).toMatchObject({ id: 't2' });
       expect(title()).toBe('Plain first');
     });
+
+    it('keeps the item being processed when a high-prio item arrives; that one comes next', async () => {
+      await render([task('t1', { title: 'Plain first' }), task('t3', { title: 'Plain second' })]);
+      await press('p');
+      expect(title()).toBe('Plain first');
+      button('Creative')!.click();
+      await refresh();
+
+      // Another device captures a high-prio item: the store refetches the Inbox.
+      inbox = [
+        task('t1', { title: 'Plain first' }),
+        task('t3', { title: 'Plain second' }),
+        task('t5', { title: 'New flag', highPrio: true, highPrioSince: '2026-12-15T08:00:00Z' }),
+      ];
+      resync.next();
+      await refresh();
+      expect(title()).toBe('Plain first');
+      expect(button('Creative')!.getAttribute('aria-pressed')).toBe('true');
+      expect(left()).toBe('3 items left');
+
+      await press('n');
+      expect(callsOf(updateTask)[0].params).toMatchObject({
+        id: 't1',
+        body: { creativity: 'CREATIVE' },
+      });
+      expect(callsOf(moveTask)[0].params).toMatchObject({ id: 't1' });
+      expect(title()).toBe('New flag');
+    });
+
+    it('keeps the item being processed when another item gets the flag', async () => {
+      await render([task('t1', { title: 'Plain first' }), task('t3', { title: 'Plain second' })]);
+      await press('p');
+
+      inbox = [
+        task('t1', { title: 'Plain first' }),
+        task('t3', {
+          title: 'Plain second',
+          highPrio: true,
+          highPrioSince: '2026-12-15T08:00:00Z',
+          version: 2,
+        }),
+      ];
+      resync.next();
+      await refresh();
+      expect(title()).toBe('Plain first');
+    });
+
+    it('starts again with the first high-prio item after processing stopped', async () => {
+      await render([task('t1', { title: 'Plain first' })]);
+      await press('p');
+      inbox = [
+        task('t1', { title: 'Plain first' }),
+        task('t5', { title: 'New flag', highPrio: true, highPrioSince: '2026-12-15T08:00:00Z' }),
+      ];
+      resync.next();
+      await refresh();
+      expect(title()).toBe('Plain first');
+
+      await press('Escape');
+      await press('p');
+      expect(title()).toBe('New flag');
+    });
   });
 
   it('shows an empty inbox without a process button', async () => {

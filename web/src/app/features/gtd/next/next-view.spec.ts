@@ -26,10 +26,10 @@ import {
 import { ChangeEventsService } from '../../../core/events';
 import { SettingsService } from '../../settings/settings.service';
 import { fakeSettings } from '../../settings/testing';
-import { addDays, highPrioFirst, localDate, TASK_PAGE_SIZE } from '../data';
+import { addDays, highPrioFirst, isNewToday, localDate, TASK_PAGE_SIZE } from '../data';
 import { TaskUndo } from '../ui';
 import { FilterPresets, MAX_PRESETS, PRESETS_SETTING } from './filter-presets';
-import NextView, { isNewToday } from './next-view';
+import NextView from './next-view';
 import nextRoutes from './next.routes';
 
 const PHONE: ContextResponse = { id: 'c-phone', name: '@phone', position: 1, version: 1 };
