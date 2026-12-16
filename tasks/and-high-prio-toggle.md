@@ -1,13 +1,14 @@
 ---
 title: Android high prio toggle and more-than-3 hint
-status: in_progress
-owner: dell26/agent-1
+status: todo
+owner: 
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort]
 prio: 2
 parent: and-high-prio
-lease_until: 2026-12-16T19:58:22Z
-releases: 2
+lease_until: 
+releases: 3
 extended: 
+hold: given back 3 times; last: Done: all toggle/hint code; tests round 2 by test-writer committed (tests.md with coverage; CR-1 and CR-4 covered; HighPrioAgeTest updated for hint plurals). One intentionall
 ---
 ## Goal
 Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), which was split.
@@ -24,3 +25,4 @@ Goal: The user can set and clear high prio on Android (SPEC.md §5.2, §5.3), ma
 - release by dell26/agent-1: Done (commit b68be9610, compiles): TaskDraft.highPrio (+highPrioAllowed/savedHighPrio, off on SOMEDAY/tickler), sent in createRequest and PATCH (field HIGH_PRIO); switch in the task form (TaskDetailTags.HIGH_PRIO_SWITCH); HighPrioCounter (data/HighPrio.kt, dashboard summary total) injected into TaskDetailViewModel as highPrioCount; DetailMessage.HighPrioHint(count) after save/create when count>3; plurals tasks_high_prio_hint EN+DE; create form waits for the hint before closing. LEFT: (1) Inbox processing toggle: add highPrio to Clarification (patchFrom 'highPrio'; keep task value for Someday/Tickler actions), UI chip/switch in InboxScreen clarification, InboxViewModel hint via HighPrioCounter after Processed; (2) Robolectric/unit tests for draft patch/createRequest, VM hint, switch, inbox; (3) ktlintCheck testDebugUnitTest lintDebug + check.sh; (4) test-writer/code-reviewer, verify, done.
 - ASSUMPTION (2026-12-16 20:16+0100 by dell26/agent-1): Inbox processing: the High prio chip is saved only with Next/Waiting/Schedule (Someday/Tickler keep the saved value since the server clears it; Done/Trash/Reference/Calendar save no flag); the >3 hint only after such an action succeeds and the item was not flagged before.
 - release by dell26/agent-1: Done: Inbox processing High prio chip (Clarification.highPrio, patch only for Next/Waiting/Schedule, InboxViewModel hint via HighPrioCounter, snackbar), task detail/create switch + hint (earlier). Own InboxHighPrioToggleTest passes. Code review round 1 committed (reviews/and-high-prio-toggle/review.md): P1 CR-1 missing TaskDetail tests, P3 CR-2 (form hint Short w/o dismiss), CR-3 (busy until count returns), CR-4 (InboxRepository Someday/Tickler not tested). Test-writer was mid-run: its partial, UNVERIFIED tests are committed in 231aefb64 (TaskDetailHighPrio*Test, TaskDraftHighPrioTest, ...); no tests.md yet. LEFT: run those tests and fix, rerun test-writer (tests.md, coverage) + code-reviewer on final code, fixer for P3s if wanted, ktlintCheck testDebugUnitTest lintDebug + check.sh, verify 3 criteria, quality.json, done.
+- release by dell26/agent-1: Done: all toggle/hint code; tests round 2 by test-writer committed (tests.md with coverage; CR-1 and CR-4 covered; HighPrioAgeTest updated for hint plurals). One intentionally FAILING test: TaskDetailHighPrioScreenTest 'a save the server refuses at highPrio shows its problem at the switch' = TW-1 (HighPrioSwitch in TaskDetailScreen.kt ~1351 does not show state.problems[HIGH_PRIO]; add ProblemText under the switch). LEFT: fixer for TW-1 (+ optionally CR-2 snackbar Long+dismiss; CR-3 can be deferred as P3), fixes.md; rerun code-reviewer on final code (review.md is round 1, stale); ktlintCheck testDebugUnitTest lintDebug + check.sh; verify 3 criteria; quality.json; done.
