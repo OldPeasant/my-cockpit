@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [dash-review-high-prio-server,web-high-prio]
 touches: [web/src/app/features/dashboard,web/src/app/features/review]
 prio: 2
-lease_until: 2026-12-16T21:59:24Z
+lease_until: 2026-12-16T22:04:29Z
 ---
 ## Goal
 Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block in weekly review step 6 (SPEC.md §8.6).
