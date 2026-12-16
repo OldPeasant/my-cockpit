@@ -96,6 +96,7 @@ import ch.sonensei.cockpit.gtd.data.Creativity
 import ch.sonensei.cockpit.gtd.data.Energy
 import ch.sonensei.cockpit.gtd.data.GtdTask
 import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.next.HighPrioBadge
 import ch.sonensei.cockpit.gtd.next.TaskListTags
 import ch.sonensei.cockpit.notes.MarkdownView
 import ch.sonensei.cockpit.search.SearchTarget
@@ -443,6 +444,7 @@ private fun Details(
                 textDecoration = if (detail.completed) TextDecoration.LineThrough else null,
                 modifier = Modifier.testTag(TaskDetailTags.TITLE).semantics { heading() },
             )
+            HighPrioBadge(task, LocalDate.now())
             Actions(state, detail, callbacks, enabled)
         }
         HorizontalDivider()

@@ -38,9 +38,11 @@ import ch.sonensei.cockpit.R
 import ch.sonensei.cockpit.gtd.data.GtdTask
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbarEffect
+import ch.sonensei.cockpit.gtd.next.TaskHeadline
 import ch.sonensei.cockpit.gtd.next.TaskListTags
 import ch.sonensei.cockpit.gtd.next.opensTask
 import ch.sonensei.cockpit.ui.LocalFabClearance
+import java.time.LocalDate
 import java.util.UUID
 
 /** Test tags of the Waiting For, Someday and project detail lists. */
@@ -179,6 +181,7 @@ fun LiveTaskRow(
     supporting: (@Composable () -> Unit)? = null,
     overline: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
+    today: LocalDate = LocalDate.now(),
 ) {
     ListItem(
         modifier = modifier.testTag(TaskListTags.row(task.id)).opensTask(task),
@@ -192,7 +195,7 @@ fun LiveTaskRow(
             )
         },
         overlineContent = overline,
-        headlineContent = { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { TaskHeadline(task, today) { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         supportingContent = supporting,
         trailingContent = action,
     )

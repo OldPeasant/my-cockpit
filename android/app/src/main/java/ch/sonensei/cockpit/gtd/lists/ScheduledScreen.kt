@@ -62,6 +62,7 @@ fun ScheduledContent(
         LiveTaskRow(
             task = task,
             readOnly = state.readOnly,
+            today = state.today,
             busy = task.id in state.busy,
             onComplete = callbacks.complete,
         )

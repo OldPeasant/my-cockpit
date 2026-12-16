@@ -102,6 +102,7 @@ fun WaitingContent(
         LiveTaskRow(
             task = task,
             readOnly = state.readOnly,
+            today = state.today,
             busy = busy,
             onComplete = callbacks.complete,
             supporting = { WaitingSince(task, state.today) },

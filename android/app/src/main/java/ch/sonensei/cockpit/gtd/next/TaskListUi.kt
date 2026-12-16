@@ -166,7 +166,7 @@ fun TaskRow(
             } else {
                 null
             },
-        headlineContent = { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { TaskHeadline(task, today) { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         supportingContent =
             if (details.isEmpty() && due == null && project == null) {
                 null

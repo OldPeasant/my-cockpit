@@ -70,6 +70,8 @@ import ch.sonensei.cockpit.gtd.data.Energy
 import ch.sonensei.cockpit.gtd.data.GtdTask
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbarEffect
+import ch.sonensei.cockpit.gtd.next.HighPrioBadge
+import ch.sonensei.cockpit.gtd.next.TaskHeadline
 import ch.sonensei.cockpit.gtd.next.TaskListTags
 import ch.sonensei.cockpit.gtd.next.opensTask
 import ch.sonensei.cockpit.gtd.task.ConvertedItem
@@ -346,7 +348,7 @@ private fun InboxRow(
                 modifier = Modifier.testTag(TaskListTags.complete(task.id)).semantics { contentDescription = label },
             )
         },
-        headlineContent = { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { TaskHeadline(task, LocalDate.now()) { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         supportingContent =
             task.notesMd?.takeIf { it.isNotBlank() }?.let { notes ->
                 { Text(notes, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -416,6 +418,7 @@ private fun ProcessingMode(
 private fun CurrentItem(task: GtdTask) {
     Column(Modifier.testTag(InboxTags.CURRENT), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(task.title, style = MaterialTheme.typography.headlineMedium)
+        HighPrioBadge(task, LocalDate.now())
         task.notesMd?.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,

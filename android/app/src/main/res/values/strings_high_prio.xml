@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_high_prio">High prio</string>
+    <!-- "High prio · 12 days": the label and the age of the flag. -->
+    <string name="tasks_high_prio_badge">%1$s · %2$s</string>
+    <string name="tasks_high_prio_today">today</string>
+    <plurals name="tasks_high_prio_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+</resources>
