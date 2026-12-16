@@ -1,0 +1,19 @@
+---
+title: Web: High prio dashboard widget and weekly review block
+status: todo
+owner:
+deps: [dash-review-high-prio-server,web-high-prio]
+touches: [web/src/app/features/dashboard,web/src/app/features/review]
+prio: 2
+---
+## Goal
+Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block in weekly review step 6 (SPEC.md §8.6).
+
+## Acceptance criteria
+- [ ] Dashboard widget "High prio": open high-prio tasks (title, list, age), oldest flag first, each opens the task;
+  empty state "No high-prio tasks"; shown by default after Today; can be hidden and moved like the other widgets
+  (`dashboard-layout.ts` `WIDGET_IDS`, stored layouts without it get it added)
+- [ ] Review step 6 starts with a "High prio" block: each open high-prio task with its age, "Still high prio?" with
+  keep / unflag / done; then the existing Next Actions part unchanged
+- [ ] Reuses the badge from `web-high-prio`; tests for widget (list, empty, failure), layout migration and the review
+  block; `cd web && npm run check` and `sh scripts/check.sh` pass
