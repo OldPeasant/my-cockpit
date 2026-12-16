@@ -199,7 +199,8 @@ A central `item_ref` concept lets any module reference any other:
   (paste/drop), Enter = save to Inbox. Light syntax parsing (optional, visible preview):
   `#project`, `@context`, `!today`/`!tomorrow`/`!2026-11-03` (due), `^waiting`, `>next`
   (straight to Next Actions, for an action that is already clear; with both `^` and `>next`
-  the first list token wins). Without a list token, capture always goes to the Inbox.
+  the first list token wins), `!!` (high prio, §5.2; a standalone token, not a due date).
+  Without a list token, capture always goes to the Inbox.
 - Android: share target (text, URLs, images, files), home-screen widget, quick-settings
   tile, persistent-notification action (optional), app shortcut. Works offline (§9.3).
 - Captures from emails ("→ Inbox" button), from the calendar, and from bookmarks also
@@ -241,6 +242,7 @@ contexts list, theme light/dark/system, mail image policy, etc.), exposed via
 | Energy | `LOW / MEDIUM / HIGH` |
 | Creativity | `ROUTINE / MIXED / CREATIVE` (labels configurable) |
 | Time estimate | Minutes (5, 15, 30, 60, 120+ quick picks) |
+| High prio | A single on/off flag for the rare task that is above everything else ("High prio" / "Hohe Priorität"); no other priority levels. Rules in §5.2, display in §5.3 |
 | Done | `completedAt`; done tasks hidden by default, "Logbook" view |
 
 ### 5.2 Data model
@@ -250,6 +252,7 @@ task(
   id, title, notes_md, list [INBOX|NEXT|WAITING|SOMEDAY|SCHEDULED],
   project_id?, position (for ordering within project/list),
   energy?, creativity?, time_estimate_min?, contexts (m:n via task_context),
+  high_prio_since? (timestamp; set = high prio),
   due_date?, due_time?, scheduled_date?, tickler_date?,
   waiting_for_contact_id?, waiting_for_text?, waiting_since?,
   recurrence_rule? (RRULE, e.g. FREQ=WEEKLY;BYDAY=MO), recurrence_mode [FIXED|AFTER_COMPLETION]?,
@@ -272,6 +275,15 @@ Rules:
 - Completing a recurring task creates the next occurrence (FIXED: next RRULE date;
   AFTER_COMPLETION: relative to completion date) — no infinite pre-generation.
 - Moving a task out of INBOX is "processing"; tasks may stay in INBOX with partial data.
+- **High prio:** the API exposes `highPrio` (boolean, writable) and `highPrioSince`
+  (read-only). Setting `highPrio = true` stores the current time in `high_prio_since` (setting
+  it again keeps the original time); `false` clears it. Any open task may be high prio, except
+  that moving a task to SOMEDAY or giving it a `ticklerDate` clears the flag ("not now"
+  contradicts "above everything"). Completing a task keeps the value (Logbook shows it); the
+  next occurrence of a recurring task starts without the flag. It is part of backup/restore.
+  There is no hard limit, but when setting the flag makes more than **3** open high-prio tasks,
+  the clients show a non-blocking hint ("You now have 4 high-prio tasks. Are they all really
+  above everything else?").
 - Attachments: via links to files (upload in task creates file in `/Attachments/Tasks/`).
 
 ### 5.3 UI
@@ -286,6 +298,14 @@ Rules:
   marked "New today" (a text label, not color only) and listed first, in their normal order among
   themselves; filters and presets still apply to them. From the next day on they show and sort
   like any other task.
+- **High prio display (web and Android):** a high-prio task shows an icon plus the text label
+  "High prio" / "Hohe Priorität" (not color only) and its age ("High prio · 12 days"). In every
+  task list view (Inbox, Next Actions, Today, Waiting For, Scheduled, Tickler) open high-prio
+  tasks come **first**, oldest `highPrioSince` first; then "New today" tasks; then the rest in
+  their normal order. Filters and presets still apply: a high-prio `@errands` task does not show
+  under an `@home` filter. In project detail the manual order stays; high-prio tasks only get
+  the badge. The flag is toggled in the task edit form, the task detail and Inbox processing
+  (web: also the `P` key on a focused/selected task, when not in an input).
 - **Add directly to a list:** Next Actions, Waiting For, Scheduled and Someday have an "Add"
   button (web: also the `N` key when not in an input; Android: a FAB) that opens the task form
   in create mode with that list preset and all fields available (title, notes, contexts,
@@ -517,8 +537,9 @@ completed_at, step)`):
 3. **Review upcoming calendar** (next 14 days).
 4. **Waiting For:** each item — still waiting / follow up / done.
 5. **Projects:** each active project — has next step? (stalled ones first), status change.
-6. **Next Actions:** all open Next actions, stale ones (> 30 days unchanged) first and marked —
-   done / keep / someday / delete.
+6. **Next Actions:** first a "High prio" block with every open high-prio task (any list, oldest
+   flag first, with its age): "Still high prio?" — keep / unflag (plus done). Then all open Next
+   actions, stale ones (> 30 days unchanged) first and marked — done / keep / someday / delete.
 7. **Someday/Maybe:** activate / keep / delete.
 8. **Habits & journal reflection** (optional free text saved as journal entry).
 
@@ -527,8 +548,12 @@ Dashboard shows "Last weekly review: N days ago" with a reminder (configurable w
 ### 8.7 Dashboard (home)
 
 Configurable widgets: Today (tasks + events + habits), Inbox count (tasks + unread mail),
-Stalled projects, Waiting For overdue, Upcoming events, Read-later queue, Pinned notes,
-Last weekly review.
+High prio, Stalled projects, Waiting For overdue, Upcoming events, Read-later queue, Pinned
+notes, Last weekly review.
+
+- **High prio widget:** all open high-prio tasks (title, list, age; oldest flag first), each
+  opening the task; empty state "No high-prio tasks". Shown by default, placed after Today on
+  web and Android; can be hidden and moved like the other widgets.
 
 ---
 
