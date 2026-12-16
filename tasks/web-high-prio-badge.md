@@ -18,3 +18,4 @@ Goal: Show high prio as icon + text + age in every web task view, and `!!` in th
 
 ## Notes
 - Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.
+- ASSUMPTION (2026-12-16 20:43+0100 by dell26/agent-1): Badge uses Material 3 tertiary-container pill + double-chevron-up icon + text, label-small (frontend-design review: stay inside the app's M3 token system rather than a new accent); age 0 days reads 'High prio · today' (de 'seit heute'); task row shows the badge only when highPrioSince is set
