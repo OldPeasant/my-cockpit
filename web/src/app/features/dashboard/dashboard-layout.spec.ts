@@ -60,10 +60,41 @@ describe('dashboard layout', () => {
     expect(parseLayout(stored)).toEqual(layout);
   });
 
+  it('has High prio right after Today by default', () => {
+    expect(WIDGET_IDS.slice(0, 3)).toEqual(['today', 'highPrio', 'inbox']);
+    expect(DEFAULT_LAYOUT.find((slot) => slot.id === 'highPrio')?.visible).toBe(true);
+  });
+
+  it('adds High prio, shown, to a layout stored before it existed, keeping the stored order', () => {
+    const stored = [
+      'pinnedNotes',
+      'today',
+      'inbox:hidden',
+      'upcoming',
+      'waitingOverdue',
+      'stalledProjects',
+      'weeklyReview',
+      'readLater',
+    ];
+    const slots = parseLayout(stored);
+    expect(slots.map((slot) => slot.id)).toEqual([
+      ...stored.map((s) => s.split(':')[0]),
+      'highPrio',
+    ]);
+    expect(slots.find((slot) => slot.id === 'highPrio')?.visible).toBe(true);
+    expect(slots.find((slot) => slot.id === 'inbox')?.visible).toBe(false);
+  });
+
+  it('keeps High prio hidden when the stored layout hides it', () => {
+    const slots = parseLayout(['highPrio:hidden', 'today']);
+    expect(slots[0]).toEqual({ id: 'highPrio', visible: false });
+  });
+
   it('moves a widget by an offset, clamped to the ends', () => {
     const ids = (layout: { id: string }[]) => layout.map((slot) => slot.id);
-    expect(ids(moveWidget(DEFAULT_LAYOUT, 'inbox', 1)).slice(0, 3)).toEqual([
+    expect(ids(moveWidget(DEFAULT_LAYOUT, 'inbox', 1)).slice(0, 4)).toEqual([
       'today',
+      'highPrio',
       'upcoming',
       'inbox',
     ]);
@@ -153,20 +184,20 @@ describe('DashboardLayout', () => {
   it('saves a new order, each change building on the previous one', async () => {
     await loadSettings(['pinnedNotes']);
 
-    const first = layout.move('inbox', -1);
+    const first = layout.move('highPrio', -1);
     await tick();
     const firstReq = http.expectOne({ method: 'PATCH', url: SETTINGS });
     const afterFirst = firstReq.request.body[LAYOUT_SETTING] as string[];
-    expect(afterFirst.slice(0, 3)).toEqual(['pinnedNotes', 'inbox', 'today']);
+    expect(afterFirst.slice(0, 3)).toEqual(['pinnedNotes', 'highPrio', 'today']);
     firstReq.flush(fakeSettings({ [LAYOUT_SETTING]: afterFirst }), { headers: { ETag: '"4"' } });
     await first;
 
-    const second = layout.move('inbox', -1);
+    const second = layout.move('highPrio', -1);
     await tick();
     const secondReq = http.expectOne({ method: 'PATCH', url: SETTINGS });
     expect(secondReq.request.headers.get('If-Match')).toBe('"4"');
     expect((secondReq.request.body[LAYOUT_SETTING] as string[]).slice(0, 2)).toEqual([
-      'inbox',
+      'highPrio',
       'pinnedNotes',
     ]);
     secondReq.flush(fakeSettings({ [LAYOUT_SETTING]: secondReq.request.body[LAYOUT_SETTING] }));
@@ -188,7 +219,7 @@ describe('DashboardLayout', () => {
         .slice(0, 3)
         .map((slot) => slot.id);
     // Every change shows at once, before any save is answered.
-    expect(order()).toEqual(['inbox', 'upcoming', 'today']);
+    expect(order()).toEqual(['highPrio', 'inbox', 'today']);
     expect(layout.visible()).not.toContain('upcoming');
     expect(layout.visible()).not.toContain('pinnedNotes');
 
@@ -202,14 +233,14 @@ describe('DashboardLayout', () => {
       etag++;
       req.flush(fakeSettings({ [LAYOUT_SETTING]: bodies[i] }), { headers: { ETag: `"${etag}"` } });
       // Still shown while the later saves are unanswered.
-      expect(order()).toEqual(['inbox', 'upcoming', 'today']);
+      expect(order()).toEqual(['highPrio', 'inbox', 'today']);
     }
     await Promise.all(saves);
 
-    expect(bodies[0].slice(0, 3)).toEqual(['inbox', 'today', 'upcoming']);
-    expect(bodies[1].slice(0, 3)).toEqual(['inbox', 'upcoming', 'today']);
+    expect(bodies[0].slice(0, 3)).toEqual(['highPrio', 'today', 'inbox']);
+    expect(bodies[1].slice(0, 3)).toEqual(['highPrio', 'inbox', 'today']);
     const last = bodies[3];
-    expect(last.slice(0, 3)).toEqual(['inbox', 'upcoming:hidden', 'today']);
+    expect(last.slice(0, 4)).toEqual(['highPrio', 'inbox', 'today', 'upcoming:hidden']);
     expect(last).toContain('pinnedNotes:hidden');
     expect(layout.slots()).toEqual(parseLayout(last));
   });
@@ -244,7 +275,7 @@ describe('DashboardLayout', () => {
 
     const reset = layout.reset();
     const hide = layout.setVisible('today', false);
-    expect(layout.visible()[0]).toBe('inbox');
+    expect(layout.visible()[0]).toBe('highPrio');
     await tick();
     const resetReq = http.expectOne({ method: 'PATCH', url: SETTINGS });
     expect(resetReq.request.body).toEqual({ [LAYOUT_SETTING]: null });

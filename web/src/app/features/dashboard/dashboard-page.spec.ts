@@ -18,6 +18,7 @@ import { LAYOUT_SETTING } from './dashboard-layout';
 import routes from './dashboard.routes';
 
 const SETTINGS = '/api/v1/settings';
+const SUMMARY = '/api/v1/dashboard/summary';
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 const task = (id: string, fields: Record<string, unknown> = {}) => ({
@@ -105,6 +106,7 @@ describe('DashboardPage', () => {
 
   function defaultAnswer(url: string): object {
     if (url === '/api/v1/weekly-reviews/status') return {};
+    if (url === SUMMARY) return { highPrio: { available: true, items: [], total: 0 } };
     return { items: [] };
   }
 
@@ -123,6 +125,7 @@ describe('DashboardPage', () => {
 
     expect(widgets()).toEqual([
       'today',
+      'highPrio',
       'inbox',
       'upcoming',
       'waitingOverdue',
@@ -140,6 +143,9 @@ describe('DashboardPage', () => {
     expect(urls).toContain('/api/v1/bookmarks?readLater=true&read=false&limit=50');
     expect(urls).toContain('/api/v1/notes?pinned=true&limit=50');
     expect(urls).toContain('/api/v1/weekly-reviews/status');
+    const summary = requests.find((req) => req.request.url === SUMMARY)!;
+    expect(summary.request.params.get('sections')).toBe('highPrio');
+    expect(summary.request.params.get('limit')).toBe('50');
     flushWidgets({}, requests);
     await settle();
 
@@ -248,7 +254,7 @@ describe('DashboardPage', () => {
     expect(req.request.headers.get('If-Match')).toBe('"1"');
     const stored = req.request.body[LAYOUT_SETTING] as string[];
     expect(stored).toContain('upcoming:hidden');
-    expect(stored).toHaveLength(8);
+    expect(stored).toHaveLength(9);
     req.flush(fakeSettings({ [LAYOUT_SETTING]: stored }), { headers: { ETag: '"2"' } });
     await settle();
     expect(widgets()).not.toContain('upcoming');
@@ -266,9 +272,12 @@ describe('DashboardPage', () => {
     first.querySelector<HTMLButtonElement>('.down')!.click();
     await settle();
 
-    expect(widgets().slice(0, 2)).toEqual(['inbox', 'today']);
+    expect(widgets().slice(0, 2)).toEqual(['highPrio', 'today']);
     const req = http.expectOne({ method: 'PATCH', url: SETTINGS });
-    expect((req.request.body[LAYOUT_SETTING] as string[]).slice(0, 2)).toEqual(['inbox', 'today']);
+    expect((req.request.body[LAYOUT_SETTING] as string[]).slice(0, 2)).toEqual([
+      'highPrio',
+      'today',
+    ]);
     req.flush(fakeSettings({ [LAYOUT_SETTING]: req.request.body[LAYOUT_SETTING] }));
     await settle();
     // A move shows no hidden widget, so no widget loads again.
@@ -278,6 +287,7 @@ describe('DashboardPage', () => {
   it('offers to choose widgets when all are hidden', async () => {
     await open([
       'today:hidden',
+      'highPrio:hidden',
       'inbox:hidden',
       'upcoming:hidden',
       'waitingOverdue:hidden',
@@ -298,7 +308,7 @@ describe('DashboardPage', () => {
   it('shows the default layout when the settings fail, without letting it be changed', async () => {
     await open([], true);
 
-    expect(widgets()).toHaveLength(8);
+    expect(widgets()).toHaveLength(9);
     expect(root.querySelector<HTMLButtonElement>('.customize-toggle')!.disabled).toBe(true);
     flushWidgets();
     await settle();
@@ -535,5 +545,125 @@ describe('DashboardPage', () => {
     expect(widgets()[0]).toBe('today');
     // The Inbox widget, shown again, loads its data.
     flushWidgets();
+  });
+
+  describe('High prio widget', () => {
+    const prio = (id: string, fields: Record<string, unknown> = {}) =>
+      task(id, { highPrio: true, highPrioSince: '2000-01-01T12:00:00Z', ...fields });
+
+    it('is shown right after Today by default', async () => {
+      await open();
+      expect(widgets().slice(0, 2)).toEqual(['today', 'highPrio']);
+      expect(widget('highPrio').querySelector('h2, h3, a')?.textContent).toContain('High prio');
+      flushWidgets();
+      await settle();
+    });
+
+    it('lists open high-prio tasks with title link, list name and age badge, in server order', async () => {
+      await open(['highPrio']);
+      const req = http.expectOne((r) => r.url === SUMMARY);
+      expect(req.request.params.get('sections')).toBe('highPrio');
+      expect(req.request.params.get('limit')).toBe('50');
+      req.flush({
+        highPrio: {
+          available: true,
+          total: 2,
+          items: [
+            prio('p1', { title: 'Call the fictitious notary', list: 'WAITING' }),
+            prio('p2', { title: 'Sketch the garden shed', list: 'SOMEDAY' }),
+          ],
+        },
+      });
+      // The other widgets, added to the stored layout as new, load too.
+      flushWidgets();
+      await settle();
+
+      const items = [...widget('highPrio').querySelectorAll('li')];
+      expect(items.map((li) => li.querySelector('a')!.textContent!.trim())).toEqual([
+        'Call the fictitious notary',
+        'Sketch the garden shed',
+      ]);
+      expect(items[0].querySelector('a')!.getAttribute('href')).toBe('/tasks/p1');
+      expect(items[0].querySelector('.meta')!.textContent).toContain('Waiting For');
+      expect(items[1].querySelector('.meta')!.textContent).toContain('Someday/Maybe');
+      expect(items[0].querySelector('app-high-prio-badge')!.textContent).toMatch(
+        /High prio · \d+ days/,
+      );
+      expect(widget('highPrio').querySelector('.more')).toBeNull();
+    });
+
+    it('shows five tasks and how many more there are', async () => {
+      await open(['highPrio']);
+      const items = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => prio(id));
+      http
+        .expectOne((r) => r.url === SUMMARY)
+        .flush({ highPrio: { available: true, total: 9, items } });
+      flushWidgets();
+      await settle();
+
+      expect(widget('highPrio').querySelectorAll('li')).toHaveLength(5);
+      const more = widget('highPrio').querySelector('.more');
+      expect(more?.textContent?.trim()).toBe('4 more');
+      expect(more?.getAttribute('href')).toBe('/next');
+    });
+
+    it('says so when there are no high-prio tasks', async () => {
+      await open(['highPrio']);
+      flushWidgets();
+      await settle();
+
+      expect(widget('highPrio').textContent).toContain('No high-prio tasks');
+      expect(widget('highPrio').querySelector('li')).toBeNull();
+    });
+
+    it.each([
+      ['the request fails', null],
+      ['the part is unavailable', { highPrio: { available: false, items: [], total: 0 } }],
+      ['the part is missing', {}],
+    ])('shows a failure with a retry when %s', async (_case, answer) => {
+      await open(['highPrio']);
+      const req = http.expectOne((r) => r.url === SUMMARY);
+      if (answer) req.flush(answer);
+      else req.flush({ title: 'Boom', status: 500 }, { status: 500, statusText: 'Server Error' });
+      flushWidgets();
+      await settle();
+
+      const box = widget('highPrio');
+      expect(box.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+      box.querySelector<HTMLButtonElement>('.failed button')!.click();
+      http
+        .expectOne((r) => r.url === SUMMARY)
+        .flush({
+          highPrio: { available: true, total: 1, items: [prio('p1', { title: 'Retry ok' })] },
+        });
+      await settle();
+      expect(widget('highPrio').textContent).toContain('Retry ok');
+    });
+
+    it('adds the widget, shown, to a stored layout saved before it existed', async () => {
+      await open([
+        'today',
+        'inbox',
+        'upcoming',
+        'waitingOverdue',
+        'stalledProjects',
+        'weeklyReview',
+        'readLater',
+        'pinnedNotes',
+      ]);
+
+      expect(widgets()).toContain('highPrio');
+      expect(widgets()).toHaveLength(9);
+      flushWidgets();
+      await settle();
+    });
+
+    it('can be hidden and is then not loaded', async () => {
+      await open(['highPrio:hidden', 'pinnedNotes']);
+
+      expect(widgets()).not.toContain('highPrio');
+      expect(pending().map((r) => r.request.url)).not.toContain(SUMMARY);
+      flushWidgets();
+    });
   });
 });

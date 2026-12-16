@@ -16,6 +16,7 @@ import {
   setProjectNextStep,
   TaskResponse,
   updateProject,
+  updateTask,
 } from '../../../api/generated';
 import { NextActionsStep } from './next-actions-step';
 import { ProjectsStep } from './projects-step';
@@ -63,6 +64,8 @@ describe('Review step lists', () => {
   let projects: ProjectResponse[];
   /** Ids of the tasks the next-actions step gets as stale. */
   let staleIds: Set<string>;
+  /** The high-prio tasks the next-actions call returns (the High prio block of step 6). */
+  let highPrio: TaskResponse[];
   let element: HTMLElement;
   /** Makes the next call of `fn` fail. */
   let failing: unknown;
@@ -82,7 +85,8 @@ describe('Review step lists', () => {
   const actionCalls = () => calls.filter((call) => !LOADERS.includes(call.fn as never));
   const titles = () =>
     [...element.querySelectorAll('.item .title')].map((e) => e.textContent?.trim());
-  const status = () => element.querySelector('[role=status]')?.textContent?.trim();
+  /** The status of the step's own list (in step 6 the last one, after the High prio block). */
+  const status = () => [...element.querySelectorAll('[role=status]')].at(-1)?.textContent?.trim();
   const choice = (title: string, label: string) =>
     [
       ...(element
@@ -121,6 +125,7 @@ describe('Review step lists', () => {
     tasks = [];
     projects = [];
     staleIds = new Set();
+    highPrio = [];
     failing = undefined;
     loadFails = false;
     loadGate = undefined;
@@ -140,7 +145,10 @@ describe('Review step lists', () => {
         const body = params['body'] as Record<string, unknown> | undefined;
         if (fn === getReviewWaitingFor) return { items: tasks };
         if (fn === getReviewNextActions) {
-          return { items: tasks.map((t) => ({ task: t, stale: staleIds.has(t.id) })) };
+          return {
+            items: tasks.map((t) => ({ task: t, stale: staleIds.has(t.id) })),
+            highPrio,
+          };
         }
         if (fn === getReviewProjects) return { items: projects };
         if (fn === getReviewSomeday) return { tasks, projects };
@@ -150,6 +158,7 @@ describe('Review step lists', () => {
           return { ...current, stalled: false, nextTaskId: body!['taskId'] as string, version: 2 };
         }
         if (fn === moveTask || fn === completeTask || fn === updateProject) return {};
+        if (fn === updateTask) return {};
         if (fn === deleteTask || fn === deleteProject) return undefined;
         throw new Error('unexpected call');
       },
@@ -773,11 +782,148 @@ describe('Review step lists', () => {
       expect(titles()).toEqual([]);
 
       loadFails = false;
-      await click(button('Try again'));
+      const loads = () => calls.filter((call) => LOADERS.includes(call.fn as never)).length;
+      // Step 6 also has the High prio block, with a retry of its own.
+      const initial = loads();
+      for (let i = 0; i < initial; i++) await click(button('Try again'));
+      expect(button('Try again')).toBeUndefined();
 
       expect(element.querySelector('[role=alert]')).toBeNull();
       expect(titles()).toEqual(['Fictional item']);
-      expect(calls.filter((call) => LOADERS.includes(call.fn as never))).toHaveLength(2);
+      expect(loads()).toBe(initial * 2);
+    });
+  });
+  describe('High prio block (step 6)', () => {
+    const block = () => element.querySelector<HTMLElement>('section.high-prio')!;
+    const blockTitles = () =>
+      [...block().querySelectorAll('.item .title')].map((e) => e.textContent?.trim());
+    const nextTitles = () =>
+      [...element.querySelectorAll('.item .title')]
+        .filter((e) => !e.closest('section.high-prio'))
+        .map((e) => e.textContent?.trim());
+    const blockStatus = () => block().querySelector('[role=status]')?.textContent?.trim();
+    const blockChoice = (title: string, label: string) =>
+      [
+        ...(block()
+          .querySelector(`[role=group][aria-label="${title}"]`)
+          ?.querySelectorAll<HTMLButtonElement>('button') ?? []),
+      ].find((b) => b.textContent?.trim() === label);
+
+    beforeEach(() => {
+      const flagged = task('h1', {
+        title: 'Fictional visa renewal',
+        highPrio: true,
+        highPrioSince: '2000-01-01T12:00:00Z',
+        version: 3,
+      } as Partial<TaskResponse>);
+      highPrio = [
+        flagged,
+        task('h2', {
+          title: 'Fictional dentist call',
+          list: 'WAITING',
+          highPrio: true,
+          highPrioSince: '2000-01-02T12:00:00Z',
+          version: 4,
+        } as Partial<TaskResponse>),
+      ];
+      tasks = [flagged, task('t2', { title: 'Fictional bike repair' })];
+    });
+
+    it('comes first in step 6 and lists each high-prio task with its age and the question', async () => {
+      await render(NextActionsStep);
+
+      expect(element.firstElementChild?.tagName.toLowerCase()).toBe('app-review-high-prio-block');
+      expect(block().querySelector('h3')?.textContent?.trim()).toBe('High prio');
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+      const first = block().querySelector('.item')!;
+      expect(first.querySelector('app-high-prio-badge')?.textContent).toMatch(
+        /High prio · \d+ days/,
+      );
+      expect(first.textContent).toContain('Still high prio?');
+      // The Next Actions part below is unchanged.
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('keep removes the task from the block without calling the server', async () => {
+      await render(NextActionsStep);
+
+      await click(blockChoice('Fictional visa renewal', 'Keep'));
+
+      expect(actionCalls()).toEqual([]);
+      expect(blockTitles()).toEqual(['Fictional dentist call']);
+      expect(blockStatus()).toBe('Kept “Fictional visa renewal”.');
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('unflag sets highPrio false with If-Match and removes it from the block only', async () => {
+      await render(NextActionsStep);
+
+      await click(blockChoice('Fictional visa renewal', 'Unflag'));
+
+      expect(callsOf(updateTask)).toHaveLength(1);
+      expect(callsOf(updateTask)[0].params).toEqual({
+        id: 'h1',
+        'If-Match': '"3"',
+        body: { highPrio: false },
+      });
+      expect(blockTitles()).toEqual(['Fictional dentist call']);
+      expect(blockStatus()).toBe('“Fictional visa renewal” is no longer high prio.');
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('keeps the task in the block when unflagging fails', async () => {
+      await render(NextActionsStep);
+      failing = updateTask;
+
+      await click(blockChoice('Fictional visa renewal', 'Unflag'));
+
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+      expect(blockChoice('Fictional visa renewal', 'Unflag')?.disabled).toBe(false);
+    });
+
+    it('done completes with If-Match and removes the task from the block and the next actions', async () => {
+      await render(NextActionsStep);
+
+      await click(blockChoice('Fictional visa renewal', 'Done'));
+
+      expect(callsOf(completeTask)).toEqual([
+        { fn: completeTask, params: { id: 'h1', 'If-Match': '"3"' } },
+      ]);
+      expect(blockTitles()).toEqual(['Fictional dentist call']);
+      expect(blockStatus()).toBe('Completed “Fictional visa renewal”.');
+      expect(nextTitles()).toEqual(['Fictional bike repair']);
+    });
+
+    it('keeps the task in both parts when completing it fails', async () => {
+      await render(NextActionsStep);
+      failing = completeTask;
+
+      await click(blockChoice('Fictional visa renewal', 'Done'));
+
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('says so when there are no high-prio tasks', async () => {
+      highPrio = [];
+      await render(NextActionsStep);
+
+      expect(block().textContent).toContain('No high-prio tasks.');
+      expect(nextTitles()).toEqual(['Fictional visa renewal', 'Fictional bike repair']);
+    });
+
+    it('shows a load error in the block with a retry that loads its tasks', async () => {
+      loadFails = true;
+      await render(NextActionsStep);
+
+      expect(block().querySelector('[role=alert]')?.textContent).toContain(
+        'This step could not be loaded.',
+      );
+      loadFails = false;
+      await click(block().querySelector<HTMLButtonElement>('[role=alert] button')!);
+
+      expect(block().querySelector('[role=alert]')).toBeNull();
+      expect(blockTitles()).toEqual(['Fictional visa renewal', 'Fictional dentist call']);
     });
   });
 });
