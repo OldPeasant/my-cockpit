@@ -118,6 +118,7 @@ class GtdBackupContributorTests(
 				"nextOccurrenceId",
 				"completedAt",
 				"releasedOn",
+				"highPrioSince",
 			) shouldBe emptySet()
 		done["contextIds"].toList().map { it.asString() } shouldContainExactly listOf(phone, errands).map(UUID::toString)
 		done["nextOccurrenceId"].asString() shouldBe next.toString()

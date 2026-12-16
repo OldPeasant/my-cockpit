@@ -15,6 +15,11 @@ export interface TaskPatchRequest {
   dueDate?: (string | null);
   dueTime?: (string | null);
   energy?: ('LOW' | 'MEDIUM' | 'HIGH' | null);
+
+  /**
+   * `true` sets the high prio flag (`highPrioSince` becomes now; a task already high prio keeps its time), `false` clears it. Not allowed on the SOMEDAY list or in a tickler
+   */
+  highPrio?: boolean;
   notesMd?: (string | null);
   position?: number;
   projectId?: (string | null);

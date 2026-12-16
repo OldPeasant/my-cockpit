@@ -70,6 +70,7 @@ class CaptureService(
 				contextIds = Change(parsed.contexts.mapTo(LinkedHashSet()) { it.id }),
 				dueDate = parsed.dueDate?.let { Change(it) },
 				waitingForText = parsed.waitingFor?.let { Change(it) },
+				highPrio = Change(true).takeIf { parsed.highPrio },
 			)
 		val result = tasks.create(command.id, parsed.list, fields)
 		val task = ItemRef(ItemType.TASK, result.task.id)

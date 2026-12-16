@@ -365,6 +365,7 @@ class TaskController(
 				waitingSince = patch.change("waitingSince", waitingSince),
 				recurrenceRule = patch.change("recurrenceRule", recurrenceRule),
 				recurrenceMode = patch.change("recurrenceMode", recurrenceMode),
+				highPrio = patch.required("highPrio", highPrio),
 			)
 		}
 	}
@@ -388,8 +389,9 @@ class TaskController(
 				"waitingSince",
 				"recurrenceRule",
 				"recurrenceMode",
+				"highPrio",
 			)
-		val NOT_NULLABLE = setOf("title", "position", "contextIds")
+		val NOT_NULLABLE = setOf("title", "position", "contextIds", "highPrio")
 	}
 }
 

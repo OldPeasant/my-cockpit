@@ -5,7 +5,7 @@ import { CaptureContextResponse } from '../models/capture-context-response';
 import { CaptureProjectResponse } from '../models/capture-project-response';
 
 /**
- * What a capture of the text creates. Only the title line (the first non-blank line) is parsed; the rest of the text is kept as it is. Syntax (a token starts the line or follows whitespace): `#project` an existing project by title (case-insensitive, `-`/`_` for spaces), `@context` an existing context, `!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `^waiting` the WAITING list (`^name`: waiting for name), `>next` the NEXT list (case-insensitive; with both `^` and `>next` the first one wins). Recognized tokens are removed from the title; unknown ones stay as text. A title line of only recognized tokens makes the next non-blank line the (unparsed) title.
+ * What a capture of the text creates. Only the title line (the first non-blank line) is parsed; the rest of the text is kept as it is. Syntax (a token starts the line or follows whitespace): `#project` an existing project by title (case-insensitive, `-`/`_` for spaces), `@context` an existing context, `!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `!!` (standalone) high prio, `^waiting` the WAITING list (`^name`: waiting for name), `>next` the NEXT list (case-insensitive; with both `^` and `>next` the first one wins). Recognized tokens are removed from the title; unknown ones stay as text. A title line of only recognized tokens makes the next non-blank line the (unparsed) title.
  */
 export interface CapturePreviewResponse {
   contexts: Array<CaptureContextResponse>;
@@ -19,6 +19,11 @@ export interface CapturePreviewResponse {
    * The rest of the text, put in front of the notes
    */
   extraNotes?: string;
+
+  /**
+   * High prio, set by a standalone `!!` token
+   */
+  highPrio: boolean;
 
   /**
    * INBOX, WAITING with a `^` token or NEXT with a `>next` token

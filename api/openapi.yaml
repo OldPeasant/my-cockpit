@@ -10153,11 +10153,12 @@ components:
         \ non-blank line) is parsed; the rest of the text is kept as it is. Syntax\
         \ (a token starts the line or follows whitespace): `#project` an existing\
         \ project by title (case-insensitive, `-`/`_` for spaces), `@context` an existing\
-        \ context, `!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `^waiting`\
-        \ the WAITING list (`^name`: waiting for name), `>next` the NEXT list (case-insensitive;\
-        \ with both `^` and `>next` the first one wins). Recognized tokens are removed\
-        \ from the title; unknown ones stay as text. A title line of only recognized\
-        \ tokens makes the next non-blank line the (unparsed) title."
+        \ context, `!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `!!` (standalone)\
+        \ high prio, `^waiting` the WAITING list (`^name`: waiting for name), `>next`\
+        \ the NEXT list (case-insensitive; with both `^` and `>next` the first one\
+        \ wins). Recognized tokens are removed from the title; unknown ones stay as\
+        \ text. A title line of only recognized tokens makes the next non-blank line\
+        \ the (unparsed) title."
       properties:
         contexts:
           type: array
@@ -10170,6 +10171,9 @@ components:
         extraNotes:
           type: string
           description: "The rest of the text, put in front of the notes"
+        highPrio:
+          type: boolean
+          description: "High prio, set by a standalone `!!` token"
         list:
           type: string
           description: "INBOX, WAITING with a `^` token or NEXT with a `>next` token"
@@ -10189,6 +10193,7 @@ components:
           description: Free text of `^name`
       required:
       - contexts
+      - highPrio
       - list
       - title
     CaptureProjectResponse:
@@ -10412,6 +10417,14 @@ components:
           - LOW
           - MEDIUM
           - HIGH
+        highPrio:
+          type: boolean
+          description: "The high prio flag: above everything else"
+        highPrioSince:
+          type: string
+          format: date-time
+          description: When the high prio flag was set; `null` while it is not set
+          readOnly: true
         id:
           type: string
           format: uuid
@@ -10481,6 +10494,7 @@ components:
       required:
       - contextIds
       - createdAt
+      - highPrio
       - id
       - list
       - needsNextStep
@@ -11440,6 +11454,9 @@ components:
           - LOW
           - MEDIUM
           - HIGH
+        highPrio:
+          type: boolean
+          description: High prio (default false); not allowed on the SOMEDAY list
         id:
           type: string
           format: uuid
@@ -15051,6 +15068,11 @@ components:
           - MEDIUM
           - HIGH
           - null
+        highPrio:
+          type: boolean
+          description: "`true` sets the high prio flag (`highPrioSince` becomes now;\
+            \ a task already high prio keeps its time), `false` clears it. Not allowed\
+            \ on the SOMEDAY list or in a tickler"
         notesMd:
           type:
           - string
@@ -15140,6 +15162,14 @@ components:
           - LOW
           - MEDIUM
           - HIGH
+        highPrio:
+          type: boolean
+          description: "The high prio flag: above everything else"
+        highPrioSince:
+          type: string
+          format: date-time
+          description: When the high prio flag was set; `null` while it is not set
+          readOnly: true
         id:
           type: string
           format: uuid
@@ -15205,6 +15235,7 @@ components:
       required:
       - contextIds
       - createdAt
+      - highPrio
       - id
       - list
       - position

@@ -79,6 +79,8 @@ data class TaskBackup(
 	val completedAt: Instant?,
 	/** Missing in backups made before the release marker existed. */
 	val releasedOn: LocalDate? = null,
+	/** When the high prio flag was set; missing in backups made before the flag existed. */
+	val highPrioSince: Instant? = null,
 )
 
 /** One line of `data/checklist_items.jsonl`. */

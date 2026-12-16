@@ -100,5 +100,11 @@ class Task(
 	@Column(name = "completed_at")
 	var completedAt: Instant? = null
 
+	/** When the high prio flag was set (SPEC.md §5.2); `null` while the task is not high prio. */
+	@Column(name = "high_prio_since")
+	var highPrioSince: Instant? = null
+
+	val isHighPrio: Boolean get() = highPrioSince != null
+
 	val isCompleted: Boolean get() = completedAt != null
 }

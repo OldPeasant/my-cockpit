@@ -79,6 +79,7 @@ class GtdBackupFixture(
 		task("Cover the beds", TaskList.NEXT) {
 			projectId = garden.id
 			releasedOn = LocalDate.parse("2026-10-24")
+			highPrioSince = Instant.parse("2026-10-22T08:15:30.123456Z")
 		}
 		task("Wait for the designer's mockups", TaskList.WAITING) {
 			projectId = launch.id

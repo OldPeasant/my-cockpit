@@ -27,6 +27,8 @@ data class TaskChanges(
 	val waitingSince: Change<LocalDate?>? = null,
 	val recurrenceRule: Change<String?>? = null,
 	val recurrenceMode: Change<RecurrenceMode?>? = null,
+	/** `true` sets the high prio flag (keeping the time it was first set), `false` clears it. */
+	val highPrio: Change<Boolean>? = null,
 )
 
 /**

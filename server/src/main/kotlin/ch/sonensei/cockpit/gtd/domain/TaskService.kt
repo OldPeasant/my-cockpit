@@ -167,7 +167,7 @@ class TaskService(
 	/**
 	 * Moves the task to another list (processing). Moving to WAITING sets `waitingSince` to today unless it was already
 	 * waiting; leaving WAITING clears the waiting-for fields, leaving SCHEDULED clears the scheduled date, leaving NEXT
-	 * clears the release marker ([Task.releasedOn]). A task that
+	 * clears the release marker ([Task.releasedOn]). Moving to SOMEDAY or into a tickler clears the high prio flag. A task that
 	 * changes project goes to the end of its new project; a task without a project goes to the end of its new list; a
 	 * project task that only changes list keeps its position within the project.
 	 *
@@ -202,6 +202,8 @@ class TaskService(
 			move.projectId?.let { task.projectId = it }
 			task.scheduledDate = move.scheduledDate
 			task.ticklerDate = move.ticklerDate
+			// "Not now" contradicts "above everything" (SPEC.md §5.2).
+			if (move.list == TaskList.SOMEDAY || move.ticklerDate != null) task.highPrioSince = null
 			if (move.list == TaskList.WAITING) {
 				if (oldList != TaskList.WAITING || task.waitingSince == null) task.waitingSince = today()
 				move.waitingForContactId?.let { task.waitingForContactId = it }
@@ -320,7 +322,7 @@ class TaskService(
 	 *
 	 * The new task is a copy on the same list (with an unchecked checklist), dated on that day: its due and scheduled
 	 * dates move by the same number of days (the due date is set when the task had neither). It is not in a tickler and
-	 * waits since today.
+	 * waits since today, and is not high prio.
 	 */
 	private fun createNextOccurrence(
 		task: Task,
@@ -391,6 +393,9 @@ class TaskService(
 		fields.waitingSince?.let { task.waitingSince = it.value }
 		fields.recurrenceRule?.let { task.recurrenceRule = it.value }
 		fields.recurrenceMode?.let { task.recurrenceMode = it.value }
+		fields.highPrio?.let { change ->
+			task.highPrioSince = if (change.value) task.highPrioSince ?: clock.storableInstant() else null
+		}
 	}
 
 	/**
@@ -428,6 +433,9 @@ class TaskService(
 			errors += FieldError("recurrenceRule", "must be at most $MAX_TITLE_LENGTH characters")
 		} else if (rule != null) {
 			TaskRecurrence.problem(rule)?.let { errors += FieldError("recurrenceRule", it) }
+		}
+		if (task.highPrioSince != null && (task.list == TaskList.SOMEDAY || task.ticklerDate != null)) {
+			errors += FieldError("highPrio", "is not allowed on the SOMEDAY list or in a tickler")
 		}
 		if (rule != null && task.recurrenceMode == null) errors += FieldError("recurrenceMode", "is required with recurrenceRule")
 		if (rule == null && task.recurrenceMode != null) errors += FieldError("recurrenceMode", "requires recurrenceRule")

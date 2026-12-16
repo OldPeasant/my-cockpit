@@ -52,6 +52,10 @@ data class TaskResponse(
 	val recurrenceRule: String?,
 	val recurrenceMode: RecurrenceMode?,
 	@get:Schema(description = "When the task was done; `null` while it is open") val completedAt: Instant?,
+	@get:Schema(description = "The high prio flag: above everything else", requiredMode = RequiredMode.REQUIRED)
+	val highPrio: Boolean,
+	@get:Schema(description = "When the high prio flag was set; `null` while it is not set", accessMode = Schema.AccessMode.READ_ONLY)
+	val highPrioSince: Instant?,
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val createdAt: Instant,
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val updatedAt: Instant,
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val version: Long,
@@ -80,6 +84,8 @@ data class TaskResponse(
 				recurrenceRule = task.recurrenceRule,
 				recurrenceMode = task.recurrenceMode,
 				completedAt = task.completedAt,
+				highPrio = task.isHighPrio,
+				highPrioSince = task.highPrioSince,
 				createdAt = checkNotNull(task.createdAt),
 				updatedAt = checkNotNull(task.updatedAt),
 				version = task.version,
@@ -134,6 +140,8 @@ data class CreateTaskRequest(
 	val waitingSince: LocalDate? = null,
 	val recurrenceRule: String? = null,
 	val recurrenceMode: RecurrenceMode? = null,
+	@get:Schema(description = "High prio (default false); not allowed on the SOMEDAY list")
+	val highPrio: Boolean? = null,
 ) {
 	fun toChanges() =
 		TaskChanges(
@@ -153,6 +161,7 @@ data class CreateTaskRequest(
 			waitingSince = waitingSince?.let(::Change),
 			recurrenceRule = recurrenceRule?.let(::Change),
 			recurrenceMode = recurrenceMode?.let(::Change),
+			highPrio = highPrio?.let(::Change),
 		)
 }
 
@@ -182,6 +191,12 @@ data class TaskPatchRequest(
 	@get:Schema(types = ["string", "null"], format = "date") val waitingSince: LocalDate? = null,
 	@get:Schema(types = ["string", "null"]) val recurrenceRule: String? = null,
 	@get:Schema(types = ["string", "null"]) val recurrenceMode: RecurrenceMode? = null,
+	@get:Schema(
+		description =
+			"`true` sets the high prio flag (`highPrioSince` becomes now; a task already high prio keeps its time), `false` " +
+				"clears it. Not allowed on the SOMEDAY list or in a tickler",
+	)
+	val highPrio: Boolean? = null,
 )
 
 @Schema(

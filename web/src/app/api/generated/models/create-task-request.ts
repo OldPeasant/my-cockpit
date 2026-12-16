@@ -17,6 +17,11 @@ export interface CreateTaskRequest {
   energy?: 'LOW' | 'MEDIUM' | 'HIGH';
 
   /**
+   * High prio (default false); not allowed on the SOMEDAY list
+   */
+  highPrio?: boolean;
+
+  /**
    * Client-generated UUIDv7 for an idempotent create (offline capture)
    */
   id?: string;

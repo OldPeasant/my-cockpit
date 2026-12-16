@@ -30,6 +30,7 @@ data class ParsedCapture(
 	val contexts: List<CaptureContext> = emptyList(),
 	val dueDate: LocalDate? = null,
 	val waitingFor: String? = null,
+	val highPrio: Boolean = false,
 )
 
 /**
@@ -40,6 +41,7 @@ data class ParsedCapture(
  * - `#project`: an existing project by title, case-insensitive; `-` and `_` stand for spaces (`#home-renovation`).
  * - `@context`: an existing context by name (with or without its leading `@`), case-insensitive.
  * - `!today`, `!tomorrow`, `!YYYY-MM-DD`: the due date.
+ * - `!!` (a standalone token, nothing but the two `!`): the task is high prio (SPEC.md §5.2).
  * - `^waiting`: the task goes to the WAITING list; `^name` also sets "waiting for" to `name`.
  * - `>next` (case-insensitive): the task goes straight to the NEXT list. `>` followed by anything else is text.
  *
@@ -73,6 +75,7 @@ object CaptureParser {
 		var dueDate: LocalDate? = null
 		var list = TaskList.INBOX
 		var waitingFor: String? = null
+		var highPrio = false
 		val foundContexts = linkedMapOf<UUID, CaptureContext>()
 
 		val (titleLine, rest) = splitLines(text)
@@ -80,6 +83,10 @@ object CaptureParser {
 			TOKEN.replace(titleLine) { match ->
 				val sigil = match.groupValues[2]
 				val token = match.groupValues[3]
+				if (sigil == "!" && token == "!") {
+					highPrio = true
+					return@replace match.groupValues[1]
+				}
 				val value = token.trimEnd { it in TRAILING_PUNCTUATION }
 				val recognized =
 					value.isNotEmpty() &&
@@ -124,6 +131,7 @@ object CaptureParser {
 			contexts = foundContexts.values.toList(),
 			dueDate = dueDate,
 			waitingFor = waitingFor,
+			highPrio = highPrio,
 		)
 	}
 

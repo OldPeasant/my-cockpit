@@ -21,6 +21,16 @@ export interface CompletedTaskResponse {
   dueDate?: string;
   dueTime?: string;
   energy?: 'LOW' | 'MEDIUM' | 'HIGH';
+
+  /**
+   * The high prio flag: above everything else
+   */
+  highPrio: boolean;
+
+  /**
+   * When the high prio flag was set; `null` while it is not set
+   */
+  highPrioSince?: string;
   id: string;
   list: 'INBOX' | 'NEXT' | 'WAITING' | 'SOMEDAY' | 'SCHEDULED';
 

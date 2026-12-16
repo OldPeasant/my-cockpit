@@ -59,7 +59,8 @@ data class CaptureContextResponse(
 		"What a capture of the text creates. Only the title line (the first non-blank line) is parsed; " +
 			"the rest of the text is kept as it is. Syntax (a token starts the line or follows whitespace): `#project` an " +
 			"existing project by title (case-insensitive, `-`/`_` for spaces), `@context` an existing context, " +
-			"`!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `^waiting` the WAITING list (`^name`: waiting for name), `>next` the NEXT list " +
+			"`!today`, `!tomorrow` or `!YYYY-MM-DD` the due date, `!!` (standalone) high prio, " +
+			"`^waiting` the WAITING list (`^name`: waiting for name), `>next` the NEXT list " +
 			"(case-insensitive; with both `^` and `>next` the first one wins). " +
 			"Recognized tokens are removed from the title; unknown ones stay as text. A title line of only recognized " +
 			"tokens makes the next non-blank line the (unparsed) title.",
@@ -75,6 +76,8 @@ data class CapturePreviewResponse(
 	@get:Schema(requiredMode = RequiredMode.REQUIRED) val contexts: List<CaptureContextResponse>,
 	@get:Schema(description = "Local date in the user's time zone") val dueDate: LocalDate?,
 	@get:Schema(description = "Free text of `^name`") val waitingFor: String?,
+	@get:Schema(description = "High prio, set by a standalone `!!` token", requiredMode = RequiredMode.REQUIRED)
+	val highPrio: Boolean,
 ) {
 	companion object {
 		fun of(parsed: ParsedCapture) =
@@ -86,6 +89,7 @@ data class CapturePreviewResponse(
 				contexts = parsed.contexts.map { CaptureContextResponse(it.id, it.name) },
 				dueDate = parsed.dueDate,
 				waitingFor = parsed.waitingFor,
+				highPrio = parsed.highPrio,
 			)
 	}
 }
