@@ -660,6 +660,52 @@ class GtdBackupContributorTests(
 		jdbc.queryForObject("select released_on from task where id = ?", LocalDate::class.java, id(20)) shouldBe null
 	}
 
+	@Test
+	fun `the high prio time is exported with microseconds and restored, a task without one keeps none`() {
+		task(id(20), "Pay the rent", "NEXT", highPrioSince = Instant.parse("2026-10-22T08:15:30.123456Z"))
+		task(id(21), "Send the report", "NEXT", completedAt = T1, highPrioSince = T0)
+		task(id(22), "Call the plumber", "INBOX")
+
+		val zip = export()
+
+		val tasks = zip.tasks()
+		tasks[0]["highPrioSince"].asString() shouldBe "2026-10-22T08:15:30.123456Z"
+		tasks[1]["highPrioSince"].asString() shouldBe "2026-03-01T08:15:30.123456Z"
+		tasks[2].isNullOrAbsent("highPrioSince") shouldBe true
+
+		wipe()
+		import(zip.path)
+
+		val restored =
+			jdbc
+				.queryForList("select high_prio_since from task order by id")
+				.map { (it["high_prio_since"] as Timestamp?)?.toInstant() }
+		restored shouldContainExactly listOf(Instant.parse("2026-10-22T08:15:30.123456Z"), T0, null)
+	}
+
+	@Test
+	fun `a task line of a backup made before the high prio flag existed restores without it`() {
+		task(id(20), "Pay the rent", "NEXT", highPrioSince = T0)
+		val exported = export()
+		val old =
+			Zips.edit(exported.path.readBytes(), backups.canonicalJson, updateManifest = true) { entries ->
+				val lines =
+					exported.tasks().map { line ->
+						(line as ObjectNode).remove("highPrioSince")
+						backups.canonicalJson.writeValueAsString(line)
+					}
+				lines.forEach { it shouldNotContain "highPrioSince" }
+				entries["data/tasks.jsonl"] = (lines.joinToString("\n") + "\n").toByteArray()
+			}
+		val zip = Files.createTempFile(work, "old-backup-", ".zip").also { Files.write(it, old) }
+
+		wipe()
+		import(zip)
+
+		jdbc.queryForObject("select title from task where id = ?", String::class.java, id(20)) shouldBe "Pay the rent"
+		jdbc.queryForObject("select high_prio_since from task where id = ?", Timestamp::class.java, id(20)) shouldBe null
+	}
+
 	// --- helpers ----------------------------------------------------------------------------------------------------
 
 	private class Exported(
@@ -792,12 +838,14 @@ class GtdBackupContributorTests(
 		deletedAt: Instant? = null,
 		version: Long = 1,
 		releasedOn: LocalDate? = null,
+		highPrioSince: Instant? = null,
 	): UUID {
 		jdbc.update(
 			"""insert into task (id, created_at, updated_at, version, deleted_at, title, notes_md, list, project_id, position,
 			energy, creativity, time_estimate_min, due_date, due_time, scheduled_date, tickler_date, waiting_for_contact_id,
-			waiting_for_text, waiting_since, recurrence_rule, recurrence_mode, next_occurrence_id, completed_at, released_on)
-			values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+			waiting_for_text, waiting_since, recurrence_rule, recurrence_mode, next_occurrence_id, completed_at, released_on,
+			high_prio_since)
+			values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
 			id,
 			Timestamp.from(T0),
 			Timestamp.from(T1),
@@ -823,6 +871,7 @@ class GtdBackupContributorTests(
 			nextOccurrence,
 			completedAt?.let(Timestamp::from),
 			releasedOn,
+			highPrioSince?.let(Timestamp::from),
 		)
 		contexts.forEach { jdbc.update("insert into task_context (task_id, context_id) values (?, ?)", id, it) }
 		return id
