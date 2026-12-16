@@ -1,11 +1,11 @@
 ---
 title: Web: high prio badge, toggle, sorting and hint
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio, web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle]
 touches: [web/src/app/features/gtd,web/src/app/features/capture]
 prio: 2
-lease_until: 2026-12-16T21:29:13Z
+lease_until: 
 subtasks: web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle
 releases: 0
 extended: 
@@ -34,3 +34,4 @@ High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High 
   - verified (2026-12-16 22:08+0100 by dell26/agent-1): Unit tests: task-order.spec (sorting with New today and filters), high-prio-badge.spec, high-prio-toggle(.guards).spec, view specs (hint 3 vs 4) + new inbox/tickler badge and de-text specs; npm --prefix web run check at f3d211078 -> pass (207 files/5412 tests, lint, build); sh scripts/check.sh at f3d211078 -> all checks passed. frontend-design skill used for the badge in web-high-prio-badge
 - split by dell26/agent-1: into web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle. Nothing implemented yet; too big for one session with the quality gate (badge, sorting across 6 lists, toggle+P+hint, capture preview). Split into badge, sort, toggle; parent only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/web-high-prio (if anything), verify the acceptance criteria end to end, done.
 - ASSUMPTION (2026-12-16 22:05+0100 by dell26/agent-1): P key toggles high prio in Inbox/Next/Today/Waiting/Scheduled list views; not wired on project detail, Someday, Logbook or Tickler (tickler/someday tasks cannot be flagged; project detail is not a list view per SPEC 5.3) and P is not listed in the ? shortcut overview. Accepted review findings CR-1/CR-2 (P3)
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 78s on 1b5904719; criteria verified 6/6
