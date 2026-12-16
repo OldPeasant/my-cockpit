@@ -116,7 +116,11 @@ class WeeklyReviewHighPrioWebTests(
 		val result = step()
 
 		nextTitles(result) shouldContainExactly listOf("Flagged stale next", "Fresh next")
-		result.get("items").first().get("stale").asBoolean() shouldBe true
+		result
+			.get("items")
+			.first()
+			.get("stale")
+			.asBoolean() shouldBe true
 		highPrioTitles(result) shouldContainExactly listOf("Flagged stale next", "Flagged inbox")
 		// olderThanDays changes only the stale list, not the high prio block.
 		highPrioTitles(step("?olderThanDays=3650")) shouldContainExactly listOf("Flagged stale next", "Flagged inbox")

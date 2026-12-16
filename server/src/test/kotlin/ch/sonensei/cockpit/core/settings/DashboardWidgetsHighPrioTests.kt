@@ -76,4 +76,15 @@ class DashboardWidgetsHighPrioTests {
 		type.parse(result) shouldBe result
 		(result.size <= 50) shouldBe true
 	}
+
+	@Test
+	fun `a layout of 49 entries still gets the widget and reaches exactly the limit`() {
+		val layout = listOf("today") + (1..48).map { "widget$it" }
+
+		val parsed = checkNotNull(type.parse(layout))
+
+		parsed.size shouldBe 50
+		parsed[1] shouldBe "highPrio"
+		type.parse(parsed) shouldBe parsed
+	}
 }

@@ -202,11 +202,22 @@ class DashboardHighPrioWebTests(
 
 		val all = summary()
 
-		val today = all.get("today").get("tasks").get("items").toList().associate { it.get("title").asString() to it }
+		val today =
+			all
+				.get("today")
+				.get("tasks")
+				.get("items")
+				.toList()
+				.associate { it.get("title").asString() to it }
 		today.getValue("Flagged overdue").since() shouldBe "2026-03-02T10:00:00Z"
 		today.getValue("Plain due today").has("highPrioSince") shouldBe true
 		today.getValue("Plain due today").since() shouldBe null
-		val waiting = all.get("waitingOverdue").get("items").toList().associate { it.get("title").asString() to it }
+		val waiting =
+			all
+				.get("waitingOverdue")
+				.get("items")
+				.toList()
+				.associate { it.get("title").asString() to it }
 		waiting.getValue("Flagged waiting overdue").since() shouldBe "2026-03-01T10:00:00Z"
 		waiting.getValue("Plain waiting overdue").has("highPrioSince") shouldBe true
 		waiting.getValue("Plain waiting overdue").since() shouldBe null
