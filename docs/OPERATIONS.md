@@ -21,8 +21,8 @@ http://127.0.0.1:8765/ (localhost only; the page carries its own access token).
 
 ```sh
 cd /home/eric/work/my-cockpit
-systemd-run --user --unit=cockpit-dashboard -p KillMode=process --working-directory=$PWD \
-  --setenv=ANDROID_HOME=$HOME/Android/Sdk --setenv=TESTCONTAINERS_RYUK_DISABLED=true \
+systemd-run --user --unit=cockpit-dashboard --slice=cockpit-agents.slice -p KillMode=process --working-directory=$PWD \
+  --setenv=ANDROID_HOME=$HOME/Android/Sdk --setenv=TESTCONTAINERS_RYUK_DISABLED=true --setenv=COCKPIT_TEST_FORKS=2 \
   --setenv=DOCKER_HOST=$DOCKER_HOST --setenv=PATH="$PATH" python3 dashboard/server.py --no-browser
 ```
 
@@ -36,7 +36,8 @@ systemd-run --user --unit=cockpit-dashboard -p KillMode=process --working-direct
 - `KillMode=process`: by default systemd stops every process in the unit when it stops. With this setting it
   stops only the dashboard, so agents started from it keep running.
 - Agents started from the dashboard inherit its environment. That is why the command sets `ANDROID_HOME`,
-  `DOCKER_HOST` (Podman socket) and `TESTCONTAINERS_RYUK_DISABLED`.
+  `DOCKER_HOST` (Podman socket), `TESTCONTAINERS_RYUK_DISABLED` and `COCKPIT_TEST_FORKS` (see "Memory limit").
+- `--slice=cockpit-agents.slice` puts the dashboard, and every agent started from it, under the memory limit.
 - Don't start it with `nohup … &` from Claude Code's `!` prompt. That background job ends with the one-off shell,
   and `!` commands see a private `/tmp`.
 
@@ -46,8 +47,10 @@ Start them from the dashboard, or on the command line from the repo root:
 
 ```sh
 export ANDROID_HOME=$HOME/Android/Sdk TESTCONTAINERS_RYUK_DISABLED=true   # DOCKER_HOST is set in the profile
-python3 agents.py start 2                 # agent-1 and agent-2
-python3 agents.py start 2 --first 4       # adds agent-4 and agent-5 next to running ones
+export COCKPIT_TEST_FORKS=2               # see "Memory limit"
+LIMITED="systemd-run --user --scope --slice=cockpit-agents.slice -q"
+$LIMITED python3 agents.py start 2                 # agent-1 and agent-2
+$LIMITED python3 agents.py start 2 --first 4       # adds agent-4 and agent-5 next to running ones
 python3 agents.py status                  # alive? working on what?
 python3 agents.py logs 1                  # follow agent-1
 python3 agents.py stop --finish           # no new tasks, finish the current ones
@@ -61,6 +64,36 @@ python3 agents.py stop                    # stop now; their tasks resume from wi
   `for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 3; done`
 - One subscription sustains about 2 agents. With more, they pause for usage limits more often; the dashboard
   shows them as "usage limit".
+- Always start them through `$LIMITED` (or the dashboard). A plain `python3 agents.py start` runs without the
+  memory limit.
+
+## Memory limit
+
+On 2026-12-16 two agents filled all 32 GB and the laptop froze (hard reset). The agents themselves are small;
+their builds are not: each server test run starts up to 4 test JVMs with 2 GB heap each, an agent and its
+test-writer/code-reviewer helpers can run Gradle at the same time, every concurrent build starts its own
+Gradle and Kotlin daemons, and idle daemons stay alive for hours. The kernel OOM killer acted too late and
+killed the wrong processes, so the system swapped until it froze.
+
+Three measures prevent it:
+
+1. **All agents share one memory budget**, the user slice `cockpit-agents.slice`. Set it up once (it persists
+   across reboots):
+   ```sh
+   systemctl --user set-property cockpit-agents.slice MemoryHigh=16G MemoryMax=19G MemorySwapMax=2G
+   systemctl --user show cockpit-agents.slice -p MemoryHigh -p MemoryMax   # check
+   ```
+   Above `MemoryHigh` the agents slow down (reclaim); at `MemoryMax` the kernel kills a process inside the
+   slice, usually a test JVM. Then a build fails and the agent retries, but the desktop stays usable. Agents
+   started with `--first` later join the same budget. Watch it with `systemd-cgtop --user` or
+   `systemctl --user status cockpit-agents.slice`.
+   Not covered: the Testcontainers containers (Postgres, ~4 GB at peak) run in the container daemon, outside the
+   slice. 19 GB + containers + desktop fits into 32 GB; lower the limit if you run more next to the agents.
+2. **`COCKPIT_TEST_FORKS=2`** halves the parallel test JVMs of a server test run (default: cores / 4, at most 4).
+3. **Idle Gradle daemons stop after 15 minutes**: `org.gradle.daemon.idletimeout=900000` in
+   `~/.gradle/gradle.properties` (machine-wide, not in the repo).
+
+Running more than 2 agents on this laptop needs a higher limit or fewer forks; watch `MemoryCurrent` first.
 
 ## After a reboot
 
