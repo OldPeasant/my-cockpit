@@ -41,3 +41,4 @@ server or API change.
 - Owner's request (2026-12-16): Android should be able to create contexts where they're used; full management stays
   on the web.
 - Strings in English and German, like the other Android strings.
+- ASSUMPTION (2026-12-16 13:17+0100 by dell26/agent-2): New context names are stored trimmed and exactly as typed (a leading @ kept), like the web's settings form; a local duplicate check ignores case and a leading @ (like capture's @name), the server's 409 is resolved by reloading contexts and selecting the existing one. A 5xx is treated like offline (error, name kept).
