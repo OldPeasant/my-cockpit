@@ -14,7 +14,8 @@ Goal: `CaptureSyntax` (android capture/share) recognises the standalone `!!` tok
 ## Acceptance criteria
 - [x] Preview shows high prio for a standalone `!!` token; `!!` inside a word is not a token; the token is removed from the title preview like other tokens
   - verified (2026-12-16 19:59+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest --tests '*capture.share*' -> 223 passed, 0 failed; CaptureSyntaxTest (43: standalone !! at start/middle/end/tab/alone sets highPrio and is removed from title; Wow!!, Call!!, a!!b, !!!, !!now, !!. stay text) and CaptureHighPrioSheetTest (4, Robolectric Compose: High prio chip shown for 'Call the plumber !!', absent for 'Call the plumber!!')
-- [ ] Unit tests; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- [x] Unit tests; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-16 20:04+0100 by dell26/agent-1): unit tests in CaptureSyntaxTest + CaptureHighPrioSheetTest; cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> exit 0, 6185 tests 0 failures; sh scripts/check.sh at 466120922 -> exit 0, all checks passed
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
