@@ -41,6 +41,7 @@
                   [projects]="projects.byId()"
                   [today]="today"
                   (toggleDone)="toggleDone(section, $event)"
+                  (togglePrio)="togglePrio(section, $event)"
                   (open)="open($event)"
                 />
               </li>

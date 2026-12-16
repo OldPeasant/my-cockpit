@@ -29,6 +29,7 @@ import {
   ENERGY_OPTIONS,
   ESTIMATE_OPTIONS,
   estimateLabel,
+  HighPrioToggle,
   Segmented,
   SegmentedOption,
   TaskRow,
@@ -81,6 +82,7 @@ export default class NextView {
   private readonly api = inject(Api);
   protected readonly store = inject(TaskStore);
   private readonly undo = inject(TaskUndo);
+  private readonly highPrio = inject(HighPrioToggle);
   protected readonly projects = inject(ProjectStore);
   protected readonly contexts = inject(ContextStore);
   protected readonly presetStore = inject(FilterPresets);
@@ -250,6 +252,11 @@ export default class NextView {
       .complete(task)
       .then((done) => this.undo.completed(task, () => this.store.uncomplete(done)))
       .catch(() => undefined);
+  }
+
+  /** `P` on a row: sets or clears high prio, see {@link HighPrioToggle}. */
+  protected togglePrio(task: TaskResponse): void {
+    void this.highPrio.toggle(task, (t, patch) => this.store.update(t, patch));
   }
 
   protected open(task: TaskResponse): void {

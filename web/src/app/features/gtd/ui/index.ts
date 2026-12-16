@@ -1,6 +1,14 @@
 export { ContextChips } from './context-chips';
 export { HighPrioBadge, highPrioDays, highPrioLabel } from './high-prio-badge';
 export {
+  canBeHighPrio,
+  HIGH_PRIO_HINT_DURATION_MS,
+  HIGH_PRIO_HINT_LIMIT,
+  highPrioHint,
+  HighPrioToggle,
+  isHighPrioKey,
+} from './high-prio-toggle';
+export {
   type Creativity,
   CREATIVITY_OPTIONS,
   creativityLabel,

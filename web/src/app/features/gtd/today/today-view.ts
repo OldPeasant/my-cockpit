@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TaskResponse } from '../../../api/generated';
 import { ContextStore, highPrioFirst, localDate, ProjectStore, TaskStore } from '../data';
-import { TaskRow, TaskUndo } from '../ui';
+import { HighPrioToggle, TaskRow, TaskUndo } from '../ui';
 import { TodayEvents } from './today-events';
 import { TODAY_SECTIONS } from './today-sections';
 
@@ -47,6 +47,7 @@ interface TaskSection {
 export default class TodayView {
   private readonly router = inject(Router);
   private readonly undo = inject(TaskUndo);
+  private readonly highPrio = inject(HighPrioToggle);
   private readonly overdue = inject(OVERDUE);
   private readonly dueToday = inject(DUE_TODAY);
   private readonly scheduled = inject(SCHEDULED);
@@ -122,6 +123,11 @@ export default class TodayView {
       .complete(task)
       .then((done) => this.undo.completed(task, () => store.uncomplete(done)))
       .catch(() => undefined);
+  }
+
+  /** `P` on a row: sets or clears high prio, see {@link HighPrioToggle}. */
+  protected togglePrio(section: TaskSection, task: TaskResponse): void {
+    void this.highPrio.toggle(task, (t, patch) => section.store.update(t, patch));
   }
 
   protected open(task: TaskResponse): void {

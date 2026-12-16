@@ -17,6 +17,7 @@
           [contexts]="contexts.byId()"
           [projects]="projects.byId()"
           (toggleDone)="complete($event)"
+          (togglePrio)="togglePrio($event)"
           (open)="open($event)"
         />
       } @empty {

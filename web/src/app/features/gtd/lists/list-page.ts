@@ -2,7 +2,7 @@ import { Directive, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TaskResponse } from '../../../api/generated';
 import { ContextStore, localDate, ProjectStore, TaskQuery, TaskStore } from '../data';
-import { TaskUndo } from '../ui';
+import { HighPrioToggle, TaskUndo } from '../ui';
 
 /**
  * What the GTD list views share: the task store of their list (each view provides its own
@@ -16,6 +16,7 @@ export abstract class ListPage {
   protected readonly projects = inject(ProjectStore);
   private readonly router = inject(Router);
   private readonly undo = inject(TaskUndo);
+  private readonly highPrio = inject(HighPrioToggle);
 
   protected readonly today = signal(localDate());
   /** Ids of the tasks whose action is running. */
@@ -52,6 +53,11 @@ export abstract class ListPage {
       .complete(task)
       .then((done) => this.undo.completed(task, () => this.tasks.uncomplete(done)))
       .catch(ignore);
+  }
+
+  /** `P` on a row: sets or clears high prio (with the hint for more than 3), see {@link HighPrioToggle}. */
+  protected togglePrio(task: TaskResponse): void {
+    void this.run(task, () => this.highPrio.toggle(task, (t, patch) => this.tasks.update(t, patch)));
   }
 
   /**

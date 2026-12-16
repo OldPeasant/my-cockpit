@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { ContextResponse, ProjectResponse, TaskResponse } from '../../../api/generated';
 import { localDate } from '../data/dates';
 import { HighPrioBadge } from './high-prio-badge';
+import { isHighPrioKey } from './high-prio-toggle';
 import { energyLabel, estimateLabel } from './labels';
 
 /** How a due date relates to today. */
@@ -11,7 +12,8 @@ type DueState = 'overdue' | 'today' | 'later';
 /**
  * One task in a list: a completion checkbox, the title (opens the task), the high prio badge and
  * chips for its contexts, energy, estimate, due date and project. Purely presentational: the view passes the
- * contexts and projects (e.g. `contextStore.byId()`) and handles the outputs.
+ * contexts and projects (e.g. `contextStore.byId()`) and handles the outputs. `P` while the row has
+ * focus (its checkbox or title) asks to toggle high prio (`togglePrio`).
  *
  * ```html
  * <app-task-row [task]="task" [contexts]="contexts.byId()" [projects]="projects.byId()"
@@ -24,6 +26,7 @@ type DueState = 'overdue' | 'today' | 'later';
   imports: [DatePipe, HighPrioBadge],
   templateUrl: './task-row.html',
   styleUrl: './task-row.scss',
+  host: { '(keydown)': 'onKeydown($event)' },
 })
 export class TaskRow {
   readonly task = input.required<TaskResponse>();
@@ -40,6 +43,8 @@ export class TaskRow {
   readonly toggleDone = output<TaskResponse>();
   /** The title was clicked. */
   readonly open = output<TaskResponse>();
+  /** `P` was pressed while the row had focus: set or clear high prio (SPEC.md §5.3). */
+  readonly togglePrio = output<TaskResponse>();
 
   protected readonly done = computed(() => Boolean(this.task().completedAt));
   protected readonly taskContexts = computed(() =>
@@ -66,6 +71,13 @@ export class TaskRow {
     if (due < this.today()) return 'overdue';
     return due === this.today() ? 'today' : 'later';
   });
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (!isHighPrioKey(event)) return;
+    // Handled here: page shortcuts (e.g. the Inbox's `P` = process) must not run as well.
+    event.preventDefault();
+    this.togglePrio.emit(this.task());
+  }
 
   protected completeLabel(title: string): string {
     return $localize`:@@gtd.row.complete:Complete “${title}:title:”`;
