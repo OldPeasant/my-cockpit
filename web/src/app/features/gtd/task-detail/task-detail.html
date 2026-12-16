@@ -192,6 +192,22 @@
                   }
                 </select>
               </div>
+              <div class="row high-prio-row">
+                <label for="td-high-prio" i18n="@@taskDetail.highPrio">High prio</label>
+                <input
+                  id="td-high-prio"
+                  type="checkbox"
+                  [checked]="d.highPrio && highPrioAllowed(d)"
+                  [disabled]="!highPrioAllowed(d)"
+                  [attr.aria-describedby]="highPrioAllowed(d) ? null : 'td-high-prio-hint'"
+                  (change)="edit({ highPrio: checked($event) })"
+                />
+                @if (!highPrioAllowed(d)) {
+                  <p id="td-high-prio-hint" class="hint" i18n="@@taskDetail.highPrioNotNow">
+                    Someday and tickler tasks can't be high prio.
+                  </p>
+                }
+              </div>
               @if (d.tickler) {
                 <div class="row">
                   <label for="td-tickler" i18n="@@gtd.tickler.date">Tickler date</label>

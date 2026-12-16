@@ -52,6 +52,8 @@ export interface TaskDraft {
   /** The rule of the `custom` preset as typed. */
   readonly customRule: string;
   readonly repeatMode: RecurrenceMode;
+  /** The high prio flag (SPEC.md §5.2); only saved where it is allowed ({@link highPrioAllowed}). */
+  readonly highPrio: boolean;
 }
 
 /** The fields that can show a validation error. */
@@ -88,6 +90,7 @@ export function draftOf(task: TaskResponse): TaskDraft {
     repeat: presetOf(task.recurrenceRule),
     customRule: task.recurrenceRule ?? '',
     repeatMode: task.recurrenceMode ?? 'FIXED',
+    highPrio: !!task.highPrio,
   };
 }
 
@@ -110,6 +113,14 @@ export function chooseList(task: TaskResponse, choice: ListChoice): Partial<Task
 /** The list the draft saves to: INBOX for a tickler (it comes back there). */
 export function effectiveList(draft: TaskDraft): TaskListName {
   return draft.tickler ? 'INBOX' : draft.list;
+}
+
+/**
+ * Whether the draft's task may be high prio: not on Someday/Maybe and not in a tickler ("not now"
+ * contradicts "above everything", SPEC.md §5.2; the server clears the flag on such a move).
+ */
+export function highPrioAllowed(draft: TaskDraft): boolean {
+  return !draft.tickler && draft.list !== 'SOMEDAY';
 }
 
 /** The rule the draft saves, `null` for none. */
@@ -215,6 +226,8 @@ export function patchFor(base: TaskResponse, draft: TaskDraft): TaskPatchRequest
     set('waitingForText', text(draft.waitingForText.trim()), base.waitingForText);
     if (draft.waitingSince) set('waitingSince', draft.waitingSince, base.waitingSince);
   }
+  const highPrio = draft.highPrio && highPrioAllowed(draft);
+  if (highPrio !== !!base.highPrio) patch['highPrio'] = highPrio;
   const rule = draftRule(draft);
   set('recurrenceRule', rule, base.recurrenceRule);
   set('recurrenceMode', rule ? draft.repeatMode : null, base.recurrenceMode);
@@ -273,6 +286,7 @@ export function createRequest(id: string, draft: TaskDraft): CreateTaskRequest {
     if (waitingFor) body.waitingForText = waitingFor;
     if (draft.waitingSince) body.waitingSince = draft.waitingSince;
   }
+  if (draft.highPrio && highPrioAllowed(draft)) body.highPrio = true;
   const rule = draftRule(draft);
   if (rule) {
     body.recurrenceRule = rule;

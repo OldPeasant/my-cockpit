@@ -30,6 +30,7 @@ import {
   EnergyPicker,
   EstimatePicker,
   HighPrioBadge,
+  HighPrioToggle,
   renderMarkdown,
   Segmented,
   TaskUndo,
@@ -49,6 +50,7 @@ import {
   DraftField,
   draftOf,
   hasChanges,
+  highPrioAllowed,
   ListChoice,
   listChoice,
   MAX_TITLE_LENGTH,
@@ -122,6 +124,7 @@ export class TaskDetail {
   private readonly injector = inject(Injector);
   private readonly dialog = inject(MatDialog);
   private readonly undo = inject(TaskUndo);
+  private readonly highPrio = inject(HighPrioToggle);
 
   /** The task to edit (ignored in create mode). */
   readonly taskId = input<string>('');
@@ -293,6 +296,12 @@ export class TaskDetail {
     this.draft.update((draft) => (draft ? { ...draft, ...change } : draft));
     this.saved.set(false);
     if (Object.keys(this.serverErrors()).length) this.serverErrors.set({});
+  }
+
+  protected readonly highPrioAllowed = highPrioAllowed;
+
+  protected checked(event: Event): boolean {
+    return (event.target as HTMLInputElement).checked;
   }
 
   protected text(event: Event): string {
@@ -615,6 +624,7 @@ export class TaskDetail {
     this.serverErrors.set({});
     try {
       const result = await this.service.create(createRequest(task.id, draft));
+      if (result.highPrio) void this.highPrio.hintAfterSet();
       if (task.id !== this.shownId()) return false;
       this.created.emit(result);
       return true;
@@ -662,6 +672,8 @@ export class TaskDetail {
       if (move) current = await this.service.move(current, move);
       const patch = patchFor(current, draft);
       if (Object.keys(patch).length) current = await this.service.update(current, patch);
+      // Setting the flag may make more than 3 high-prio tasks: a hint, the flag stays set.
+      if (current.highPrio && !task.highPrio) void this.highPrio.hintAfterSet();
       // The editor switched to another task meanwhile: the save stays done, the form is not ours.
       if (task.id !== this.shownId()) return false;
       this.task.set(current);

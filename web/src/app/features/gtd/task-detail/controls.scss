@@ -82,3 +82,11 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.high-prio-row input[type='checkbox'] {
+  justify-self: start;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--app-accent);
+}
