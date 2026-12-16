@@ -14,7 +14,8 @@ Goal: Show high prio as icon + text + age in every web task view, and `!!` in th
 ## Acceptance criteria
 - [x] A high-prio task shows an icon plus the text "High prio" (de: "Hohe Priorität") and its age ("High prio · 12 days"), not color only, in every task list (shared task row), project detail, task detail and Logbook
   - verified (2026-12-16 20:48+0100 by dell26/agent-1): cd web && npm run coverage (vitest, all specs) -> 5299 passed; high-prio-badge.spec (icon svg + 'High prio · 12 days'), task-row.spec (shared row of all lists), task-detail.spec, list-pages.spec (Logbook), projects-pages.spec (project detail) assert icon+text+age; de 'Hohe Priorität' checked against messages.de.xlf
-- [ ] Capture dialog preview shows `!!` as high prio (from CapturePreviewResponse.highPrio)
+- [x] Capture dialog preview shows `!!` as high prio (from CapturePreviewResponse.highPrio)
+  - verified (2026-12-16 20:48+0100 by dell26/agent-1): cd web && npm run check (vitest) -> capture-dialog.spec 'shows !! as a high prio token' passes: preview highPrio=true renders '!! High prio' token, highPrio=false renders none; 5286 passed
 - [ ] Unit tests for the badge (label, age wording incl. 0/1/n days, de translation) and the capture preview; use the frontend-design skill for the badge; `cd web && npm run check` and `sh scripts/check.sh` pass
 
 ## Notes
