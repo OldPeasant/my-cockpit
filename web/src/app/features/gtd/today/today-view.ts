@@ -125,7 +125,7 @@ export default class TodayView {
       .catch(() => undefined);
   }
 
-  /** `P` on a row: sets or clears high prio, see {@link HighPrioToggle}. */
+  /** `P` on a row: sets or clears high prio (ignored while it is saved), see {@link HighPrioToggle}. */
   protected togglePrio(section: TaskSection, task: TaskResponse): void {
     void this.highPrio.toggle(task, (t, patch) => section.store.update(t, patch));
   }

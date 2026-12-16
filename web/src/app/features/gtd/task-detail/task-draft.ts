@@ -117,10 +117,16 @@ export function effectiveList(draft: TaskDraft): TaskListName {
 
 /**
  * Whether the draft's task may be high prio: not on Someday/Maybe and not in a tickler ("not now"
- * contradicts "above everything", SPEC.md §5.2; the server clears the flag on such a move).
+ * contradicts "above everything", SPEC.md §5.2; the server clears the flag on such a move). As with
+ * `canBeHighPrio` (the `P` key, Inbox processing), a done `task` cannot be newly flagged; a flag it
+ * already has can still be cleared.
  */
-export function highPrioAllowed(draft: TaskDraft): boolean {
-  return !draft.tickler && draft.list !== 'SOMEDAY';
+export function highPrioAllowed(
+  draft: TaskDraft,
+  task?: Pick<TaskResponse, 'completedAt' | 'highPrio'> | null,
+): boolean {
+  if (draft.tickler || draft.list === 'SOMEDAY') return false;
+  return !task?.completedAt || !!task.highPrio;
 }
 
 /** The rule the draft saves, `null` for none. */
@@ -226,7 +232,7 @@ export function patchFor(base: TaskResponse, draft: TaskDraft): TaskPatchRequest
     set('waitingForText', text(draft.waitingForText.trim()), base.waitingForText);
     if (draft.waitingSince) set('waitingSince', draft.waitingSince, base.waitingSince);
   }
-  const highPrio = draft.highPrio && highPrioAllowed(draft);
+  const highPrio = draft.highPrio && highPrioAllowed(draft, base);
   if (highPrio !== !!base.highPrio) patch['highPrio'] = highPrio;
   const rule = draftRule(draft);
   set('recurrenceRule', rule, base.recurrenceRule);

@@ -197,8 +197,8 @@
                 <input
                   id="td-high-prio"
                   type="checkbox"
-                  [checked]="d.highPrio && highPrioAllowed(d)"
-                  [disabled]="!highPrioAllowed(d)"
+                  [checked]="d.highPrio && highPrioAllowed(d, task())"
+                  [disabled]="!highPrioAllowed(d, task())"
                   [attr.aria-describedby]="highPrioAllowed(d) ? null : 'td-high-prio-hint'"
                   (change)="edit({ highPrio: checked($event) })"
                 />

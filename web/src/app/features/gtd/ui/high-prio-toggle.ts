@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Api, getDashboardSummary, TaskPatchRequest, TaskResponse } from '../../../api/generated';
 import { isTypingTarget } from '../../../shell/hotkeys';
@@ -42,10 +42,21 @@ export function canBeHighPrio(task: Pick<TaskResponse, 'list' | 'ticklerDate' | 
 export class HighPrioToggle {
   private readonly snackBar = inject(MatSnackBar);
   private readonly api = inject(Api);
+  /** The ids of the tasks whose flag is being saved right now. */
+  private readonly saving = signal<ReadonlySet<string>>(new Set());
+
+  /**
+   * Whether the flag of the task `id` is being saved right now. Another write on that task would
+   * send a stale version (412), so callers don't start one meanwhile (e.g. Inbox processing).
+   */
+  isSaving(id: string): boolean {
+    return this.saving().has(id);
+  }
 
   /**
    * Flips the flag of `task` with `update` (e.g. `TaskStore.update`). A task that cannot be high
-   * prio (Someday, tickler, done) is left alone. Resolves to the saved task, or `undefined` when
+   * prio (Someday, tickler, done) is left alone, and so is a task whose flag is still being saved
+   * (a second `P` before the server answered). Resolves to the saved task, or `undefined` when
    * nothing changed or the update failed (the store rolled back; the HTTP layer shows the error).
    */
   async toggle(
@@ -53,12 +64,20 @@ export class HighPrioToggle {
     update: (task: TaskResponse, patch: TaskPatchRequest) => Promise<TaskResponse>,
   ): Promise<TaskResponse | undefined> {
     const on = !task.highPrio;
+    if (this.isSaving(task.id)) return undefined;
     if (on && !canBeHighPrio(task)) return undefined;
+    this.saving.update((ids) => new Set(ids).add(task.id));
     let saved: TaskResponse;
     try {
       saved = await update(task, { highPrio: on });
     } catch {
       return undefined;
+    } finally {
+      this.saving.update((ids) => {
+        const rest = new Set(ids);
+        rest.delete(task.id);
+        return rest;
+      });
     }
     if (on) await this.hintAfterSet();
     return saved;

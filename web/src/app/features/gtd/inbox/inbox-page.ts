@@ -259,10 +259,13 @@ export class InboxPage {
     void this.highPrio.toggle(task, (t, patch) => this.tasks.update(t, patch));
   }
 
-  /** Runs `action` on the current item, or asks for its value first. */
+  /**
+   * Runs `action` on the current item, or asks for its value first. Ignored while the item's high
+   * prio flag is being saved: the action would write the item with a stale version (412).
+   */
   protected choose(action: InboxAction): void {
     const task = this.current();
-    if (!task || !this.enabled(action)) return;
+    if (!task || !this.enabled(action) || this.highPrio.isSaving(task.id)) return;
     if (action === 'calendar') {
       void this.toCalendar(task);
       return;
@@ -342,7 +345,8 @@ export class InboxPage {
    */
   private async run(action: InboxAction, toEvent?: ConvertToEventRequest): Promise<void> {
     const task = this.current();
-    if (!task) return;
+    // Its high prio flag is being saved: running now would write a stale version (412).
+    if (!task || this.highPrio.isSaving(task.id)) return;
     const changes = this.changes();
     const value = { date: this.promptDate(), text: this.promptText().trim() };
     const project = { choice: this.projectChoice(), name: this.newProjectName().trim() };
