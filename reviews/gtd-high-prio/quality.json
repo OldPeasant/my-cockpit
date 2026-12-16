@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "task": "gtd-high-prio",
+  "reviewed_revision": "20725f82c093a278957fcdee7b8985b3da3c7569",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/gtd-high-prio/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/gtd-high-prio/review.md"},
+    "fixer":         {"status": "completed", "report": "reviews/gtd-high-prio/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "CaptureParserHighPrioTests added for the !! edge cases; delta review and fixer confirm"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "HighPrioEdgeCaseWebTests cover PATCH/create refusal on SOMEDAY and tickler tasks with Problem Details on highPrio"}
+  ],
+  "validation": [
+    {"command": "./server/gradlew -p server ktlintCheck test --tests CaptureParserHighPrioTests --tests HighPrioEdgeCaseWebTests --tests HighPrioWebTests --tests GtdBackupContributorTests", "result": "pass"},
+    {"command": "./server/gradlew -p server check jacocoTestReport", "result": "pass"},
+    {"command": "npm --prefix web run check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
