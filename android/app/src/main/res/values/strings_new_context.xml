@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_context_chip">New context…</string>
+    <string name="new_context_title">New context</string>
+    <string name="new_context_label">Context name (e.g. @phone)</string>
+    <string name="new_context_create">Create</string>
+    <string name="new_context_cancel">Cancel</string>
+    <string name="new_context_offline">Could not reach the server. The context was not created; try again.</string>
+    <string name="new_context_failed">The context could not be created (%1$d).</string>
+    <string name="new_context_failed_unknown">The context could not be created.</string>
+</resources>

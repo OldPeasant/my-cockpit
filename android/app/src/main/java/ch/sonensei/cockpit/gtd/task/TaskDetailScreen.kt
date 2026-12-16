@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -185,6 +186,11 @@ data class TaskDetailCallbacks(
     val cancelEditing: () -> Unit = {},
     /** "New project…" of the picker, with the title entered. */
     val newProject: (String) -> Unit = {},
+    /** "New context…" of the contexts picker: open the dialog, type, confirm, dismiss. */
+    val openNewContext: () -> Unit = {},
+    val editNewContext: (String) -> Unit = {},
+    val confirmNewContext: () -> Unit = {},
+    val dismissNewContext: () -> Unit = {},
     val save: () -> Unit = {},
     val complete: () -> Unit = {},
     val reopen: () -> Unit = {},
@@ -215,6 +221,10 @@ data class TaskDetailCallbacks(
                 edit = vm::edit,
                 cancelEditing = vm::cancelEditing,
                 newProject = vm::newProject,
+                openNewContext = vm::openNewContext,
+                editNewContext = vm::editNewContext,
+                confirmNewContext = vm::confirmNewContext,
+                dismissNewContext = vm::dismissNewContext,
                 save = vm::save,
                 complete = vm::complete,
                 reopen = vm::reopen,
@@ -269,6 +279,7 @@ object TaskDetailTags {
     const val NEW_PROJECT = "task-detail-project-new"
     const val NEW_PROJECT_INPUT = "task-detail-project-new-input"
     const val NEW_PROJECT_CONFIRM = "task-detail-project-new-confirm"
+    const val NEW_CONTEXT = "task-detail-context-new"
     const val SAVE = "task-detail-save"
     const val CANCEL = "task-detail-cancel"
     const val ADD_ITEM_INPUT = "task-detail-add-item-input"
@@ -952,6 +963,15 @@ private fun EditFields(
                     modifier = Modifier.testTag(TaskDetailTags.context(context.id)),
                 )
             }
+            AssistChip(
+                onClick = callbacks.openNewContext,
+                label = { Text(stringResource(R.string.new_context_chip)) },
+                enabled = enabled,
+                modifier = Modifier.testTag(TaskDetailTags.NEW_CONTEXT),
+            )
+        }
+        state.newContext?.let { dialog ->
+            NewContextDialog(dialog, callbacks.editNewContext, callbacks.confirmNewContext, callbacks.dismissNewContext)
         }
         DueFields(state, draft, callbacks, enabled)
         OutlinedTextField(

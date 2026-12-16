@@ -7,6 +7,7 @@ import ch.sonensei.cockpit.core.network.ServerUrlRepository
 import ch.sonensei.cockpit.core.network.generated.models.CreateTaskRequest
 import ch.sonensei.cockpit.core.settings.UserSettings
 import ch.sonensei.cockpit.core.settings.UserSettingsRepository
+import ch.sonensei.cockpit.gtd.data.ContextCreation
 import ch.sonensei.cockpit.gtd.data.ContextRepository
 import ch.sonensei.cockpit.gtd.data.Creativity
 import ch.sonensei.cockpit.gtd.data.Energy
@@ -382,6 +383,10 @@ data class TaskDetailUiState(
     val converted: ConvertedItem? = null,
     /** Projects made here with "New project…": the picker shows them before the projects have reloaded. */
     val createdProjects: List<GtdProject> = emptyList(),
+    /** Contexts made here with "New context…": the picker shows them before the contexts have reloaded. */
+    val createdContexts: List<GtdContext> = emptyList(),
+    /** The open "New context…" dialog, or `null`. */
+    val newContext: NewContextState? = null,
     /** The form creates a new task (from a list's "Add" button): nothing exists on the server until it is saved. */
     val creating: Boolean = false,
     /** The task the create form saved: the screen closes. */
@@ -411,6 +416,8 @@ class TaskDetailViewModel internal constructor(
     private val clock: Clock = Clock.systemDefaultZone(),
     /** The synced settings: "To calendar" puts timed events in their time zone (else the [clock]'s). */
     private val settings: StateFlow<UserSettings?> = MutableStateFlow(null),
+    /** "New context…": creates a context unless one of the known ones has the name ([ContextRepository.create]). */
+    private val createContext: suspend (String, List<GtdContext>) -> ContextCreation = { _, _ -> ContextCreation.Offline },
 ) : ViewModel() {
     @Inject
     constructor(
@@ -428,6 +435,7 @@ class TaskDetailViewModel internal constructor(
         images.loader,
         Clock.systemDefaultZone(),
         settings.settings,
+        contexts::create,
     )
 
     private val state = MutableStateFlow(TaskDetailUiState())
@@ -455,7 +463,7 @@ class TaskDetailViewModel internal constructor(
                 projects =
                     projectList.filter { it.status == ProjectStatus.ACTIVE || it.id == own } +
                         s.createdProjects.filter { it.id !in known },
-                contexts = contextList,
+                contexts = withCreated(contextList, s.createdContexts),
                 server = url,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TaskDetailUiState())
@@ -586,6 +594,49 @@ class TaskDetailViewModel internal constructor(
                                 },
                         )
                     }
+            }
+        }
+    }
+
+    /** "New context…" of the contexts picker: opens the name dialog (only while editing). */
+    fun openNewContext() = state.update { if (it.draft == null || it.readOnly) it else it.copy(newContext = NewContextState()) }
+
+    fun editNewContext(name: String) = state.update { s -> s.copy(newContext = s.newContext?.copy(name = name, error = null)) }
+
+    fun dismissNewContext() = state.update { if (it.newContext?.busy == true) it else it.copy(newContext = null) }
+
+    /**
+     * Creates the typed context (or finds the existing one with that name) and selects it in the draft (saved with the
+     * form). A failure keeps the dialog with the typed name and an error, and selects nothing.
+     */
+    fun confirmNewContext() {
+        val s = state.value
+        val dialog = s.newContext ?: return
+        if (!dialog.canConfirm || s.draft == null) return
+        state.update { it.copy(newContext = dialog.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            val result = createContext(dialog.name, uiState.value.contexts)
+            val context = result.selected()
+            state.update { st ->
+                if (context == null) {
+                    st.copy(newContext = st.newContext?.after(result))
+                } else {
+                    st.copy(
+                        newContext = null,
+                        createdContexts = st.createdContexts.filter { it.id != context.id } + context,
+                        draft =
+                            st.draft?.let { d ->
+                                if (context.id in
+                                    d.contextIds
+                                ) {
+                                    d
+                                } else {
+                                    d.copy(contextIds = d.contextIds + context.id)
+                                }
+                            },
+                        problems = st.problems - TaskField.CONTEXTS,
+                    )
+                }
             }
         }
     }

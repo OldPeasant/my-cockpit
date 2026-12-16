@@ -587,7 +587,9 @@ notes, Last weekly review.
 - Beyond v1 (owner decision 2026-11-08, `docs/PARITY.md`): Android reaches parity with the web for everything used
   day to day (project management, full task detail, mail actions and attachments, notes, files, contacts editing,
   journal, habits editing, full weekly review). Account and admin setup (mail accounts, calendar sources, CardDAV,
-  backup/restore, first-run setup, devices, GTD contexts/areas) stays web-only; Android uses those settings.
+  backup/restore, first-run setup, devices, GTD contexts/areas) stays web-only; Android uses those settings. One
+  exception: the Android context pickers (task detail/create, Inbox processing) offer "New context…" to create a
+  missing context inline; renaming, deleting, reordering and coloring contexts stay web-only.
 - Notifications: reminders via AlarmManager (exact alarms permission), new-mail summary from
   periodic sync.
 

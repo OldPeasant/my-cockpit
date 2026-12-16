@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -73,6 +74,7 @@ import ch.sonensei.cockpit.gtd.next.TaskListTags
 import ch.sonensei.cockpit.gtd.next.opensTask
 import ch.sonensei.cockpit.gtd.task.ConvertedItem
 import ch.sonensei.cockpit.gtd.task.LocalConvertedOpener
+import ch.sonensei.cockpit.gtd.task.NewContextDialog
 import ch.sonensei.cockpit.gtd.task.ToCalendarDialog
 import ch.sonensei.cockpit.gtd.task.convertedText
 import ch.sonensei.cockpit.ui.LocalFabClearance
@@ -135,6 +137,11 @@ data class InboxCallbacks(
     val retryCalendars: () -> Unit = {},
     /** The converted item was shown (or opened). */
     val dismissConverted: (ConvertedItem) -> Unit = {},
+    /** "New context…" of the contexts row: open the dialog, type, confirm, dismiss. */
+    val openNewContext: () -> Unit = {},
+    val editNewContext: (String) -> Unit = {},
+    val confirmNewContext: () -> Unit = {},
+    val dismissNewContext: () -> Unit = {},
 ) {
     companion object {
         fun of(vm: InboxViewModel) =
@@ -159,11 +166,16 @@ data class InboxCallbacks(
                 vm::dismissSnackbar,
                 vm::retryCalendars,
                 vm::dismissConverted,
+                vm::openNewContext,
+                vm::editNewContext,
+                vm::confirmNewContext,
+                vm::dismissNewContext,
             )
     }
 }
 
 internal object InboxTags {
+    const val NEW_CONTEXT = "inbox-context-new"
     const val OFFLINE = "inbox-offline"
     const val RETRY = "inbox-retry"
     const val LIST = "inbox-list"
@@ -453,12 +465,19 @@ private fun ClarificationPanel(
                 }
             }
         }
-        if (state.contexts.isNotEmpty()) {
-            ChipRow(stringResource(R.string.inbox_contexts)) {
-                state.contexts.forEach { context ->
-                    Chip(context.name, context.id in c.contextIds, enabled) { callbacks.toggleContext(context.id) }
-                }
+        ChipRow(stringResource(R.string.inbox_contexts)) {
+            state.contexts.forEach { context ->
+                Chip(context.name, context.id in c.contextIds, enabled) { callbacks.toggleContext(context.id) }
             }
+            AssistChip(
+                onClick = callbacks.openNewContext,
+                label = { Text(stringResource(R.string.new_context_chip)) },
+                enabled = enabled,
+                modifier = Modifier.testTag(InboxTags.NEW_CONTEXT),
+            )
+        }
+        state.newContext?.let { dialog ->
+            NewContextDialog(dialog, callbacks.editNewContext, callbacks.confirmNewContext, callbacks.dismissNewContext)
         }
         ProjectRow(state, callbacks)
     }
