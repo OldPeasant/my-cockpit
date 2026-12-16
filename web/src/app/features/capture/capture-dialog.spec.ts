@@ -131,6 +131,31 @@ describe('CaptureDialog', () => {
       expect(tokens).toEqual(['Inbox', '#Holiday', '@home', 'Due Tue, Nov 3']);
     });
 
+    it('shows !! as a high prio token after the list, and none without the flag', async () => {
+      type('Call bank !! @phone');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http.expectOne('/api/v1/capture/preview').flush({
+        title: 'Call bank',
+        list: 'INBOX',
+        highPrio: true,
+        contexts: [{ id: 'c2', name: 'phone' }],
+      } satisfies CapturePreviewResponse);
+      await settle();
+      const tokens = [...el().querySelectorAll('.token')].map((t) => t.textContent?.trim());
+      expect(tokens).toEqual(['Inbox', '!!High prio', '@phone']);
+      expect(el().querySelector('.token.high-prio .bang')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+
+      type('Call bank');
+      vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+      http
+        .expectOne('/api/v1/capture/preview')
+        .flush({ title: 'Call bank', list: 'INBOX', highPrio: false, contexts: [] });
+      await settle();
+      expect(el().querySelector('.token.high-prio')).toBeNull();
+    });
+
     it('shows the waiting person of a ^ token and a missing title', async () => {
       type('^Anna');
       vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);

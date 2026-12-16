@@ -2154,137 +2154,144 @@
           <context context-type="linenumber">91,93</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="capture.highPrio" datatype="html">
+        <source>High prio</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
+          <context context-type="linenumber">96,97</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="capture.due" datatype="html">
         <source>Due <x id="INTERPOLATION" equiv-text="{{ p.dueDate | date: &apos;EEE, MMM d&apos; }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">100,102</context>
+          <context context-type="linenumber">106,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.syntaxHint" datatype="html">
         <source> Add <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>#project<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>@context<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!today<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!tomorrow<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> or <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>!2026-11-03<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>, <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>^name<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for waiting and <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>&gt;next<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/> for Next actions. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">105,110</context>
+          <context context-type="linenumber">111,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.notesLabel" datatype="html">
         <source>Notes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.notesPlaceholder" datatype="html">
         <source>Notes (optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">118,120</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.fileQueued" datatype="html">
         <source>Waiting</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">135,136</context>
+          <context context-type="linenumber">141,142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.fileAttached" datatype="html">
         <source>Attached</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">144,145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.fileFailed" datatype="html">
         <source>Upload failed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">141,142</context>
+          <context context-type="linenumber">147,148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.fileCancelled" datatype="html">
         <source>Cancelled</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">144,146</context>
+          <context context-type="linenumber">150,152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.retry" datatype="html">
         <source> Retry </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">160,161</context>
+          <context context-type="linenumber">166,167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.remove" datatype="html">
         <source> Remove </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">170,171</context>
+          <context context-type="linenumber">176,177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.filesFailed" datatype="html">
         <source> Retry or remove the failed attachment to save. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">177,180</context>
+          <context context-type="linenumber">183,186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.dropHint" datatype="html">
         <source>Drop or paste a file here to attach it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">181,185</context>
+          <context context-type="linenumber">187,191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.keySave" datatype="html">
         <source>save</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">187,188</context>
+          <context context-type="linenumber">193,194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.keySaveNext" datatype="html">
         <source>save and add another</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">190,192</context>
+          <context context-type="linenumber">196,198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">194,196</context>
+          <context context-type="linenumber">200,202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.saveReadLater" datatype="html">
         <source>Save to Read later</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">203,204</context>
+          <context context-type="linenumber">209,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.saveNext" datatype="html">
         <source>Save to Next actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">205,206</context>
+          <context context-type="linenumber">211,212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.saveWaiting" datatype="html">
         <source>Save to Waiting for</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">207,209</context>
+          <context context-type="linenumber">213,215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.save" datatype="html">
         <source>Save to Inbox</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
-          <context context-type="linenumber">209,211</context>
+          <context context-type="linenumber">215,217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="capture.savedReadLater" datatype="html">
@@ -4459,92 +4466,92 @@
         <source> None </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">126,127</context>
+          <context context-type="linenumber">123,124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.project.new" datatype="html">
         <source> New project… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.project.name" datatype="html">
         <source>New project name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">144,146</context>
+          <context context-type="linenumber">141,143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.prompt.waitingFor" datatype="html">
         <source>Waiting for (optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">161,163</context>
+          <context context-type="linenumber">158,160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.prompt.scheduleDate" datatype="html">
         <source>Show in Next on</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">172,174</context>
+          <context context-type="linenumber">169,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.tickler.date" datatype="html">
         <source>Tickler date</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">185,186</context>
+          <context context-type="linenumber">182,183</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">194,195</context>
+          <context context-type="linenumber">197,198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.tickler.hint" datatype="html">
         <source> Hidden until then; on that day it comes back to the Inbox. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">197,198</context>
+          <context context-type="linenumber">194,195</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">211,212</context>
+          <context context-type="linenumber">214,215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.prompt.confirm" datatype="html">
         <source>Move</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">203,204</context>
+          <context context-type="linenumber">200,201</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.prompt.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">207,208</context>
+          <context context-type="linenumber">204,205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.zero" datatype="html">
         <source>Inbox zero.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">237,238</context>
+          <context context-type="linenumber">234,235</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.zeroText" datatype="html">
         <source>Everything is where it belongs.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">238,239</context>
+          <context context-type="linenumber">235,236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="inbox.zeroBack" datatype="html">
         <source> Back to the inbox </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/inbox/inbox-page.html</context>
-          <context context-type="linenumber">240,242</context>
+          <context context-type="linenumber">237,239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.inbox" datatype="html">
@@ -4559,7 +4566,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav-sections.ts</context>
@@ -5971,7 +5978,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">788</context>
+          <context context-type="linenumber">790</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-reminders.ts</context>
@@ -6119,210 +6126,210 @@
         <source>Completing…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">62,63</context>
+          <context context-type="linenumber">65,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.reopening" datatype="html">
         <source>Reopening…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">64,65</context>
+          <context context-type="linenumber">67,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.reopen" datatype="html">
         <source>Reopen</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">66,67</context>
+          <context context-type="linenumber">69,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.complete" datatype="html">
         <source>Complete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">68,70</context>
+          <context context-type="linenumber">71,73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.deleting" datatype="html">
         <source>Deleting…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">73,74</context>
+          <context context-type="linenumber">76,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.delete" datatype="html">
         <source>Delete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">75,76</context>
+          <context context-type="linenumber">78,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.calendaring" datatype="html">
         <source>Moving to the calendar…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">86,87</context>
+          <context context-type="linenumber">89,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.calendar" datatype="html">
         <source>To calendar (event)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">88,90</context>
+          <context context-type="linenumber">91,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.referencing" datatype="html">
         <source>Moving to reference…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">98,99</context>
+          <context context-type="linenumber">101,102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.reference" datatype="html">
         <source>To reference (note)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">100,102</context>
+          <context context-type="linenumber">103,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.title" datatype="html">
         <source>Title</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">112,114</context>
+          <context context-type="linenumber">115,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.notes" datatype="html">
         <source>Notes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">131,132</context>
+          <context context-type="linenumber">134,135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.notesHint" datatype="html">
         <source>Markdown</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">132,133</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.editNotes" datatype="html">
         <source> Edit </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">140,141</context>
+          <context context-type="linenumber">143,144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.notesPlaceholder" datatype="html">
         <source>Details, links, **anything** that helps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">164,166</context>
+          <context context-type="linenumber">167,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.group.where" datatype="html">
         <source>Where</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">181,182</context>
+          <context context-type="linenumber">184,185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.list" datatype="html">
         <source>List</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">183,184</context>
+          <context context-type="linenumber">186,187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.scheduledDate" datatype="html">
         <source>Scheduled for</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">217,219</context>
+          <context context-type="linenumber">220,222</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.waitingFor" datatype="html">
         <source>Waiting for</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">233,235</context>
+          <context context-type="linenumber">236,238</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.waitingPlaceholder" datatype="html">
         <source>Person or answer</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">242,244</context>
+          <context context-type="linenumber">245,247</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.waitingSince" datatype="html">
         <source>Since</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">250,252</context>
+          <context context-type="linenumber">253,255</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.project" datatype="html">
         <source>Project</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">261,263</context>
+          <context context-type="linenumber">264,266</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.noProject" datatype="html">
         <source> No project </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">272,273</context>
+          <context context-type="linenumber">275,276</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.newProject" datatype="html">
         <source> New project… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">287,288</context>
+          <context context-type="linenumber">290,291</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.newProjectTitle" datatype="html">
         <source> New project title </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">294,295</context>
+          <context context-type="linenumber">297,298</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.createProject" datatype="html">
         <source> Create </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">314,315</context>
+          <context context-type="linenumber">317,318</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.cancelNewProject" datatype="html">
         <source> Cancel </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">323,324</context>
+          <context context-type="linenumber">326,327</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.contexts" datatype="html">
         <source>Contexts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">329,330</context>
+          <context context-type="linenumber">332,333</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.group.effort" datatype="html">
         <source>Effort</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">339,340</context>
+          <context context-type="linenumber">342,343</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.energy.label" datatype="html">
         <source>Energy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">341,342</context>
+          <context context-type="linenumber">344,345</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/pickers.ts</context>
@@ -6333,7 +6340,7 @@
         <source>Creativity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">345,346</context>
+          <context context-type="linenumber">348,349</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/pickers.ts</context>
@@ -6344,7 +6351,7 @@
         <source>Time estimate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">352,353</context>
+          <context context-type="linenumber">355,356</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/pickers.ts</context>
@@ -6355,105 +6362,105 @@
         <source>min</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">368,369</context>
+          <context context-type="linenumber">371,372</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.group.when" datatype="html">
         <source>When</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">378,379</context>
+          <context context-type="linenumber">381,382</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.due" datatype="html">
         <source>Due</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">380,381</context>
+          <context context-type="linenumber">383,384</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.dueTime" datatype="html">
         <source>Due time</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">395,397</context>
+          <context context-type="linenumber">398,400</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.repeat" datatype="html">
         <source>Repeat</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">403,404</context>
+          <context context-type="linenumber">406,407</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.rule" datatype="html">
         <source>Rule</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">420,421</context>
+          <context context-type="linenumber">423,424</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.repeatFrom" datatype="html">
         <source>Next one</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">441,442</context>
+          <context context-type="linenumber">444,445</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.saving" datatype="html">
         <source>Saving…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">464,465</context>
+          <context context-type="linenumber">467,468</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.unsaved" datatype="html">
         <source>Unsaved changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">466,467</context>
+          <context context-type="linenumber">469,470</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.saved" datatype="html">
         <source>Saved</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">468,470</context>
+          <context context-type="linenumber">471,473</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.cancelCreate" datatype="html">
         <source> Cancel </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">473,475</context>
+          <context context-type="linenumber">476,478</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.discard" datatype="html">
         <source> Discard </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">477,478</context>
+          <context context-type="linenumber">480,481</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.add" datatype="html">
         <source>Add task</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">487,488</context>
+          <context context-type="linenumber">490,491</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.save" datatype="html">
         <source>Save changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">489,491</context>
+          <context context-type="linenumber">492,494</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.saveShortcut" datatype="html">
         <source>Ctrl/⌘ ↵</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.html</context>
-          <context context-type="linenumber">491,493</context>
+          <context context-type="linenumber">494,496</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.pageTitle" datatype="html">
@@ -6467,49 +6474,49 @@
         <source>Next actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.list.waiting" datatype="html">
         <source>Waiting for</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.list.scheduled" datatype="html">
         <source>Scheduled</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.tickler" datatype="html">
         <source>Tickler</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.list.someday" datatype="html">
         <source>Someday/Maybe</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.conflict" datatype="html">
         <source>This task was changed elsewhere. It has been reloaded with the latest version; make your changes again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="back.aria" datatype="html">
         <source>Back to <x id="destination" equiv-text="destination"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">143</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/navigation/back-button.ts</context>
@@ -6520,42 +6527,42 @@
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.repeatMode" datatype="html">
         <source>Next occurrence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.referenceConfirm" datatype="html">
         <source>Move this task to reference? It becomes a note and the task goes to the Trash.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">756</context>
+          <context context-type="linenumber">758</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.referenceDirtyConfirm" datatype="html">
         <source>Move this task to reference? Your unsaved changes are discarded; the note gets the saved version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">757</context>
+          <context context-type="linenumber">759</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.deleteDirtyConfirm" datatype="html">
         <source>Move this task to the Trash? Your unsaved changes are discarded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">758</context>
+          <context context-type="linenumber">760</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.discardConfirm" datatype="html">
         <source>Discard your unsaved changes?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/task-detail/task-detail.ts</context>
-          <context context-type="linenumber">759</context>
+          <context context-type="linenumber">761</context>
         </context-group>
       </trans-unit>
       <trans-unit id="taskDetail.error.titleRequired" datatype="html">
@@ -7073,6 +7080,27 @@
           <context context-type="linenumber">26,30</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="gtd.highPrio.today" datatype="html">
+        <source>High prio · today</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-badge.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.oneDay" datatype="html">
+        <source>High prio · 1 day</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-badge.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.days" datatype="html">
+        <source>High prio · <x id="days" equiv-text="days"/> days</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-badge.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="gtd.energy.low" datatype="html">
         <source>Low</source>
         <context-group purpose="location">
@@ -7140,42 +7168,42 @@
         <source><x id="INTERPOLATION" equiv-text="{{ energy }}"/> energy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/task-row.html</context>
-          <context context-type="linenumber">19,21</context>
+          <context context-type="linenumber">24,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.row.overdue" datatype="html">
         <source>Overdue · <x id="INTERPOLATION" equiv-text="{{ task.dueDate | date: &apos;MMM d&apos; }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/task-row.html</context>
-          <context context-type="linenumber">29,30</context>
+          <context context-type="linenumber">34,35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.row.dueToday" datatype="html">
         <source>Due today</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/task-row.html</context>
-          <context context-type="linenumber">33,35</context>
+          <context context-type="linenumber">38,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.row.due" datatype="html">
         <source>Due <x id="INTERPOLATION" equiv-text="{{ task.dueDate | date: &apos;MMM d&apos; }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/task-row.html</context>
-          <context context-type="linenumber">36,37</context>
+          <context context-type="linenumber">41,42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.row.complete" datatype="html">
         <source>Complete “<x id="title" equiv-text="title"/>”</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/task-row.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.row.reopen" datatype="html">
         <source>Reopen “<x id="title" equiv-text="title"/>”</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/gtd/ui/task-row.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gtd.undo.completed" datatype="html">

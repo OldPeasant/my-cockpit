@@ -90,6 +90,12 @@
         } @else {
           <li class="token list" i18n="@@capture.inbox">Inbox</li>
         }
+        @if (p.highPrio) {
+          <li class="token high-prio">
+            <span class="bang" aria-hidden="true">!!</span>
+            <ng-container i18n="@@capture.highPrio">High prio</ng-container>
+          </li>
+        }
         @if (p.project; as project) {
           <li class="token project">#{{ project.title }}</li>
         }

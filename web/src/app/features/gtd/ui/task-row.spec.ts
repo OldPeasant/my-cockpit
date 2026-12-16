@@ -101,6 +101,22 @@ describe('TaskRow', () => {
     expect(chips()).toEqual(['@home', '0 min']);
   });
 
+  it('shows the high prio badge with its age first, also for a done task (Logbook)', () => {
+    const since = new Date(2026, 9, 8, 9).toISOString();
+    render(task({ highPrio: true, highPrioSince: since, contextIds: ['c1'] }));
+    const badge = () => element.querySelector('.high-prio app-high-prio-badge');
+    expect(badge()?.textContent?.trim()).toBe('High prio · 12 days');
+    expect(element.querySelector('.chips li')?.classList).toContain('high-prio');
+
+    render(task({ highPrio: true, highPrioSince: since, completedAt: '2026-10-19T10:00:00Z' }));
+    expect(badge()?.textContent?.trim()).toBe('High prio · 12 days');
+  });
+
+  it('shows no high prio badge while the flag is off', () => {
+    render(task({ highPrio: false }));
+    expect(element.querySelector('app-high-prio-badge')).toBeNull();
+  });
+
   it('hides the project chip when showProject is off', () => {
     render(task({ projectId: 'p1' }), { showProject: false });
     expect(chips()).toEqual([]);

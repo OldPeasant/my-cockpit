@@ -16687,6 +16687,38 @@
           <context context-type="linenumber">487,488</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="capture.highPrio" datatype="html">
+        <source>High prio</source>
+        <target state="translated">Hohe Priorität</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/capture/capture-dialog.html</context>
+          <context context-type="linenumber">96,97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.today" datatype="html">
+        <source>High prio · today</source>
+        <target state="translated">Hohe Priorität · seit heute</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-badge.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.oneDay" datatype="html">
+        <source>High prio · 1 day</source>
+        <target state="translated">Hohe Priorität · 1 Tag</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-badge.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="gtd.highPrio.days" datatype="html">
+        <source>High prio · <x id="days" equiv-text="days"/> days</source>
+        <target state="translated">Hohe Priorität · <x id="days" equiv-text="days"/> Tage</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/gtd/ui/high-prio-badge.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

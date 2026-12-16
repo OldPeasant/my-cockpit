@@ -113,6 +113,16 @@
     color: var(--app-accent);
   }
 
+  &.high-prio {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+    font-weight: 600;
+
+    .bang {
+      margin-inline-end: var(--app-space-1);
+    }
+  }
+
   &.project {
     color: var(--mat-sys-tertiary);
   }

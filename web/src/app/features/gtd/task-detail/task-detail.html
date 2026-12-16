@@ -51,6 +51,9 @@
             @if (task()?.completedAt) {
               <span class="done" i18n="@@taskDetail.completed">Done</span>
             }
+            @if (task()?.highPrio) {
+              <app-high-prio-badge class="high-prio" [since]="task()?.highPrioSince" />
+            }
             <span class="actions">
               <button
                 type="button"

@@ -2,14 +2,15 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ContextResponse, ProjectResponse, TaskResponse } from '../../../api/generated';
 import { localDate } from '../data/dates';
+import { HighPrioBadge } from './high-prio-badge';
 import { energyLabel, estimateLabel } from './labels';
 
 /** How a due date relates to today. */
 type DueState = 'overdue' | 'today' | 'later';
 
 /**
- * One task in a list: a completion checkbox, the title (opens the task) and chips for its
- * contexts, energy, estimate, due date and project. Purely presentational: the view passes the
+ * One task in a list: a completion checkbox, the title (opens the task), the high prio badge and
+ * chips for its contexts, energy, estimate, due date and project. Purely presentational: the view passes the
  * contexts and projects (e.g. `contextStore.byId()`) and handles the outputs.
  *
  * ```html
@@ -20,7 +21,7 @@ type DueState = 'overdue' | 'today' | 'later';
 @Component({
   selector: 'app-task-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, HighPrioBadge],
   templateUrl: './task-row.html',
   styleUrl: './task-row.scss',
 })

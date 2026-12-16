@@ -9,6 +9,11 @@
   />
   <button type="button" class="title" (click)="open.emit(task)">{{ task.title }}</button>
   <ul class="chips">
+    @if (task.highPrio && task.highPrioSince) {
+      <li class="high-prio">
+        <app-high-prio-badge [since]="task.highPrioSince" [today]="today()" />
+      </li>
+    }
     @for (context of taskContexts(); track context.id) {
       <li class="chip context">
         <span class="dot" [style.background]="context.color ?? null" aria-hidden="true"></span>

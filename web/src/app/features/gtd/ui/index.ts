@@ -1,4 +1,5 @@
 export { ContextChips } from './context-chips';
+export { HighPrioBadge, highPrioDays, highPrioLabel } from './high-prio-badge';
 export {
   type Creativity,
   CREATIVITY_OPTIONS,
