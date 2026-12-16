@@ -19,7 +19,8 @@ Goal: The user can set and clear high prio on Android (SPEC.md §5.2, §5.3), ma
   - verified (2026-12-17 00:25+0100 by dell26/agent-1): Code: TaskDetailScreen HighPrioSwitch (edit+create) and Inbox clarification High prio chip send highPrio (PATCH with If-Match via existing repo path); tests TaskDraftHighPrioTest, TaskDetailHighPrioViewModelTest/ScreenTest, InboxHighPrioRepositoryTest/ScreenTest: cd android && ./gradlew ktlintCheck testDebugUnitTest --tests '*HighPrio*' --tests '*Inbox*' --tests '*TaskDetail*' -> 662 tests, 0 failures
 - [x] When setting the flag makes more than 3 open high-prio tasks, a non-blocking snackbar hint ("You now have 4 high-prio tasks. Are they all really above everything else?", German too)
   - verified (2026-12-17 00:25+0100 by dell26/agent-1): TaskDetailHighPrioViewModelTest/ScreenTest + InboxHighPrioHintTest: hint snackbar only when count >3 (not at 3, not when already flagged, not on failed count), EN+DE plurals tasks_high_prio_hint; ./gradlew testDebugUnitTest --tests '*HighPrio*' -> pass
-- [ ] Unit/Robolectric tests for toggle and hint; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- [x] Unit/Robolectric tests for toggle and hint; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-17 00:25+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck lintDebug -> pass; ./gradlew testDebugUnitTest (full, with coverage) -> 6248 tests pass; sh scripts/check.sh -> all checks passed
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
