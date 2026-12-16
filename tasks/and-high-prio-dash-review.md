@@ -3,7 +3,7 @@ title: Android: High prio dashboard widget and weekly review block
 status: todo
 owner:
 deps: [dash-review-high-prio-server,and-high-prio]
-touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard,android/app/src/test/java/ch/sonensei/cockpit/review]
+touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard,android/app/src/test/java/ch/sonensei/cockpit/review,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
 ---
 ## Goal
@@ -15,5 +15,7 @@ matching the web.
   tapping opens the task; empty state "No high-prio tasks"; respects the shared layout setting (hidden/order) like the
   other widgets
 - [ ] Review step 6 starts with a "High prio" block: keep / unflag / done per task, then the existing part unchanged
+- [ ] Launcher open-screen request: `screen=highPrio` opens Next Actions (`launcher/ScreenOpenRequests.kt`
+  `LauncherScreen`), with a test like the other values; `docs/LAUNCHER.md` drops its "planned" markers for it
 - [ ] Reuses the badge from `and-high-prio`; tests for section (list, empty, failure) and review block;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass

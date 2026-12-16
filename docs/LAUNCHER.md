@@ -1,7 +1,7 @@
 # Launcher integration
 
 The owner's custom launcher (a separate app) shows the dashboard's Today, Inbox, Upcoming events and Waiting For
-overdue sections. This page is the contract between that launcher and the cockpit apps.
+overdue sections, and (planned, see [High prio](#high-prio-planned)) the High prio section. This page is the contract between that launcher and the cockpit apps.
 
 ## Android: open a screen of the cockpit app
 
@@ -21,6 +21,7 @@ overdue sections. This page is the contract between that launcher and the cockpi
 | `upcoming` | Calendar |
 | `waitingOverdue` | Waiting |
 | `mail` | Mail (the Inbox card's target when the GTD Inbox is empty but mail is unread) |
+| `highPrio` | Next Actions, where high-prio tasks are listed first (**planned**, task `and-high-prio-dash-review`) |
 
 Which screen to open for the Inbox section: the launcher decides itself from the counts it already has from the
 [dashboard summary](#server-dashboard-summary-for-third-party-clients), like the Android dashboard's Inbox card.
@@ -133,7 +134,7 @@ Query parameters (both optional):
 | Parameter  | Default | Meaning |
 |------------|---------|---------|
 | `limit`    | 5       | Items per list (0-50; the totals always count everything). Out of range: 400. |
-| `sections` | all     | Comma-separated: `today`, `inbox`, `upcoming`, `waitingOverdue`. An unknown name: 400 Problem Details. Sections not asked for are `null`. |
+| `sections` | all     | Comma-separated: `today`, `inbox`, `upcoming`, `waitingOverdue`, `highPrio` (planned). An unknown name: 400 Problem Details. Sections not asked for are `null`. |
 
 Without a valid token (or web session) the answer is 401.
 
@@ -212,3 +213,37 @@ Here `sections=today,inbox` was asked for, and the mail part was unavailable.
 The summary is computed on every call. A launcher should refresh it when it comes to the foreground
 and at most every few minutes otherwise; for live updates the web app uses the change events stream
 (`/api/v1/events`), which a launcher normally does not need.
+
+## High prio (planned)
+
+Planned with tasks `dash-review-high-prio-server` (server) and `and-high-prio-dash-review` (Android open-screen
+target); SPEC.md §5.2 "High prio", §8.7. Until they are done, the server answers `sections=highPrio` with 400 and
+the items have no `highPrioSince`. A launcher that should work before and after can ask without `sections` (all
+sections) and treat a missing `highPrio` key as "not available yet".
+
+A task is "high prio" when the owner flagged it as above everything else. The flag is rare (normally 0-3 tasks).
+
+**Section `highPrio`** in `GET /api/v1/dashboard/summary` (same shape as `waitingOverdue`, a task part):
+
+- `highPrio.items`: all open (not completed, not deleted) high-prio tasks of any list, **oldest flag first**;
+  `limit` applies, `total` counts all of them, `available: false` on a failure as for the other parts.
+- Each item is the usual dashboard task item plus `highPrioSince` (instant, UTC): when it was flagged. Show its age
+  ("High prio · 12 days") from that and the answer's `date`/`timeZone`.
+- `highPrioSince` is also present on the task items of every other section (`today.tasks`, `waitingOverdue`):
+  `null` for a task without the flag. So the launcher can mark high-prio tasks in its Today list too.
+
+```json
+"highPrio": {
+  "total": 1,
+  "available": true,
+  "items": [
+    { "id": "01950a3e-6c1a-7d2b-9f00-000000000003", "title": "Sign the lease", "list": "NEXT",
+      "dueDate": null, "overdue": false, "projectId": null, "highPrioSince": "2026-03-01T07:30:00Z" }
+  ]
+}
+```
+
+**Display rule** (same as the cockpit apps): an icon plus the text "High prio" / "Hohe Priorität", not color only.
+
+**Open from the launcher:** `OPEN_SCREEN` with `screen=highPrio` opens Next Actions. As for the other sections, a
+request never opens a single task.
