@@ -11,9 +11,10 @@ lease_until: 2026-12-16T21:59:24Z
 Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block in weekly review step 6 (SPEC.md §8.6).
 
 ## Acceptance criteria
-- [ ] Dashboard widget "High prio": open high-prio tasks (title, list, age), oldest flag first, each opens the task;
+- [x] Dashboard widget "High prio": open high-prio tasks (title, list, age), oldest flag first, each opens the task;
   empty state "No high-prio tasks"; shown by default after Today; can be hidden and moved like the other widgets
   (`dashboard-layout.ts` `WIDGET_IDS`, stored layouts without it get it added)
+  - verified (2026-12-16 22:44+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include dashboard/review/locale specs -> 11 files, 246 passed: dashboard-data/page/layout specs cover highPrio widget list (title link /tasks/:id, list name, badge, oldest-first server order), empty 'No high-prio tasks', failure+retry, default position after Today, hide/move, stored layout without highPrio gets it appended and shown
 - [ ] Review step 6 starts with a "High prio" block: each open high-prio task with its age, "Still high prio?" with
   keep / unflag / done; then the existing Next Actions part unchanged
 - [ ] Reuses the badge from `web-high-prio`; tests for widget (list, empty, failure), layout migration and the review
