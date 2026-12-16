@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [gtd-high-prio]
 prio: 2
 parent: web-high-prio
-lease_until: 2026-12-16T20:08:29Z
+lease_until: 2026-12-16T20:13:30Z
 ---
 ## Goal
 Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which was split.
