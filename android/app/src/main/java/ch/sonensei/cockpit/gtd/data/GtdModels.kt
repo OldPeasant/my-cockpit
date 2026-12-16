@@ -46,7 +46,11 @@ data class GtdTask(
     val waitingForContactId: UUID? = null,
     val waitingSince: LocalDate? = null,
     val notesMd: String? = null,
-)
+    /** When the high prio flag was set (SPEC.md §5.2); `null` while the task is not high prio. */
+    val highPrioSince: Instant? = null,
+) {
+    val highPrio: Boolean get() = highPrioSince != null
+}
 
 data class GtdProject(
     val id: UUID,

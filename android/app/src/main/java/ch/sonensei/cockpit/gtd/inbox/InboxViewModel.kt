@@ -14,6 +14,7 @@ import ch.sonensei.cockpit.gtd.data.ProjectRepository
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
 import ch.sonensei.cockpit.gtd.data.TaskRepository
 import ch.sonensei.cockpit.gtd.data.TaskView
+import ch.sonensei.cockpit.gtd.data.highPrioFirst
 import ch.sonensei.cockpit.gtd.next.CompletionMessage
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.TaskCompleter
@@ -184,7 +185,7 @@ class InboxViewModel internal constructor(
             local,
             completer.state,
         ) { inbox, projectList, contextList, l, done ->
-            val queue = inbox.data.filter { it.id !in l.busy && !done.hides(it) }
+            val queue = highPrioFirst(inbox.data.filter { it.id !in l.busy && !done.hides(it) })
             val current = queue.firstOrNull()
             val active = projectList.data.filter { it.status == ProjectStatus.ACTIVE }
             InboxUiState(

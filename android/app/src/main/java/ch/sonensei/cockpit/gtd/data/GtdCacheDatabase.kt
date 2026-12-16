@@ -37,6 +37,8 @@ data class CachedTaskEntity(
     val waitingForContactId: String?,
     val waitingSince: String?,
     val notesMd: String?,
+    /** ISO-8601 instant the high prio flag was set, `null` when not set. */
+    val highPrioSince: String? = null,
 )
 
 @Entity(tableName = "cached_project")
@@ -174,7 +176,7 @@ abstract class GtdCacheDao {
 /** The offline read cache of the GTD screens (SPEC.md §9.3). It only holds copies of server data, so it may be dropped. */
 @Database(
     entities = [CachedTaskEntity::class, CachedProjectEntity::class, CachedContextEntity::class, CacheMetaEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class GtdCacheDatabase : RoomDatabase() {

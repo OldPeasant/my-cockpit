@@ -8,6 +8,7 @@ import ch.sonensei.cockpit.gtd.data.ContextRepository
 import ch.sonensei.cockpit.gtd.data.GtdContext
 import ch.sonensei.cockpit.gtd.data.GtdTask
 import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.data.highPrioFirst
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.TaskCompleter
 import ch.sonensei.cockpit.gtd.next.TaskCompletionRepository
@@ -216,7 +217,7 @@ const val LONG_WAIT_DAYS = 7
 
 /** Waiting For order: longest waiting first, by `waitingSince`; tasks without a date last, ties in list order. */
 internal fun byWaitingSince(tasks: List<GtdTask>): List<GtdTask> =
-    tasks.sortedWith(compareBy<GtdTask, LocalDate?>(nullsLast()) { it.waitingSince }.thenBy { it.position })
+    highPrioFirst(tasks.sortedWith(compareBy<GtdTask, LocalDate?>(nullsLast()) { it.waitingSince }.thenBy { it.position }))
 
 /** Scheduled (SPEC.md §5.1): tasks that become next actions on their date, earliest date first. */
 @HiltViewModel
@@ -236,7 +237,7 @@ class ScheduledViewModel internal constructor(
 
 /** Scheduled order (like the web): earliest `scheduledDate` first, tasks without a date last, ties in list order. */
 internal fun byScheduledDate(tasks: List<GtdTask>): List<GtdTask> =
-    tasks.sortedWith(compareBy<GtdTask, LocalDate?>(nullsLast()) { it.scheduledDate }.thenBy { it.position })
+    highPrioFirst(tasks.sortedWith(compareBy<GtdTask, LocalDate?>(nullsLast()) { it.scheduledDate }.thenBy { it.position }))
 
 /** Tickler (SPEC.md §5.3): open tasks hidden until their tickler date, which comes first. */
 @HiltViewModel
@@ -262,4 +263,4 @@ class TicklerViewModel internal constructor(
 
 /** Tickler order: earliest `ticklerDate` first, ties in list order. */
 internal fun byTicklerDate(tasks: List<GtdTask>): List<GtdTask> =
-    tasks.sortedWith(compareBy<GtdTask, LocalDate?>(nullsLast()) { it.ticklerDate }.thenBy { it.position })
+    highPrioFirst(tasks.sortedWith(compareBy<GtdTask, LocalDate?>(nullsLast()) { it.ticklerDate }.thenBy { it.position }))

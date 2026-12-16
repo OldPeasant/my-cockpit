@@ -10,6 +10,7 @@ import ch.sonensei.cockpit.gtd.data.GtdTask
 import ch.sonensei.cockpit.gtd.data.ProjectRepository
 import ch.sonensei.cockpit.gtd.data.TaskRepository
 import ch.sonensei.cockpit.gtd.data.TaskView
+import ch.sonensei.cockpit.gtd.data.highPrioFirst
 import ch.sonensei.cockpit.gtd.next.CompletionSnackbar
 import ch.sonensei.cockpit.gtd.next.TaskCompleter
 import ch.sonensei.cockpit.gtd.next.TaskCompletionRepository
@@ -100,7 +101,7 @@ class TodayViewModel internal constructor(
             val open = (due.data + next.data).filterNot(done::hides).distinctBy { it.id }
             val kinds = open.groupBy { sectionOf(it, today) }
             TodayUiState(
-                sections = TodaySectionKind.entries.mapNotNull { kind -> kinds[kind]?.let { TodaySection(kind, it) } },
+                sections = TodaySectionKind.entries.mapNotNull { kind -> kinds[kind]?.let { TodaySection(kind, highPrioFirst(it)) } },
                 contexts = contextList.data,
                 projectTitles = titles,
                 refreshedAt = if (due.refreshedAt == null || next.refreshedAt == null) null else minOf(due.refreshedAt, next.refreshedAt),
