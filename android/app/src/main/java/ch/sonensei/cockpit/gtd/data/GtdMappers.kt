@@ -3,6 +3,7 @@ package ch.sonensei.cockpit.gtd.data
 import ch.sonensei.cockpit.core.network.generated.models.ContextResponse
 import ch.sonensei.cockpit.core.network.generated.models.ProjectResponse
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -30,6 +31,7 @@ internal fun TaskResponse.toEntity(
     waitingForContactId = waitingForContactId?.toString(),
     waitingSince = waitingSince?.toString(),
     notesMd = notesMd,
+    highPrioSince = highPrioSince?.toInstant()?.toString(),
 )
 
 internal fun CachedTaskEntity.toDomain() =
@@ -52,6 +54,7 @@ internal fun CachedTaskEntity.toDomain() =
         waitingForContactId = waitingForContactId?.let(UUID::fromString),
         waitingSince = waitingSince?.let(LocalDate::parse),
         notesMd = notesMd,
+        highPrioSince = highPrioSince?.let(Instant::parse),
     )
 
 internal fun ProjectResponse.toEntity(ordinal: Int) =

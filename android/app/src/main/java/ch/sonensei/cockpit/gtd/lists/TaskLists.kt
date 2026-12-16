@@ -226,4 +226,5 @@ internal fun TaskResponse.toTask() =
         waitingForContactId = waitingForContactId,
         waitingSince = waitingSince,
         notesMd = notesMd,
+        highPrioSince = highPrioSince?.toInstant(),
     )

@@ -17,6 +17,7 @@ import ch.sonensei.cockpit.gtd.data.ProjectStatus
 import ch.sonensei.cockpit.gtd.data.TaskList
 import ch.sonensei.cockpit.gtd.data.TaskRepository
 import ch.sonensei.cockpit.gtd.data.TaskView
+import ch.sonensei.cockpit.gtd.data.highPrioFirst
 import ch.sonensei.cockpit.gtd.lists.Live
 import ch.sonensei.cockpit.gtd.projects.Area
 import ch.sonensei.cockpit.gtd.projects.ProjectWorkRepository
@@ -406,11 +407,11 @@ internal fun isNewToday(
     today: LocalDate,
 ) = task.list == TaskList.NEXT && task.releasedOn == today
 
-/** [tasks] with those new today first; both groups keep their order (the sort is stable). */
+/** [tasks] with the high-prio ones first (oldest flag first), then those new today; the rest keep their order. */
 internal fun newTodayFirst(
     tasks: List<GtdTask>,
     today: LocalDate,
-): List<GtdTask> = tasks.sortedBy { !isNewToday(it, today) }
+): List<GtdTask> = highPrioFirst(tasks.sortedBy { !isNewToday(it, today) })
 
 /** [block]'s result, or `null` when it threw (cancellation is passed on). */
 private suspend fun <T> catching(block: suspend () -> T): T? =
