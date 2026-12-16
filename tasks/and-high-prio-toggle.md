@@ -18,3 +18,4 @@ Goal: The user can set and clear high prio on Android (SPEC.md §5.2, §5.3), ma
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
+- ASSUMPTION (2026-12-16 20:12+0100 by dell26/agent-1): Android counts open high-prio tasks for the >3 hint via GET /api/v1/dashboard/summary?sections=highPrio&limit=1 (total); a failed count shows no hint. The create form shows the hint snackbar before it closes (Back closes at once).
