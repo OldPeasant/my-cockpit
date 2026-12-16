@@ -17,8 +17,9 @@ High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High 
 - [x] Toggle in the task edit form, task detail and Inbox processing; `P` toggles it on the focused/selected task in
   list views when not in an input (no conflict with existing shortcuts)
   - verified (2026-12-16 22:05+0100 by dell26/agent-1): cd web && npx ng test --watch=false --include src/app/features/gtd --include src/app/features/capture (code-reviewer, HEAD 75746d9b9) -> 46 files/1377 tests pass: task-detail.spec + task-draft.spec (edit form/detail checkbox), inbox-page.spec (processing button + P), task-row/next-view/today-view/list-pages specs (P on focused row in Inbox/Next/Today/Waiting/Scheduled; ignored in inputs, with modifiers and on key repeat; Inbox row P does not trigger process). Reviewer checked global shortcuts (Ctrl+K, Q, Ctrl+Shift+Space, ?) for no clash. P not wired on project detail (assumption recorded)
-- [ ] A high-prio task shows an icon plus the text "High prio" (de: "Hohe Priorität") and its age
+- [x] A high-prio task shows an icon plus the text "High prio" (de: "Hohe Priorität") and its age
   ("High prio · 12 days"), not color only, in every task list, project detail, task detail and Logbook
+  - verified (2026-12-16 22:05+0100 by dell26/agent-1): npm --prefix web run check at f3d211078 (test-writer) -> 207 files/5412 tests pass: high-prio-badge.spec (icon svg + 'High prio · 12 days', 0/1/n days), task-row.spec (shared row of all lists), new inbox-page.spec + tickler-page.spec badge tests, task-detail.spec, projects-pages.spec (project detail), list-pages.spec (Logbook); messages-de.spec asserts 'Hohe Priorität' and all de high-prio texts
 - [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest
   `highPrioSince` first), then "New today", then the rest; filters and presets still apply. Project detail keeps its
   manual order
