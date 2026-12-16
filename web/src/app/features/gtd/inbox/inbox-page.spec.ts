@@ -303,6 +303,84 @@ describe('InboxPage', () => {
       await press('p');
       expect(title()).toBe('New flag');
     });
+
+    it('goes on with the first high-prio item when the item being processed leaves elsewhere', async () => {
+      await render([task('t1', { title: 'Plain first' }), task('t3', { title: 'Plain second' })]);
+      await press('p');
+      button('Creative')!.click();
+      await refresh();
+
+      // Another client completes the item being processed and captures a high-prio one.
+      inbox = [
+        task('t3', { title: 'Plain second' }),
+        task('t5', { title: 'New flag', highPrio: true, highPrioSince: '2026-12-15T08:00:00Z' }),
+      ];
+      resync.next();
+      await refresh();
+
+      expect(title()).toBe('New flag');
+      expect(left()).toBe('2 items left');
+      // The inline change belonged to the item that left: it is not carried over.
+      expect(button('Creative')!.getAttribute('aria-pressed')).not.toBe('true');
+      await press('n');
+      expect(callsOf(updateTask)).toHaveLength(0);
+      expect(callsOf(moveTask)[0].params).toMatchObject({ id: 't5', body: { list: 'NEXT' } });
+      expect(title()).toBe('Plain second');
+    });
+
+    it('keeps a high-prio item being processed when its flag is cleared elsewhere', async () => {
+      await render(items());
+      await press('p');
+      expect(title()).toBe('Old flag');
+
+      inbox = [
+        task('t1', { title: 'Plain first' }),
+        task('t2', { title: 'Young flag', highPrio: true, highPrioSince: '2026-12-10T08:00:00Z' }),
+        task('t3', { title: 'Plain second' }),
+        task('t4', { title: 'Old flag', version: 2 }),
+      ];
+      resync.next();
+      await refresh();
+
+      expect(title()).toBe('Old flag');
+      await press('m');
+      expect(callsOf(moveTask)[0].params).toMatchObject({ id: 't4', 'If-Match': '"2"' });
+      expect(title()).toBe('Young flag');
+    });
+
+    it('brings a failed item back before a high-prio item that arrived meanwhile', async () => {
+      await render([task('t1', { title: 'Plain first' }), task('t3', { title: 'Plain second' })]);
+      let reject!: (error: unknown) => void;
+      answer = (fn, params) =>
+        fn === moveTask && params['id'] === 't1'
+          ? new Promise((_, rejectMove) => (reject = rejectMove))
+          : undefined;
+      await press('p');
+      await press('n');
+      expect(title()).toBe('Plain second');
+
+      inbox = [
+        task('t1', { title: 'Plain first' }),
+        task('t3', { title: 'Plain second' }),
+        task('t5', { title: 'New flag', highPrio: true, highPrioSince: '2026-12-15T08:00:00Z' }),
+      ];
+      resync.next();
+      await refresh();
+      // The item on screen stays; the new high-prio item waits.
+      expect(title()).toBe('Plain second');
+
+      reject(new Error('412'));
+      await refresh();
+      expect(title()).toBe('Plain first');
+
+      answer = undefined;
+      await press('m');
+      expect(callsOf(moveTask).at(-1)!.params).toMatchObject({
+        id: 't1',
+        body: { list: 'SOMEDAY' },
+      });
+      expect(title()).toBe('New flag');
+    });
   });
 
   it('shows an empty inbox without a process button', async () => {
