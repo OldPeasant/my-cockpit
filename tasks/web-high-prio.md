@@ -27,7 +27,8 @@ High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High 
 - [x] When setting the flag makes more than 3 open high-prio tasks, a non-blocking hint appears ("You now have 4
   high-prio tasks. Are they all really above everything else?"); the flag is set anyway
   - verified (2026-12-16 22:05+0100 by dell26/agent-1): npm --prefix web run check at f3d211078 -> pass: high-prio-toggle.spec + view specs: total 3 open high-prio -> no snackbar; total 4 -> non-blocking snackbar 'You now have 4 high-prio tasks. Are they all really above everything else?' while PATCH highPrio=true is still sent; code-reviewer confirmed the hint fires on every way of setting the flag
-- [ ] Capture dialog preview shows `!!` as high prio
+- [x] Capture dialog preview shows `!!` as high prio
+  - verified (2026-12-16 22:05+0100 by dell26/agent-1): npm --prefix web run check at f3d211078 -> pass: capture-dialog.spec 'shows !! as a high prio token' (preview highPrio=true renders '!! High prio' token, false renders none); de text checked in messages-de.spec
 - [ ] Unit tests for sorting (with New today and filters), badge, toggle, hint; `cd web && npm run check` and
   `sh scripts/check.sh` pass. Use the frontend-design skill for the badge
 - split by dell26/agent-1: into web-high-prio-badge, web-high-prio-sort, web-high-prio-toggle. Nothing implemented yet; too big for one session with the quality gate (badge, sorting across 6 lists, toggle+P+hint, capture preview). Split into badge, sort, toggle; parent only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/web-high-prio (if anything), verify the acceptance criteria end to end, done.
