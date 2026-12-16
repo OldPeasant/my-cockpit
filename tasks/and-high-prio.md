@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd,android/app/src/main/java/ch/sonensei/cockpit/capture,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/gtd,android/app/src/test/java/ch/sonensei/cockpit/capture]
 prio: 2
-lease_until: 2026-12-16T23:47:54Z
+lease_until: 2026-12-16T23:48:27Z
 subtasks: and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture
 releases: 0
 extended: 
