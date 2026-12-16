@@ -21,9 +21,10 @@ review step 6 (SPEC.md §8.6).
 - [x] The server's dashboard layout setting (`DashboardSettings.DASHBOARD_WIDGETS`) knows the new widget id; by default
   it is shown and placed right after Today; existing stored layouts get it added (shown) without losing their order
   - verified (2026-12-16 14:47+0100 by dell26/agent-1): same gradle run -> DashboardWidgetsHighPrioTests 10 + DashboardSettingsWebTests 6 pass: highPrio after today, migration of stored layouts keeps order, 49/50-entry cap
-- [ ] Weekly review step NEXT_ACTIONS data includes the open high-prio tasks of any list (not deleted, not completed),
+- [x] Weekly review step NEXT_ACTIONS data includes the open high-prio tasks of any list (not deleted, not completed),
   oldest flag first, separate from the stale/next list; "unflag" works through the normal task update (no new endpoint
   unless the step needs one)
+  - verified (2026-12-16 14:49+0100 by dell26/agent-1): cd server && ./gradlew test --tests '*HighPrio*' (test-writer, final code) -> WeeklyReviewHighPrioWebTests 6 pass: any list, oldest flag first, completed/deleted excluded, empty, separate from stale list, unflag via PATCH
 - [x] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated
   - verified (2026-12-16 14:47+0100 by dell26/agent-1): UPDATE_OPENAPI regenerated api/openapi.yaml (da0c0c26d); npm --prefix web run api:gen on final code -> no diff in web/src/app/api/generated; OpenApiContractTest runs in sh scripts/check.sh
 - [ ] Tests cover ordering, completed/deleted tasks excluded, empty case, layout default/migration.
