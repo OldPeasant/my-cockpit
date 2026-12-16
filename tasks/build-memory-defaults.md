@@ -1,11 +1,11 @@
 ---
 title: Build memory defaults: RAM-aware test forks, short Gradle daemon idle timeout
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: []
 touches: [server/gradle.properties,server/build.gradle.kts,android/gradle.properties,docs/OPERATIONS.md,docs/ARCHITECTURE.md]
 prio: 2
-lease_until: 2026-12-16T21:44:16Z
+lease_until: 
 ---
 ## Goal
 A build or test run on any machine (teammates' laptops, 16-32 GB RAM) stays within a sane memory budget by
@@ -25,3 +25,4 @@ on macOS/Windows where the runner can't limit. Machine-local workarounds (`COCKP
   - verified (2026-12-16 22:12+0100 by dell26/agent-1): grep COCKPIT_TEST_FORKS/gradle.properties docs/OPERATIONS.md docs/ARCHITECTURE.md -> OPERATIONS 'Memory limit' items 2+3 say fork default and idletimeout live in the repo, ~/.gradle/gradle.properties no longer needed; COCKPIT_TEST_FORKS=2 removed from dashboard systemd-run and agents start commands (0 matches); ARCHITECTURE test bullet describes the RAM/cores formula and the idle timeout
 - [x] `sh scripts/check.sh` passes; the server test task logs or exposes the chosen fork count so it can be checked (e.g. `./gradlew -q properties` or a `--info` line), and the evidence names the value seen on the machine that ran it
   - verified (2026-12-16 22:20+0100 by dell26/agent-1): sh scripts/check.sh at 69f20208 -> all checks passed (EXIT 0); cd server && ./gradlew -q properties | grep testForks -> testForks: 2, and ./gradlew test --info --tests '*OpenApiContractTest*' -> 'Server tests: 2 parallel test JVM(s) (physical RAM: 31640 MB)' on a 16-core 32 GB machine
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 330s on e1aad7c14; criteria verified 4/4
