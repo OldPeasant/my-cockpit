@@ -41,9 +41,11 @@ data class CapturePreview(
     val waitingFor: String? = null,
     /** A `>next` token was recognized: the task goes straight to Next Actions. */
     val next: Boolean = false,
+    /** A standalone `!!` token was recognized: the task is high prio (SPEC.md §5.2). */
+    val highPrio: Boolean = false,
 ) {
     /** Whether any token was recognized, i.e. whether there is anything to show. */
-    val hasTokens: Boolean get() = project != null || contexts.isNotEmpty() || dueDate != null || waiting || next
+    val hasTokens: Boolean get() = project != null || contexts.isNotEmpty() || dueDate != null || waiting || next || highPrio
 }
 
 /**
@@ -53,7 +55,8 @@ data class CapturePreview(
  * beginning of the line or after whitespace and runs to the next whitespace; trailing punctuation (`.,;:!?)`) is not part
  * of its value. `#project` names a project by title (case-insensitive, `-`/`_` stand for spaces), `@context` a context
  * by name (with or without its `@`), `!today`/`!tomorrow`/`!YYYY-MM-DD` the due date, `^waiting` or `^name` the Waiting
- * list, `>next` (case-insensitive; `>` followed by anything else is text) the Next list. The first recognized `#`, `!`
+ * list, `>next` (case-insensitive; `>` followed by anything else is text) the Next list, a standalone `!!` (nothing but
+ * the two `!`; `a!!` or `!!!` is text) high prio. The first recognized `#`, `!`
  * and list token (`^` or `>next`) wins; contexts accumulate; unknown names stay text.
  */
 object CaptureSyntax {
@@ -77,6 +80,7 @@ object CaptureSyntax {
         var waiting = false
         var next = false
         var waitingFor: String? = null
+        var highPrio = false
         val contexts = linkedMapOf<String, SyntaxContext>()
 
         val (titleLine, rest) = splitLines(text)
@@ -84,6 +88,10 @@ object CaptureSyntax {
             TOKEN.replace(titleLine) { match ->
                 val sigil = match.groupValues[2]
                 val token = match.groupValues[3]
+                if (sigil == "!" && token == "!") {
+                    highPrio = true
+                    return@replace match.groupValues[1]
+                }
                 val value = token.trimEnd { it in TRAILING_PUNCTUATION }
                 val recognized =
                     value.isNotEmpty() &&
@@ -113,7 +121,7 @@ object CaptureSyntax {
         var title = normalizeLine(cleaned)
         // A title line of tokens only: the next line is the title, as on the server.
         if (title.isEmpty() && cleaned != titleLine) title = normalizeLine(splitLines(rest).first)
-        return CapturePreview(title, project, contexts.values.toList(), dueDate, waiting, waitingFor, next)
+        return CapturePreview(title, project, contexts.values.toList(), dueDate, waiting, waitingFor, next, highPrio)
     }
 
     private fun splitLines(text: String): Pair<String, String> {

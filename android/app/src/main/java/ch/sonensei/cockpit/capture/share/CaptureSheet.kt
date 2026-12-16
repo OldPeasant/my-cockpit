@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -98,6 +99,7 @@ object ShareTags {
     const val PREVIEW_DUE = "share:preview:due"
     const val PREVIEW_WAITING = "share:preview:waiting"
     const val PREVIEW_NEXT = "share:preview:next"
+    const val PREVIEW_HIGH_PRIO = "share:preview:high-prio"
     const val HEADING = "share:heading"
 }
 
@@ -328,6 +330,9 @@ private fun SyntaxPreview(preview: CapturePreview) {
                     liveRegion = LiveRegionMode.Polite
                 }.testTag(ShareTags.PREVIEW),
     ) {
+        if (preview.highPrio) {
+            TokenChip(Icons.Outlined.PriorityHigh, stringResource(R.string.tasks_high_prio), ShareTags.PREVIEW_HIGH_PRIO)
+        }
         if (preview.next) TokenChip(Icons.Outlined.Checklist, stringResource(R.string.share_preview_next), ShareTags.PREVIEW_NEXT)
         if (preview.waiting) {
             val text =

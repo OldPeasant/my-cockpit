@@ -338,4 +338,48 @@ class CaptureSyntaxTest {
             assertEquals("Plant tulips >next", it.title)
         }
     }
+
+    @Test
+    fun `a standalone double bang is high prio and is removed from the title`() {
+        assertEquals(CapturePreview(title = "Call the plumber", highPrio = true), parse("Call the plumber !!"))
+        assertEquals(CapturePreview(title = "Call the plumber", highPrio = true), parse("!! Call the plumber"))
+        assertEquals(CapturePreview(title = "Call the plumber", highPrio = true), parse("Call !! the plumber"))
+        parse("!!").let {
+            assertEquals("", it.title)
+            assertTrue(it.highPrio)
+            assertTrue(it.hasTokens)
+        }
+    }
+
+    @Test
+    fun `a double bang inside a word or with more characters is text`() {
+        listOf("Wow!! that works", "Call!!", "Stop !!! now", "Do it !!now", "a!!b").forEach { text ->
+            parse(text).let {
+                assertFalse(text, it.highPrio)
+                assertFalse(text, it.hasTokens)
+                assertEquals(text, text, it.title)
+            }
+        }
+    }
+
+    @Test
+    fun `high prio combines with the other tokens and does not take the due date slot`() {
+        assertEquals(
+            CapturePreview(title = "Plant tulips", project = garden, contexts = listOf(home), dueDate = today, highPrio = true),
+            parse("#garden !! Plant tulips !today @home !!"),
+        )
+        assertEquals(today.plusDays(1), parse("!! Pay bill !tomorrow").dueDate)
+    }
+
+    @Test
+    fun `high prio on later lines is not parsed, a title line of only the token takes the next line`() {
+        parse("Read article\n!!").let {
+            assertFalse(it.highPrio)
+            assertEquals("Read article", it.title)
+        }
+        parse("!!\nCall the plumber !!").let {
+            assertTrue(it.highPrio)
+            assertEquals("Call the plumber !!", it.title)
+        }
+    }
 }
