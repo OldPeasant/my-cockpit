@@ -21,8 +21,9 @@ rare task that is above everything else. Stored as a timestamp so clients can sh
 - [x] Moving a task to SOMEDAY or setting a `ticklerDate` clears the flag (also through Inbox processing / list moves
   that do this). Completing keeps the value. The next occurrence of a recurring task starts without the flag
   - verified (2026-12-16 13:23+0100 by dell26/agent-1): HighPrioWebTests: move to SOMEDAY clears, move with ticklerDate clears, WAITING move keeps, complete keeps highPrioSince, next occurrence highPrio=false -> pass (plus existing Tickler*/Recurrence* tests pass)
-- [ ] Capture syntax: a standalone `!!` token sets high prio on the captured task, is shown in the capture preview
+- [x] Capture syntax: a standalone `!!` token sets high prio on the captured task, is shown in the capture preview
   response, and does not break `!today`/`!tomorrow`/`!yyyy-MM-dd`
+  - verified (2026-12-16 13:23+0100 by dell26/agent-1): HighPrioWebTests: POST /api/v1/capture/preview 'Call the bank !! !tomorrow' -> highPrio=true, title 'Call the bank', dueDate 2026-03-02; POST /api/v1/capture with '!! !2026-03-05' -> highPrio task due 2026-03-05; all *Capture* tests pass
 - [ ] Backup/restore includes `high_prio_since`; the GTD backup round-trip test covers a high-prio task
 - [ ] `api/openapi.yaml` and `web/src/app/api/generated/` regenerated (see `api/README.md`)
 - [ ] Tests for set / set-again keeps time / clear / Someday clears / tickler clears / recurrence / `!!`.
