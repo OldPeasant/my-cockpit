@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "task": "web-high-prio-dash-review",
+  "reviewed_revision": "26da93f482a6ea8a41e872d51e6dcb963e6665e8",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/web-high-prio-dash-review/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-high-prio-dash-review/review.md"},
+    "fixer": {"status": "completed", "report": "reviews/web-high-prio-dash-review/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "round 1: high-prio task copies in block and Next Actions got out of sync; single load, unflag replaces the copy, Next Actions removals drop it from the block"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "round 1: double getReviewNextActions request; now one load feeds both parts"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "round 1: widget links to /next; no high-prio list page exists, recorded with tasks.py assume"},
+    {"id": "CR-1 (round 2)", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "busy state is per part; a click in the other part during a running action gets a 412 shown by the HTTP layer, item stays, nothing lost"}
+  ],
+  "validation": [
+    {"command": "cd web && npx ng test --watch=false --include dashboard, review and locale specs", "result": "pass"},
+    {"command": "cd web && npm run lint", "result": "pass"},
+    {"command": "cd web && npm run coverage", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
