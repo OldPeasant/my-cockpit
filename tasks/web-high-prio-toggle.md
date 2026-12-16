@@ -18,3 +18,4 @@ Goal: Toggle the flag (PATCH `highPrio`) in the task edit form, task detail and 
 
 ## Notes
 - Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.
+- ASSUMPTION (2026-12-16 21:40+0100 by dell26/agent-1): The >3 hint counts open high-prio tasks via GET /dashboard/summary?sections=highPrio (total) right after the PATCH; a failed count shows no hint. No dedicated count endpoint exists.
