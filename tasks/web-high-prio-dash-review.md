@@ -20,3 +20,4 @@ Web: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block 
   block; `cd web && npm run check` and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): High prio widget loads via GET /dashboard/summary?sections=highPrio (listTasks has no high-prio filter); its heading and 'N more' link to /next since there is no dedicated high-prio list page
 - ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): Stored layouts without highPrio get it appended at the end (existing parseLayout rule for widgets added later), not inserted after Today; default layout puts it after Today
+- ASSUMPTION (2026-12-16 22:29+0100 by dell26/agent-1): Review High prio block loads getReviewNextActions itself (second request to the same endpoint) to keep the Next Actions part unchanged; Done in the block also removes the task from the Next Actions part
