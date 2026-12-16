@@ -1,11 +1,11 @@
 ---
 title: Web high prio list sorting
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio]
 prio: 2
 parent: web-high-prio
-lease_until: 2026-12-16T20:43:47Z
+lease_until: 
 ---
 ## Goal
 Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which was split.
@@ -21,3 +21,4 @@ Goal: Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open h
 - Work done on `web-high-prio` before the split is on `origin/wip/web-high-prio` (if it exists): merge it first if your part builds on it.
 - ASSUMPTION (2026-12-16 21:07+0100 by dell26/agent-1): Scheduled is grouped by date and Today by section: high-prio tasks come first within each date group / section (not a separate block above), so date headings and Today sections stay intact.
 - ASSUMPTION (2026-12-16 21:07+0100 by dell26/agent-1): Inbox processing mode follows the same order (high-prio items are processed first), since the queue is the Inbox list.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 78s on 638bc5960; criteria verified 2/2
