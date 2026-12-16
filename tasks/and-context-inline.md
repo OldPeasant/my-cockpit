@@ -30,7 +30,8 @@ server or API change.
 - [ ] If the name matches an existing context case-insensitively (locally or the server's 409), no duplicate is
   created: the existing context is selected instead. Other failures (offline, 5xx) show an error and keep the typed
   name so the user can retry; nothing is selected
-- [ ] No rename/delete/reorder/color UI is added on Android
+- [x] No rename/delete/reorder/color UI is added on Android
+  - verified (2026-12-16 13:18+0100 by dell26/agent-2): git diff 6d19d6fbb..HEAD -- android | grep -i 'rename|delete|reorder|color' -> only a doc comment and the error text color; no context rename/delete/reorder/color UI added
 - [ ] SPEC.md §9.2 and `docs/PARITY.md` say: context management stays web-only, except creating a context inline
   from the Android pickers
 - [ ] Unit tests (ViewModel/repository) cover: blank name disabled, success selects + refreshes, duplicate (local and
