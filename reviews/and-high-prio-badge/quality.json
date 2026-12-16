@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "task": "and-high-prio-badge",
+  "reviewed_revision": "2825e774d00389f988bf01206c8ffab5259356b5",
+  "helpers": {
+    "test-writer":   {"status": "completed", "report": "reviews/and-high-prio-badge/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-high-prio-badge/review.md"},
+    "fixer":         {"status": "not_required", "reason": "only P3 findings, both accepted without code change"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "views without a state date (Inbox, task detail, Someday, project detail) use LocalDate.now(); differs only around midnight before refresh, badge stays correct"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "spacer sized with padding instead of width; same pattern as OfflineBanner, renders identically"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew testDebugUnitTest --tests HighPrioBadgeTest,HighPrioAgeTest,HighPrioBadgeScreensTest", "result": "pass"},
+    {"command": "cd android && ./gradlew createDebugUnitTestCoverageReport ktlintCheck lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
