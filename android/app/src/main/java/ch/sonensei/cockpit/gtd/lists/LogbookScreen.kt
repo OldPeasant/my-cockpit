@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.sonensei.cockpit.R
+import ch.sonensei.cockpit.gtd.next.TaskHeadline
 import ch.sonensei.cockpit.gtd.next.TaskListTags
 import ch.sonensei.cockpit.gtd.task.LocalTaskOpener
 import ch.sonensei.cockpit.ui.LocalFabClearance
@@ -209,7 +210,7 @@ private fun LogbookRow(
                     opener?.open(task.id, task, done.completedAt) ?: callbacks.open(done)
                 },
         leadingContent = { Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        headlineContent = { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { TaskHeadline(task, state.today) { Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         supportingContent = where?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         trailingContent = {
             RowAction(

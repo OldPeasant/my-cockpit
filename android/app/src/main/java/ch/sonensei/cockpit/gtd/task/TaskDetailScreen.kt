@@ -1302,6 +1302,10 @@ private fun MessageEffect(
                 )
             callbacks.dismiss(message)
             if (result == SnackbarResult.ActionPerformed) callbacks.undoDelete() else callbacks.close()
+        } else if (message is DetailMessage.HighPrioHint) {
+            // The same two-sentence question as in the Inbox (HighPrioHintEffect): long, with a dismiss action.
+            host.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
+            callbacks.dismiss(message)
         } else {
             host.showSnackbar(text, duration = SnackbarDuration.Short)
             callbacks.dismiss(message)

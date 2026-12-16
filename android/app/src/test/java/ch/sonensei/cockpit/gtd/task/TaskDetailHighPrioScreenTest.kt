@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -160,9 +161,27 @@ class TaskDetailHighPrioScreenTest {
         composeRule.onNodeWithText(hint4).assertIsDisplayed()
         assertEquals(0, closed)
 
-        // The snackbar is short and non-blocking: once it is gone, the form closes.
+        // The snackbar is long (as in the Inbox) and non-blocking: it outlasts a short one, and once it is gone, the form closes.
+        composeRule.mainClock.advanceTimeBy(SHORT_SNACKBAR_GONE_MS)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(hint4).assertIsDisplayed()
+        assertEquals(0, closed)
         composeRule.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
         composeRule.waitForIdle()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun `the hint can be dismissed, which closes the create form at once`() {
+        val created = GtdTask(id(7), "Book the dentist", TaskList.NEXT, 0, version = 1, highPrioSince = since)
+        createForm(count = 4, created = created)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(hint4).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Dismiss").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(hint4).assertDoesNotExist()
         assertEquals(1, closed)
     }
 
@@ -201,7 +220,10 @@ class TaskDetailHighPrioScreenTest {
 
     private companion object {
         /** Longer than a short snackbar (4 s) stays. */
-        const val SNACKBAR_GONE_MS = 10_000L
+        const val SHORT_SNACKBAR_GONE_MS = 6_000L
+
+        /** Longer than a long snackbar (10 s) stays. */
+        const val SNACKBAR_GONE_MS = 15_000L
 
         /** The server's field error for highPrio (wording of the server's TaskService). */
         const val REFUSED_TEXT = "is not allowed on the SOMEDAY list or in a tickler"

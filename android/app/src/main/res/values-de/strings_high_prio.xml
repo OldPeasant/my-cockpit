@@ -3,7 +3,7 @@
     <string name="tasks_high_prio">Hohe Priorität</string>
     <!-- "Hohe Priorität · 12 Tage": the label and the age of the flag. -->
     <string name="tasks_high_prio_badge">%1$s · %2$s</string>
-    <string name="tasks_high_prio_today">heute</string>
+    <string name="tasks_high_prio_today">seit heute</string>
     <plurals name="tasks_high_prio_days">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>

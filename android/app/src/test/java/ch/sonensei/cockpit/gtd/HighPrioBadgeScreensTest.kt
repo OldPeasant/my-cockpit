@@ -15,6 +15,10 @@ import ch.sonensei.cockpit.gtd.inbox.InboxContent
 import ch.sonensei.cockpit.gtd.inbox.InboxTags
 import ch.sonensei.cockpit.gtd.inbox.InboxUiState
 import ch.sonensei.cockpit.gtd.lists.LiveListCallbacks
+import ch.sonensei.cockpit.gtd.lists.LogbookCallbacks
+import ch.sonensei.cockpit.gtd.lists.LogbookContent
+import ch.sonensei.cockpit.gtd.lists.LogbookUiState
+import ch.sonensei.cockpit.gtd.lists.LoggedTask
 import ch.sonensei.cockpit.gtd.lists.ScheduledContent
 import ch.sonensei.cockpit.gtd.lists.SomedayContent
 import ch.sonensei.cockpit.gtd.lists.TaskListUiState
@@ -195,6 +199,22 @@ class HighPrioBadgeScreensTest {
                 detail = ProjectDetailState(project, tasks = listOf(flagged, plain), loading = false, loaded = true),
             )
         composeRule.setContent { CockpitTheme { ProjectsContent(state, ProjectsCallbacks()) } }
+        assertBadge(flagged, plain)
+    }
+
+    @Test
+    fun `Logbook keeps the badge of a completed high-prio task`() {
+        val flagged = task(1, "File the tax return", TaskList.NEXT, since(stateToday, 12))
+        val plain = task(2, "Water the plants", TaskList.NEXT)
+        val completedAt = stateToday.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val state =
+            LogbookUiState(
+                tasks = listOf(LoggedTask(flagged, completedAt), LoggedTask(plain, completedAt)),
+                loading = false,
+                loaded = true,
+                today = stateToday,
+            )
+        composeRule.setContent { CockpitTheme { LogbookContent(state, LogbookCallbacks()) } }
         assertBadge(flagged, plain)
     }
 

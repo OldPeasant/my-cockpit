@@ -100,7 +100,7 @@ class HighPrioBadgeTest {
         }
         badge(task).assertContentDescriptionEquals("Hohe Priorität · 12 Tage")
         badge(one).assertContentDescriptionEquals("Hohe Priorität · 1 Tag")
-        badge(fresh).assertContentDescriptionEquals("Hohe Priorität · heute")
+        badge(fresh).assertContentDescriptionEquals("Hohe Priorität · seit heute")
     }
 
     @Test
