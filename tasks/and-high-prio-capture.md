@@ -12,7 +12,8 @@ Part of `and-high-prio` (Android: high prio badge, toggle, sorting and hint), wh
 Goal: `CaptureSyntax` (android capture/share) recognises the standalone `!!` token as high prio (SPEC.md §4.5), like the server and web.
 
 ## Acceptance criteria
-- [ ] Preview shows high prio for a standalone `!!` token; `!!` inside a word is not a token; the token is removed from the title preview like other tokens
+- [x] Preview shows high prio for a standalone `!!` token; `!!` inside a word is not a token; the token is removed from the title preview like other tokens
+  - verified (2026-12-16 19:59+0100 by dell26/agent-1): cd android && ./gradlew testDebugUnitTest --tests '*capture.share*' -> 223 passed, 0 failed; CaptureSyntaxTest (43: standalone !! at start/middle/end/tab/alone sets highPrio and is removed from title; Wow!!, Call!!, a!!b, !!!, !!now, !!. stay text) and CaptureHighPrioSheetTest (4, Robolectric Compose: High prio chip shown for 'Call the plumber !!', absent for 'Call the plumber!!')
 - [ ] Unit tests; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 
 ## Notes
