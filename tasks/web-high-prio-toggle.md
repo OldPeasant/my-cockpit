@@ -1,10 +1,11 @@
 ---
 title: Web high prio toggle, P key and hint
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-high-prio, web-high-prio-badge]
 prio: 2
 parent: web-high-prio
+lease_until: 2026-12-16T20:54:59Z
 ---
 ## Goal
 Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which was split.
