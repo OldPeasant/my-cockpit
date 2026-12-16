@@ -12,11 +12,12 @@ Server data for the high-prio dashboard widget (SPEC.md §8.7 "High prio widget"
 review step 6 (SPEC.md §8.6).
 
 ## Acceptance criteria
-- [ ] Dashboard summary (`DashboardSummaryService` / `DashboardSummaryResponse`) gets a `highPrio` section (also a
+- [x] Dashboard summary (`DashboardSummaryService` / `DashboardSummaryResponse`) gets a `highPrio` section (also a
   valid `sections` value): a task part like `waitingOverdue` with all open high-prio tasks of any list, oldest flag
   first, `limit` and `total` as for the other parts, same `available`/failure handling. Every dashboard task item
   (all sections) gets `highPrioSince` (instant, null when not flagged). This is the launcher contract in
   `docs/LAUNCHER.md` "High prio (planned)": implement it exactly, then drop the "planned" markers for the server part
+  - verified (2026-12-16 14:47+0100 by dell26/agent-1): cd server && ./gradlew test --tests '*HighPrio*' --tests '*DashboardSettingsWebTests*' (test-writer, final code) -> DashboardHighPrioWebTests 9 + DashboardHighPrioServiceTests 7 pass: ordering, limit/total, sections=highPrio, failure handling, highPrioSince; LAUNCHER.md planned markers dropped for server part (code-review)
 - [ ] The server's dashboard layout setting (`DashboardSettings.DASHBOARD_WIDGETS`) knows the new widget id; by default
   it is shown and placed right after Today; existing stored layouts get it added (shown) without losing their order
 - [ ] Weekly review step NEXT_ACTIONS data includes the open high-prio tasks of any list (not deleted, not completed),
