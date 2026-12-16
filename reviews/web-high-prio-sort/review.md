@@ -60,6 +60,16 @@ None.
 - Scheduled sorts within each date group and Today within each section, as the recorded assumption states; project detail is untouched.
 - No security-relevant code, API contract, build file or dependency changes in scope.
 
+## Delta review (cf12f847e to dab1229d0)
+
+Scope: `git diff cf12f847e..dab1229d0 -- web`, final reviewed revision dab1229d0de9e6cfaa863d149e721c72555951d6. The delta adds only three tests to `web/src/app/features/gtd/inbox/inbox-page.spec.ts` (lines 307-383, "high prio first" block); no production code changed. Findings: 0 P0, 0 P1, 0 P2, 0 P3.
+
+- "goes on with the first high-prio item when the item being processed leaves elsewhere": checks the `currentId` fallback to `queue()[0]` when the pinned item disappears from a refetch, that `changes` is reset (Creative not pressed, no `updateTask` call) and that the next action targets t5. Would fail if the pin survived a missing item or inline changes were carried over.
+- "keeps a high-prio item being processed when its flag is cleared elsewhere": the pinned t4 sorts last after losing the flag, yet stays current; the `If-Match: "2"` assertion proves the refetched object (not a stale copy) is used. Would fail without the pin (Young flag would be shown).
+- "brings a failed item back before a high-prio item that arrived meanwhile": covers the failure path in `run` (`currentId.set(task.id)` after a rejected move) together with a concurrent refetch; would fail without that line (the pinned t3 would remain). The deferred rejection is controlled by the test, the shared `refresh()` helper is used as in the existing tests, so there is no timing dependency.
+- Assertions are behavioral (rendered title, remaining count, aria-pressed, API call parameters); fixtures are fictitious.
+- I ran `npx ng test --include src/app/features/gtd/inbox/inbox-page.spec.ts --watch=false` at dab1229d0 -> 1 file, 110 tests passed.
+
 ## Review conclusion
 
-No material issues found. All four first-round findings (CR-1 to CR-4) are resolved in revision cf12f847e2c296c6b2e7646b6938c858e20bf182.
+No material issues found. All four first-round findings (CR-1 to CR-4) are resolved, and the test-only delta adds no new findings. Final reviewed revision: dab1229d0de9e6cfaa863d149e721c72555951d6.
