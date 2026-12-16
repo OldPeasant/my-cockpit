@@ -1,10 +1,11 @@
 ---
 title: Android: create a context inline from the context pickers
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-2
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd/task,android/app/src/main/java/ch/sonensei/cockpit/gtd/inbox,android/app/src/main/java/ch/sonensei/cockpit/gtd/data,android/app/src/main/res,android/app/src/test,SPEC.md,docs/PARITY.md]
 prio: 2
+lease_until: 2026-12-16T12:33:48Z
 ---
 ## Goal
 On Android you can only pick contexts that already exist, and capture's `@foo` ignores unknown names
