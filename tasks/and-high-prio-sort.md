@@ -16,7 +16,8 @@ Goal: Android GTD model and Room cache carry `highPrioSince`; every task list vi
   - verified (2026-12-16 15:31+0100 by dell26/agent-1): HighPrioListViewModelsTest, NextViewModelHighPrioTest (incl. context filter), TodayViewModelHighPrioTest, InboxViewModelHighPrioTest, HighPrioTest via ./gradlew testDebugUnitTest -> pass; project detail order path (TaskLists.kt position sort) untouched, checked by code review
 - [x] Room cache stores `highPrioSince` (schema version bump with migration or the cache's existing destructive-fallback policy); cached lists sort the same way offline
   - verified (2026-12-16 15:31+0100 by dell26/agent-1): GtdCacheDatabase version 4 + exported schema 4.json, destructive fallback; HighPrioCacheTest (in-memory Room + MockWebServer round trip, offline rows sort same) via ./gradlew testDebugUnitTest -> pass
-- [ ] Unit/Robolectric tests for sorting, mapping and cache round trip; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- [x] Unit/Robolectric tests for sorting, mapping and cache round trip; `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-16 15:31+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> pass; sh scripts/check.sh -> all checks passed
 
 ## Notes
 - Work done on `and-high-prio` before the split is on `origin/wip/and-high-prio` (if it exists): merge it first if your part builds on it.
