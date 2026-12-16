@@ -1,10 +1,11 @@
 ---
 title: Web: high prio badge, toggle, sorting and hint
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-1
 deps: [gtd-high-prio]
 touches: [web/src/app/features/gtd,web/src/app/features/capture]
 prio: 2
+lease_until: 2026-12-16T19:59:33Z
 ---
 ## Goal
 High prio in the web task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`).
