@@ -2,7 +2,7 @@
 title: Android: high prio badge, toggle, sorting and hint
 status: todo
 owner:
-deps: [gtd-high-prio]
+deps: [gtd-high-prio, and-context-inline]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd,android/app/src/main/java/ch/sonensei/cockpit/capture,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/gtd,android/app/src/test/java/ch/sonensei/cockpit/capture]
 prio: 2
 ---
