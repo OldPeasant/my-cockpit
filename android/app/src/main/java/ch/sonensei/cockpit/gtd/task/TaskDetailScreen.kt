@@ -983,6 +983,7 @@ private fun EditFields(
         }
         DueFields(state, draft, callbacks, enabled)
         HighPrioSwitch(draft, callbacks, enabled)
+        state.problems[TaskField.HIGH_PRIO]?.let { ProblemText(TaskField.HIGH_PRIO, it) }
         OutlinedTextField(
             value = draft.estimate,
             onValueChange = { value -> callbacks.edit { it.copy(estimate = value.filter(Char::isDigit).take(ESTIMATE_DIGITS)) } },
