@@ -12,7 +12,8 @@ Part of `web-high-prio` (Web: high prio badge, toggle, sorting and hint), which 
 Goal: Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (SPEC.md §5.3). Touches web/src/app/features/gtd/data, gtd/lists, gtd/next, gtd/today, gtd/inbox.
 
 ## Acceptance criteria
-- [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest `highPrioSince` first), then "New today", then the rest in their normal order; filters and presets still apply. Project detail keeps its manual order
+- [x] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest `highPrioSince` first), then "New today", then the rest in their normal order; filters and presets still apply. Project detail keeps its manual order
+  - verified (2026-12-16 21:23+0100 by dell26/agent-1): cd web && npm run check at dab1229d0 -> 205 files / 5329 tests pass; component specs (inbox-page, next-view, today-view, list-pages [Waiting, Scheduled per date group], tickler-page, projects-pages) assert open high-prio first by oldest highPrioSince, then New today, then normal order; context/area filter and preset still applied; project detail keeps manual order
 - [ ] One shared, pure sort helper with unit tests (high prio ordering, with New today, with filters/presets); `cd web && npm run check` and `sh scripts/check.sh` pass
 
 ## Notes
