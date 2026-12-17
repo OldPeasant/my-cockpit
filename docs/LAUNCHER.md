@@ -21,7 +21,7 @@ overdue and [High prio](#high-prio) sections. This page is the contract between 
 | `upcoming` | Calendar |
 | `waitingOverdue` | Waiting |
 | `mail` | Mail (the Inbox card's target when the GTD Inbox is empty but mail is unread) |
-| `highPrio` | Next Actions, where high-prio tasks are listed first (**planned**, task `and-high-prio-dash-review`) |
+| `highPrio` | Next Actions, where high-prio tasks are listed first |
 
 Which screen to open for the Inbox section: the launcher decides itself from the counts it already has from the
 [dashboard summary](#server-dashboard-summary-for-third-party-clients), like the Android dashboard's Inbox card.
@@ -218,8 +218,7 @@ and at most every few minutes otherwise; for live updates the web app uses the c
 
 ## High prio
 
-SPEC.md §5.2 "High prio", §8.7. The server part is done (task `dash-review-high-prio-server`); the Android
-open-screen target `highPrio` is still planned (task `and-high-prio-dash-review`). A server from before this section
+SPEC.md §5.2 "High prio", §8.7. A server from before this section
 answers `sections=highPrio` with 400 and its items have no `highPrioSince`: a launcher that should work with both can
 ask without `sections` (all sections) and treat a missing `highPrio` key as "not available".
 

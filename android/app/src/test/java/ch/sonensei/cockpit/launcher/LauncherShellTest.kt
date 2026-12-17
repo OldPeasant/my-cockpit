@@ -73,6 +73,7 @@ class LauncherShellTest {
             "upcoming" to CockpitDestination.Calendar,
             "waitingOverdue" to CockpitDestination.Waiting,
             "mail" to CockpitDestination.Mail,
+            "highPrio" to CockpitDestination.Next,
         ).forEach { (value, destination) ->
             ScreenOpenRequests.offer(request(value))
             composeRule.waitForIdle()

@@ -21,6 +21,9 @@ enum class LauncherScreen(
 
     /** The Inbox card's target when the GTD Inbox is empty but mail is unread; the launcher picks it from its counts. */
     MAIL("mail", CockpitDestination.Mail),
+
+    /** The High prio card's target: Next Actions, where the high-prio tasks are listed first (SPEC.md §5.3). */
+    HIGH_PRIO("highPrio", CockpitDestination.Next),
     ;
 
     companion object {
