@@ -1,11 +1,11 @@
 ---
 title: Android: High prio dashboard widget and weekly review block
-status: todo
-owner: 
+status: in_progress
+owner: dell26/agent-1
 deps: [dash-review-high-prio-server,and-high-prio]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard,android/app/src/test/java/ch/sonensei/cockpit/review,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
-lease_until: 
+lease_until: 2026-12-17T00:41:26Z
 releases: 2
 extended: 
 ---
