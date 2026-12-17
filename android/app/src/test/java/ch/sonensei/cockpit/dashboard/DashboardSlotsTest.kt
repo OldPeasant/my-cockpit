@@ -20,6 +20,7 @@ class DashboardSlotsTest {
         assertEquals(
             listOf(hidden(WidgetId.PINNED_NOTES), shown(WidgetId.INBOX), hidden(WidgetId.TODAY)) +
                 listOf(
+                    WidgetId.HIGH_PRIO,
                     WidgetId.UPCOMING,
                     WidgetId.WAITING_OVERDUE,
                     WidgetId.STALLED_PROJECTS,
@@ -52,7 +53,7 @@ class DashboardSlotsTest {
 
     @Test
     fun `the setting is written as the web writes it, hidden ones with the hidden suffix`() {
-        val layout = listOf(shown(WidgetId.INBOX), hidden(WidgetId.TODAY)) + DEFAULT_LAYOUT.drop(2)
+        val layout = listOf(shown(WidgetId.INBOX), hidden(WidgetId.TODAY)) + DEFAULT_LAYOUT.drop(3)
         val setting = layout.toSetting()
         assertEquals(JsonPrimitive("inbox"), setting[0])
         assertEquals(JsonPrimitive("today:hidden"), setting[1])
@@ -93,14 +94,14 @@ class DashboardSlotsTest {
         assertEquals(layout.size, moved.size)
 
         val down = DEFAULT_LAYOUT.moved(WidgetId.TODAY, 2)
-        assertEquals(listOf(WidgetId.INBOX, WidgetId.UPCOMING, WidgetId.TODAY, WidgetId.WAITING_OVERDUE), down.take(4).map { it.id })
+        assertEquals(listOf(WidgetId.HIGH_PRIO, WidgetId.INBOX, WidgetId.TODAY, WidgetId.UPCOMING), down.take(4).map { it.id })
     }
 
     @Test
     fun `moved clamps an index beyond either end`() {
         assertEquals(WidgetId.TODAY, DEFAULT_LAYOUT.moved(WidgetId.TODAY, 99).last().id)
         assertEquals(WidgetId.PINNED_NOTES, DEFAULT_LAYOUT.moved(WidgetId.PINNED_NOTES, -5).first().id)
-        assertEquals(DEFAULT_LAYOUT, DEFAULT_LAYOUT.moved(WidgetId.INBOX, 1))
+        assertEquals(DEFAULT_LAYOUT, DEFAULT_LAYOUT.moved(WidgetId.HIGH_PRIO, 1))
     }
 
     @Test

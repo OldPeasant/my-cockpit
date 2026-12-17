@@ -84,6 +84,7 @@ class DashboardDestinationTest {
         val loaded =
             mapOf(
                 WidgetId.TODAY to (CockpitDestination.Today to WidgetData.Today(emptyList(), emptyList(), 0, 0)),
+                WidgetId.HIGH_PRIO to (CockpitDestination.Next to WidgetData.HighPrio(emptyList(), 0)),
                 WidgetId.UPCOMING to (CockpitDestination.Calendar to WidgetData.Upcoming(emptyList())),
                 WidgetId.WAITING_OVERDUE to (CockpitDestination.Waiting to WidgetData.WaitingOverdue(emptyList())),
                 WidgetId.STALLED_PROJECTS to (CockpitDestination.Projects to WidgetData.StalledProjects(emptyList())),

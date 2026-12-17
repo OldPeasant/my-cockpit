@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import ch.sonensei.cockpit.gtd.data.TaskList
+import ch.sonensei.cockpit.gtd.next.HighPrioTags
 import ch.sonensei.cockpit.ui.navigation.CockpitDestination
 import ch.sonensei.cockpit.ui.theme.CockpitTheme
 import org.junit.Assert.assertEquals
@@ -24,6 +26,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -60,6 +64,13 @@ class DashboardScreenTest {
                         habitsDone = 1,
                     ),
                 ),
+            WidgetId.HIGH_PRIO to
+                ready(
+                    WidgetData.HighPrio(
+                        listOf(HighPrioTask(id(4), "Renew passport", TaskList.NEXT, Instant.now().minus(Duration.ofDays(12)))),
+                        total = 1,
+                    ),
+                ),
             WidgetId.INBOX to ready(WidgetData.Inbox(Count(4, more = false), Count(50, more = true))),
             WidgetId.UPCOMING to ready(WidgetData.Upcoming(emptyList())),
             WidgetId.WAITING_OVERDUE to ready(WidgetData.WaitingOverdue(emptyList())),
@@ -88,6 +99,7 @@ class DashboardScreenTest {
         show(DashboardUiState(states = allReady))
         assertCardShows(WidgetId.TODAY, "File the tax return")
         assertCardShows(WidgetId.TODAY, "Habits done: 1/3")
+        assertCardShows(WidgetId.HIGH_PRIO, "Renew passport")
         assertCardShows(WidgetId.INBOX, "4 tasks to process")
         assertCardShows(WidgetId.INBOX, "50+ unread emails")
         assertCardShows(WidgetId.UPCOMING, "No events in the next 7 days.")
@@ -109,6 +121,7 @@ class DashboardScreenTest {
         assertEquals(
             listOf(
                 CockpitDestination.Today,
+                CockpitDestination.Next,
                 CockpitDestination.Inbox,
                 CockpitDestination.Calendar,
                 CockpitDestination.Waiting,
@@ -148,6 +161,47 @@ class DashboardScreenTest {
         show(DashboardUiState(widgets = listOf(WidgetId.STALLED_PROJECTS), states = states))
         composeRule.onNode(hasText("The server is not reachable.", substring = true), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNode(hasText("Move flat"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the high prio card shows title, list and badge age, oldest flag first`() {
+        val older = HighPrioTask(id(5), "Call the landlord", TaskList.WAITING, Instant.now().minus(Duration.ofDays(30)))
+        val newer = HighPrioTask(id(6), "Book dentist", TaskList.NEXT, Instant.now().minus(Duration.ofDays(2)))
+        show(
+            DashboardUiState(
+                widgets = listOf(WidgetId.HIGH_PRIO),
+                states = mapOf(WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(listOf(older, newer), total = 2))),
+            ),
+        )
+        composeRule.onNodeWithTag(HighPrioTags.badge(id(5)), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(HighPrioTags.badge(id(6)), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText("Waiting For"), useUnmergedTree = true).assertIsDisplayed()
+        val first = composeRule.onNodeWithTag(DashboardTags.task(id(5)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag(DashboardTags.task(id(6)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(true, first.top < second.top)
+        composeRule.onNode(hasText("No high-prio tasks"), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the high prio card says when there is no high-prio task`() {
+        show(
+            DashboardUiState(
+                widgets = listOf(WidgetId.HIGH_PRIO),
+                states = mapOf(WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(emptyList(), total = 0))),
+            ),
+        )
+        composeRule.onNode(hasText("No high-prio tasks"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failing high prio widget shows its error`() {
+        show(
+            DashboardUiState(
+                widgets = listOf(WidgetId.HIGH_PRIO),
+                states = mapOf(WidgetId.HIGH_PRIO to WidgetState(loading = false, error = WidgetError.FAILED)),
+            ),
+        )
+        composeRule.onNodeWithTag(DashboardTags.error(WidgetId.HIGH_PRIO), useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

@@ -14,6 +14,7 @@ class DashboardLayoutTest {
         val order =
             listOf(
                 WidgetId.TODAY,
+                WidgetId.HIGH_PRIO,
                 WidgetId.INBOX,
                 WidgetId.UPCOMING,
                 WidgetId.WAITING_OVERDUE,
@@ -33,6 +34,7 @@ class DashboardLayoutTest {
             listOf(
                 WidgetId.PINNED_NOTES,
                 WidgetId.INBOX,
+                WidgetId.HIGH_PRIO,
                 WidgetId.UPCOMING,
                 WidgetId.WAITING_OVERDUE,
                 WidgetId.STALLED_PROJECTS,

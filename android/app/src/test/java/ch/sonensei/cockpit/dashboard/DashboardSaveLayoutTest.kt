@@ -80,7 +80,17 @@ class DashboardSaveLayoutTest {
 
     private val edited = DEFAULT_LAYOUT.moved(WidgetId.PINNED_NOTES, 0).withVisible(WidgetId.TODAY, false)
     private val editedKeys =
-        arrayOf("pinnedNotes", "today:hidden", "inbox", "upcoming", "waitingOverdue", "stalledProjects", "weeklyReview", "readLater")
+        arrayOf(
+            "pinnedNotes",
+            "today:hidden",
+            "highPrio",
+            "inbox",
+            "upcoming",
+            "waitingOverdue",
+            "stalledProjects",
+            "weeklyReview",
+            "readLater",
+        )
 
     @Before
     fun setUp() {
