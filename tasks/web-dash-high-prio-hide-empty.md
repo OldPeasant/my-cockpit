@@ -1,0 +1,29 @@
+---
+title: Web: hide the High prio dashboard widget when empty
+status: todo
+owner:
+deps: []
+touches: [web/src/app/features/dashboard,web/src/locale]
+prio: 2
+---
+## Goal
+Web: the dashboard "High prio" widget is meant for rare exceptions, so it disappears entirely when there are no
+open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7, updated). Follow-up to
+`web-high-prio-dash-review`.
+
+## Acceptance criteria
+- [ ] Loaded with 0 open high-prio tasks: the widget is not rendered at all (no heading, no card, no empty grid
+  slot or gap); the other widgets keep their order. The "No high-prio tasks" text and its i18n unit
+  (`dashboard.highPrioNone`, en + de) are removed
+- [ ] Loaded with >= 1 task: unchanged (list, oldest flag first, badge, "N more", opens the task)
+- [ ] While loading the widget is not shown (no spinner/skeleton for it); on load failure it shows the usual error
+  with retry, as today
+- [ ] Layout customization (hide / move, `dashboard-layout.ts`) still lists "High prio", also when it is
+  currently empty; its stored layout position is kept
+- [ ] When the data refreshes (e.g. a task flagged or unflagged elsewhere and the dashboard reloads), the widget
+  appears / disappears accordingly
+- [ ] Tests for empty (not rendered), non-empty, loading and failure; `cd web && npm run check` and
+  `sh scripts/check.sh` pass
+
+## Notes
+Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
