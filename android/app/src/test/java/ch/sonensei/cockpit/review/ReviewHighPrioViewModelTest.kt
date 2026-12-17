@@ -77,7 +77,6 @@ class ReviewHighPrioViewModelTest {
             assertEquals(StepData(listOf(landlord, passport)), vm.state.highPrio)
             assertEquals(StepData(listOf(passport, bike)), vm.state.nextActions)
             coVerify(exactly = 1) { actions.nextActionsStep() }
-            coVerify(exactly = 0) { actions.nextActions() }
         }
 
     @Test

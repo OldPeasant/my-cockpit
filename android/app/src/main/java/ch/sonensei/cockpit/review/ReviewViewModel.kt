@@ -462,22 +462,10 @@ class ReviewViewModel
             decideHighPrio(task, ReviewDecision(ReviewDecision.Kind.UNFLAGGED, task.title)) {
                 when (val result = actions.unflag(task)) {
                     is ReviewResult.Ok -> {
-                        val updated = result.value
-                        state.update {
-                            it.copy(
-                                nextActions =
-                                    it.nextActions.map { list ->
-                                        list.map { t ->
-                                            if (t.id ==
-                                                task.id
-                                            ) {
-                                                t.copy(version = updated.version, highPrioSince = null)
-                                            } else {
-                                                t
-                                            }
-                                        }
-                                    },
-                            )
+                        val version = result.value.version
+                        // The list shows the same task: keep its version in step with this write.
+                        state.update { ui ->
+                            ui.copy(nextActions = ui.nextActions.replace(task.id) { it.copy(version = version, highPrioSince = null) })
                         }
                         result
                     }
@@ -734,3 +722,9 @@ private fun <T> ReviewResult<T>.toStep(): T? = (this as? ReviewResult.Ok)?.value
 
 /** The same data with its loaded value changed by [transform]. */
 private fun <T> StepData<T>.map(transform: (T) -> T): StepData<T> = copy(value = value?.let(transform))
+
+/** The same tasks, the one with [id] changed by [transform]. */
+private fun StepData<List<ReviewTask>>.replace(
+    id: UUID,
+    transform: (ReviewTask) -> ReviewTask,
+): StepData<List<ReviewTask>> = map { list -> list.map { if (it.id == id) transform(it) else it } }

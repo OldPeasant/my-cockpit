@@ -16,6 +16,7 @@ import ch.sonensei.cockpit.core.network.generated.models.ReviewSomedayResponse
 import ch.sonensei.cockpit.core.network.generated.models.ReviewTaskListResponse
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
+import ch.sonensei.cockpit.gtd.inbox.InboxTaskPatchApi
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.confirmVerified
@@ -36,7 +37,7 @@ class ReviewActionsTest {
     private val reviews = mockk<WeeklyReviewApi>()
     private val tasks = mockk<TasksApi>()
     private val projects = mockk<ProjectsApi>()
-    private val actions = ReviewActions(reviews, tasks, projects)
+    private val actions = ReviewActions(reviews, tasks, projects, mockk<InboxTaskPatchApi>())
 
     private fun id(n: Int): UUID = UUID.fromString("00000000-0000-7000-8000-%012d".format(n))
 
@@ -127,7 +128,7 @@ class ReviewActionsTest {
             coEvery { reviews.getReviewNextActions(30) } returns Response.success(next)
 
             assertEquals(ReviewResult.Ok(listOf(garden)), actions.projects())
-            val tasks = (actions.nextActions() as ReviewResult.Ok).value
+            val tasks = (actions.nextActionsStep() as ReviewResult.Ok).value.nextActions
             assertEquals(listOf("Fix bike" to true, "Water plants" to false), tasks.map { it.title to it.stale })
             coVerify(exactly = 1) { reviews.getReviewNextActions(ReviewActions.STALE_DAYS) }
         }
@@ -161,7 +162,7 @@ class ReviewActionsTest {
 
             assertEquals(ReviewResult.Offline, actions.waitingFor())
             assertEquals(ReviewResult.Offline, actions.projects())
-            assertEquals(ReviewResult.Failed(403), actions.nextActions())
+            assertEquals(ReviewResult.Failed(403), actions.nextActionsStep())
             assertEquals(ReviewResult.Failed(200), actions.someday())
         }
 

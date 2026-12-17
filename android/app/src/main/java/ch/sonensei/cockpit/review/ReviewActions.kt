@@ -7,9 +7,11 @@ import ch.sonensei.cockpit.core.network.generated.models.CreateTaskRequest
 import ch.sonensei.cockpit.core.network.generated.models.MoveTaskRequest
 import ch.sonensei.cockpit.core.network.generated.models.NextStepRequest
 import ch.sonensei.cockpit.core.network.generated.models.ProjectPatchRequest
-import ch.sonensei.cockpit.core.network.generated.models.TaskPatchRequest
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
+import ch.sonensei.cockpit.gtd.inbox.InboxTaskPatchApi
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import java.time.Instant
 import java.time.LocalDate
@@ -60,21 +62,17 @@ class ReviewActions
         private val reviews: WeeklyReviewApi,
         private val tasks: TasksApi,
         private val projects: ProjectsApi,
+        private val taskPatch: InboxTaskPatchApi,
     ) {
         suspend fun waitingFor(): ReviewResult<List<ReviewTask>> = load { body(reviews.getReviewWaitingFor()).items.map { it.toTask() } }
 
         /** Active projects, stalled ones first (the server's order). */
         suspend fun projects(): ReviewResult<List<ReviewProject>> = load { body(reviews.getReviewProjects()).items.map { it.toProject() } }
 
-        /** Every open next action, those not changed for more than [STALE_DAYS] days first and flagged (the server's order). */
-        suspend fun nextActions(): ReviewResult<List<ReviewTask>> =
-            when (val loaded = nextActionsStep()) {
-                is ReviewResult.Ok -> ReviewResult.Ok(loaded.value.nextActions)
-                ReviewResult.Offline -> ReviewResult.Offline
-                is ReviewResult.Failed -> loaded
-            }
-
-        /** [nextActions] and, from the same answer, the open high-prio tasks of any list, oldest flag first (the server's order). */
+        /**
+         * Every open next action, those not changed for more than [STALE_DAYS] days first and flagged (the server's order),
+         * and, from the same answer, the open high-prio tasks of any list, oldest flag first (the server's order).
+         */
         suspend fun nextActionsStep(): ReviewResult<NextActionsLoad> =
             load {
                 val answer = body(reviews.getReviewNextActions(STALE_DAYS))
@@ -89,9 +87,15 @@ class ReviewActions
                 )
             }
 
-        /** Removes the task's high prio flag; the answer is the task as it is now (its new version). */
+        /**
+         * Removes the task's high prio flag; the answer is the task as it is now (its new version). The body holds only
+         * `highPrio`: the generated client would send every other field as `null`, which the server refuses or clears.
+         */
         suspend fun unflag(task: ReviewTask): ReviewResult<ReviewTask> =
-            load { body(tasks.updateTask(task.id, TaskPatchRequest(highPrio = false), etag(task.version))).toTask() }
+            load {
+                val patch = JsonObject(mapOf("highPrio" to JsonPrimitive(false)))
+                body(taskPatch.updateTask(task.id, patch, etag(task.version))).toTask()
+            }
 
         /** The someday/maybe tasks, then the someday projects. */
         suspend fun someday(): ReviewResult<List<SomedayItem>> =

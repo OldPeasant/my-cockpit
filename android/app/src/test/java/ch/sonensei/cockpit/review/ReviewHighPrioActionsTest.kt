@@ -5,13 +5,15 @@ import ch.sonensei.cockpit.core.network.generated.apis.TasksApi
 import ch.sonensei.cockpit.core.network.generated.apis.WeeklyReviewApi
 import ch.sonensei.cockpit.core.network.generated.models.ReviewNextActionListResponse
 import ch.sonensei.cockpit.core.network.generated.models.ReviewNextActionResponse
-import ch.sonensei.cockpit.core.network.generated.models.TaskPatchRequest
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
+import ch.sonensei.cockpit.gtd.inbox.InboxTaskPatchApi
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.confirmVerified
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,7 +28,8 @@ class ReviewHighPrioActionsTest {
     private val reviews = mockk<WeeklyReviewApi>()
     private val tasks = mockk<TasksApi>()
     private val projects = mockk<ProjectsApi>()
-    private val actions = ReviewActions(reviews, tasks, projects)
+    private val taskPatch = mockk<InboxTaskPatchApi>()
+    private val actions = ReviewActions(reviews, tasks, projects, taskPatch)
 
     private fun id(n: Int): UUID = UUID.fromString("00000000-0000-7000-8000-%012d".format(n))
 
@@ -119,26 +122,12 @@ class ReviewHighPrioActionsTest {
         }
 
     @Test
-    fun `next actions alone still answers only the next actions of the same call`() =
-        runTest {
-            coEvery { reviews.getReviewNextActions(any()) } returns
-                Response.success(
-                    ReviewNextActionListResponse(
-                        items = listOf(ReviewNextActionResponse(task = taskResponse(2, "Water plants"), stale = false)),
-                        highPrio = listOf(taskResponse(4, "Flagged", highPrioSince = flaggedSince)),
-                    ),
-                )
-
-            assertEquals(listOf(id(2)), (actions.nextActions() as ReviewResult.Ok).value.map { it.id })
-        }
-
-    @Test
     fun `a failed step load is offline for no connection or a server error, failed for a refusal`() =
         runTest {
             coEvery { reviews.getReviewNextActions(any()) } throws IOException("no network") andThen error(503) andThen error(403)
 
             assertEquals(ReviewResult.Offline, actions.nextActionsStep())
-            assertEquals(ReviewResult.Offline, actions.nextActions())
+            assertEquals(ReviewResult.Offline, actions.nextActionsStep())
             assertEquals(ReviewResult.Failed(403), actions.nextActionsStep())
         }
 
@@ -146,21 +135,23 @@ class ReviewHighPrioActionsTest {
     fun `unflag patches only highPrio false with the task's version as If-Match and answers the task as it is now`() =
         runTest {
             val task = ReviewTask(id(1), "Renew passport", 4, highPrioSince = flaggedSince.toInstant())
-            coEvery { tasks.updateTask(id(1), TaskPatchRequest(highPrio = false), "\"4\"") } returns
-                Response.success(taskResponse(1, "Renew passport", 5))
+            val patch = slot<JsonObject>()
+            coEvery { taskPatch.updateTask(id(1), capture(patch), "\"4\"") } returns Response.success(taskResponse(1, "Renew passport", 5))
 
             val result = actions.unflag(task)
 
             assertEquals(ReviewResult.Ok(ReviewTask(id(1), "Renew passport", 5, updatedAt = at.toInstant(), highPrioSince = null)), result)
-            coVerify(exactly = 1) { tasks.updateTask(id(1), TaskPatchRequest(highPrio = false), "\"4\"") }
-            confirmVerified(tasks)
+            // Only the flag: the server refuses null for title, position and contextIds, and null would clear the rest.
+            assertEquals("""{"highPrio":false}""", patch.captured.toString())
+            coVerify(exactly = 1) { taskPatch.updateTask(id(1), any(), "\"4\"") }
+            confirmVerified(taskPatch, tasks)
         }
 
     @Test
     fun `a refused or offline unflag is reported with its status, never as success`() =
         runTest {
             val task = ReviewTask(id(1), "Renew passport", 4, highPrioSince = flaggedSince.toInstant())
-            coEvery { tasks.updateTask(any(), any(), any()) } returns error(412) andThen error(404) andThen error(500) andThenThrows
+            coEvery { taskPatch.updateTask(any(), any(), any()) } returns error(412) andThen error(404) andThen error(500) andThenThrows
                 IOException("gone")
 
             assertEquals(ReviewResult.Failed(412), actions.unflag(task))
