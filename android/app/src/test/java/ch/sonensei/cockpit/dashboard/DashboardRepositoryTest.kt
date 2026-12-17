@@ -10,6 +10,7 @@ import ch.sonensei.cockpit.core.network.generated.apis.SettingsApi
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi
 import ch.sonensei.cockpit.core.network.generated.apis.WeeklyReviewApi
 import ch.sonensei.cockpit.core.network.generated.infrastructure.Serializer
+import ch.sonensei.cockpit.gtd.data.TaskList
 import ch.sonensei.cockpit.gtd.data.taskJson
 import ch.sonensei.cockpit.gtd.data.taskPage
 import ch.sonensei.cockpit.mail.list.MailApi
@@ -400,6 +401,101 @@ class DashboardRepositoryTest {
                 ),
             )
             assertEquals(DashboardResult.Failed, dashboard.load(WidgetId.WEEKLY_REVIEW))
+        }
+
+    /** The dashboard summary answer with only its high-prio section ([part] is the section's JSON, or `null` when absent). */
+    private fun summaryJson(part: String?) =
+        """{"date":"2026-10-21","generatedAt":"2026-10-21T08:00:00Z","timeZone":"Europe/Zurich"""" +
+            (part?.let { ""","highPrio":$it""" } ?: "") + "}"
+
+    private fun highPrioItemJson(
+        n: Int,
+        title: String,
+        list: String,
+        since: String?,
+    ) = """{"id":"${id(n)}","title":"$title","list":"$list","overdue":false""" +
+        (since?.let { ""","highPrioSince":"$it"""" } ?: "") + "}"
+
+    private val highPrioQuery = "/api/v1/dashboard/summary?limit=50&sections=highPrio"
+
+    @Test
+    fun `high prio asks the summary for its section only and keeps the server's order, list and flag time`() {
+        answer(
+            highPrioQuery,
+            json(
+                summaryJson(
+                    """{"available":true,"total":7,"items":[""" +
+                        highPrioItemJson(1, "Call the fictitious landlord", "WAITING", "2026-09-01T08:00:00Z") + "," +
+                        highPrioItemJson(2, "Renew passport", "NEXT", "2026-10-20T06:30:00+02:00") + "," +
+                        highPrioItemJson(3, "Sort the attic", "SOMEDAY", "2026-10-21T07:00:00Z") + "]}",
+                ),
+            ),
+        )
+
+        val highPrio = ok(WidgetId.HIGH_PRIO) as WidgetData.HighPrio
+
+        assertEquals(
+            WidgetData.HighPrio(
+                listOf(
+                    HighPrioTask(id(1), "Call the fictitious landlord", TaskList.WAITING, Instant.parse("2026-09-01T08:00:00Z")),
+                    HighPrioTask(id(2), "Renew passport", TaskList.NEXT, Instant.parse("2026-10-20T04:30:00Z")),
+                    HighPrioTask(id(3), "Sort the attic", TaskList.SOMEDAY, Instant.parse("2026-10-21T07:00:00Z")),
+                ),
+                total = 7,
+            ),
+            highPrio,
+        )
+        // Exactly one call, asking for the high-prio section only.
+        assertEquals(listOf("/api/v1/dashboard/summary"), requests.map { it.url.encodedPath })
+        assertEquals("highPrio", requests.single().url.queryParameter("sections"))
+    }
+
+    @Test
+    fun `high prio with no flagged task is an empty list, not a failure`() {
+        answer(highPrioQuery, json(summaryJson("""{"available":true,"total":0,"items":[]}""")))
+
+        assertEquals(WidgetData.HighPrio(emptyList(), total = 0), ok(WidgetId.HIGH_PRIO))
+    }
+
+    @Test
+    fun `a high prio item without its flag time is left out, the others stay`() {
+        answer(
+            highPrioQuery,
+            json(
+                summaryJson(
+                    """{"available":true,"total":2,"items":[""" +
+                        highPrioItemJson(1, "From an older server", "NEXT", null) + "," +
+                        highPrioItemJson(2, "Renew passport", "INBOX", "2026-10-01T08:00:00Z") + "]}",
+                ),
+            ),
+        )
+
+        val highPrio = ok(WidgetId.HIGH_PRIO) as WidgetData.HighPrio
+
+        assertEquals(listOf(id(2)), highPrio.tasks.map { it.id })
+        assertEquals(TaskList.INBOX, highPrio.tasks.single().list)
+        assertEquals(2, highPrio.total)
+    }
+
+    @Test
+    fun `high prio fails its widget when the section is unavailable, absent or the call fails`() =
+        runBlocking {
+            // The server could not read the section: shown like a server failure (offline).
+            answer(highPrioQuery, json(summaryJson("""{"available":false,"total":0,"items":[]}""")))
+            assertEquals(DashboardResult.Offline, dashboard.load(WidgetId.HIGH_PRIO))
+
+            // A server that does not know the section answers without it.
+            answer(highPrioQuery, json(summaryJson(null)))
+            assertEquals(DashboardResult.Offline, dashboard.load(WidgetId.HIGH_PRIO))
+
+            answer(highPrioQuery, status(400))
+            assertEquals(DashboardResult.Failed, dashboard.load(WidgetId.HIGH_PRIO))
+
+            answer(highPrioQuery, status(502))
+            assertEquals(DashboardResult.Offline, dashboard.load(WidgetId.HIGH_PRIO))
+
+            answer(highPrioQuery, json("""{"date":"2026-10-21"}"""))
+            assertEquals(DashboardResult.Failed, dashboard.load(WidgetId.HIGH_PRIO))
         }
 
     @Test
