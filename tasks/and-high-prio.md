@@ -24,8 +24,9 @@ High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "H
   - verified (2026-12-17 01:08+0100 by dell26/agent-1): HighPrioListViewModelsTest, NextViewModelHighPrioTest (with filter), TodayViewModelHighPrioTest, InboxViewModelHighPrioTest, ProjectDetailHighPrioOrderTest (manual order kept) via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
 - [x] The more-than-3 hint (SPEC.md §5.2) as a non-blocking snackbar
   - verified (2026-12-17 01:08+0100 by dell26/agent-1): TaskDetailHighPrioScreenTest (long snackbar with Dismiss, form not blocked), InboxHighPrioHintTest (only when count >3) via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
-- [ ] Room cache stores `highPrioSince` (schema version bump with migration or the cache's existing
+- [x] Room cache stores `highPrioSince` (schema version bump with migration or the cache's existing
   destructive-fallback policy); cached lists sort the same way offline
+  - verified (2026-12-17 01:08+0100 by dell26/agent-1): GtdCacheDatabase v4 + schema 4.json, destructive fallback; HighPrioCacheTest, HighPrioCacheMigrationTest, HighPrioOfflineViewsTest (offline cached lists sort same) via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
 - [ ] `CaptureSyntax` preview recognises `!!`
 - [ ] Unit/Robolectric tests for sorting, badge, toggle, hint, `!!`;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
