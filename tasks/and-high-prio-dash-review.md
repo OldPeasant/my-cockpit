@@ -1,11 +1,13 @@
 ---
 title: Android: High prio dashboard widget and weekly review block
-status: in_progress
-owner: dell26/agent-1
+status: todo
+owner: 
 deps: [dash-review-high-prio-server,and-high-prio]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard,android/app/src/test/java/ch/sonensei/cockpit/review,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-17T00:33:55Z
+lease_until: 
+releases: 1
+extended: 
 ---
 ## Goal
 Android: the "High prio" dashboard widget (SPEC.md §8.7) and the "High prio" block in weekly review step 6 (SPEC.md §8.6),
@@ -21,3 +23,4 @@ matching the web.
 - [ ] Reuses the badge from `and-high-prio`; tests for section (list, empty, failure) and review block;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 - ASSUMPTION (2026-12-17 01:13+0100 by dell26/agent-1): Android High prio widget: added an HighPrioBadge(id, since, today) overload in gtd/next/HighPrioBadge.kt (outside touches, tiny) so the dashboard reuses the badge without building a GtdTask; widget placed after Today in default order (as web WIDGET_IDS); summary section 'available=false' shows as offline like a 5xx
+- release by dell26/agent-1: DONE (committed): launcher HIGH_PRIO(highPrio->Next) + tests + LAUNCHER.md planned markers removed; dashboard WidgetId.HIGH_PRIO after TODAY, WidgetData.HighPrio loaded via DashboardApi summary sections=highPrio (DashboardRepository now takes DashboardApi), HighPrioTasks rows (title, list label, HighPrioBadge overload by id/since in gtd/next), strings en/de. LEFT: (1) 12 existing dashboard tests hard-code the old 8-widget list and fail (DashboardSlotsTest, DashboardLayoutTest, DashboardSaveLayoutTest, DashboardDestinationTest, DashboardScreenTest 'each card opens'): add highPrio after today in expectations; (2) new tests for HighPrio section (list, empty, failure/available=false); (3) review step 6 High prio block: ReviewNextActionListResponse already has highPrio (WeeklyReviewApi next-actions), web ref web/src/app/features/review/steps/high-prio-block.ts; keep/unflag (PATCH highPrio=false)/done per task above the existing list + tests; (4) quality gate + verify + done.
