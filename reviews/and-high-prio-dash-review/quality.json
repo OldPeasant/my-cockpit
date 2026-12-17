@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "and-high-prio-dash-review",
+  "reviewed_revision": "df96a3e852402448e55523544eef84c9f9439cb0",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/and-high-prio-dash-review/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-high-prio-dash-review/review.md"},
+    "fixer": {"status": "completed", "report": "reviews/and-high-prio-dash-review/fixes.md"}
+  },
+  "fixes_required": true,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "unflag now PATCHes only {highPrio:false} with If-Match via InboxTaskPatchApi (fixer)"},
+    {"id": "CR-2", "source": "code-reviewer", "severity": "P1", "disposition": "fixed",
+     "note": "test-writer added ReviewHighPrioViewModelTest, ReviewHighPrioActionsTest, ReviewHighPrioBlockTest"},
+    {"id": "CR-3", "source": "code-reviewer", "severity": "P2", "disposition": "fixed",
+     "note": "test-writer added DashboardRepositoryTest high prio cases and DashboardHighPrioCardTest"},
+    {"id": "CR-4", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "dead ReviewActions.nextActions() removed (fixer)"},
+    {"id": "CR-5", "source": "code-reviewer", "severity": "P3", "disposition": "fixed",
+     "note": "StepData.replace helper simplifies unflagHighPrio (fixer)"},
+    {"id": "TW-1", "source": "test-writer", "severity": "Low", "disposition": "accepted",
+     "note": "after Unflag the next-action row keeps its stale marker until the step reloads; not against a requirement"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.review.*' --tests 'ch.sonensei.cockpit.dashboard.*' --tests 'ch.sonensei.cockpit.launcher.*' --tests 'ch.sonensei.cockpit.gtd.next.*' createDebugUnitTestCoverageReport", "result": "pass"},
+    {"command": "cd android && ./gradlew ktlintCheck lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
