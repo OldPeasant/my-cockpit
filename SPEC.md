@@ -552,8 +552,12 @@ High prio, Stalled projects, Waiting For overdue, Upcoming events, Read-later qu
 notes, Last weekly review.
 
 - **High prio widget:** all open high-prio tasks (title, list, age; oldest flag first), each
-  opening the task; empty state "No high-prio tasks". Shown by default, placed after Today on
-  web and Android; can be hidden and moved like the other widgets.
+  opening the task. High prio is meant for rare exceptions, so the widget has no empty state:
+  while there is no open high-prio task it is not shown at all (no heading, no card, no gap),
+  and it is not shown while loading either; if loading fails it shows the usual error with
+  retry, so a high-prio task is never hidden silently. Enabled by default, placed after Today
+  on web and Android; can be hidden and moved like the other widgets (the layout settings
+  always list it).
 
 ---
 
