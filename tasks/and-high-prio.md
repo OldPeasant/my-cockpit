@@ -1,11 +1,11 @@
 ---
 title: Android: high prio badge, toggle, sorting and hint
-status: in_progress
+status: done
 owner: dell26/agent-1
 deps: [gtd-high-prio, and-context-inline, and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/gtd,android/app/src/main/java/ch/sonensei/cockpit/capture,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/gtd,android/app/src/test/java/ch/sonensei/cockpit/capture]
 prio: 2
-lease_until: 2026-12-17T00:28:49Z
+lease_until: 
 subtasks: and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture
 releases: 1
 extended: 
@@ -35,3 +35,4 @@ High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "H
   - verified (2026-12-17 01:09+0100 by dell26/agent-1): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug at 1a66d31fa -> exit 0, 6257 tests 0 failures (fixer + test-writer runs); sh scripts/check.sh on merge with origin/main d1116eaf5 -> all checks passed
 - split by dell26/agent-1: into and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture. Data layer done and compiles (commit efcb3610a): highPrioSince in model/Room cache v4, highPrioFirst applied to Inbox/Next/Today/Waiting/Scheduled/Tickler. No tests yet. Badge UI, toggle+hint, capture !! split out; the original only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/and-high-prio (if anything), verify the acceptance criteria end to end, done.
 - release by dell26/agent-1: Integration only. wip merged (superseded, no diff). Round-1 code review committed (reviews/and-high-prio/review.md): CR-1 P2 Logbook rows lack HighPrioBadge (LogbookScreen.kt:212), CR-2 P3 German day-0 'heute' vs web 'seit heute', CR-3 P3 hint snackbar duration/dismiss differs inbox vs task detail. Test-writer added 3 test files (committed, unverified - run Gradle) but no tests.md yet. Left: run fixer for CR-1..3, re-run test-writer + code-reviewer on final code, verify 7 criteria (subtasks' evidence covers each), quality.json, done.
+- done by dell26/agent-1: `sh scripts/check.sh` passed in 76s on c3609d3d1; criteria verified 7/7
