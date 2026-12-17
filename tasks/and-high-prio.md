@@ -19,8 +19,9 @@ High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "H
 - [x] A high-prio task shows an icon plus the text "High prio" / "Hohe Priorität" and its age, not color only, in every
   task list, project detail and task detail
   - verified (2026-12-17 01:08+0100 by dell26/agent-1): HighPrioBadgeScreensTest (Robolectric: Inbox row+card, Next, Today, Waiting, Scheduled, Tickler, Someday, Logbook, project detail, task detail: icon + 'High prio · 12 days'), HighPrioBadgeTest de ('Hohe Priorität · seit heute/1 Tag/12 Tage') via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
-- [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest
+- [x] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest
   `highPrioSince` first), then "New today", then the rest; filters still apply. Project detail keeps its manual order
+  - verified (2026-12-17 01:08+0100 by dell26/agent-1): HighPrioListViewModelsTest, NextViewModelHighPrioTest (with filter), TodayViewModelHighPrioTest, InboxViewModelHighPrioTest, ProjectDetailHighPrioOrderTest (manual order kept) via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
 - [ ] The more-than-3 hint (SPEC.md §5.2) as a non-blocking snackbar
 - [ ] Room cache stores `highPrioSince` (schema version bump with migration or the cache's existing
   destructive-fallback policy); cached lists sort the same way offline
