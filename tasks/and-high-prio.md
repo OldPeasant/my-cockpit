@@ -14,7 +14,8 @@ extended:
 High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "High prio", §4.5 `!!`), matching the web.
 
 ## Acceptance criteria
-- [ ] Toggle in task detail / task create and in Inbox processing
+- [x] Toggle in task detail / task create and in Inbox processing
+  - verified (2026-12-17 01:08+0100 by dell26/agent-1): TaskDetailScreen HighPrioSwitch (edit+create), Inbox processing High prio chip; TaskDetailHighPrioViewModelTest/ScreenTest, InboxHighPrioScreenTest, TaskDraftHighPrioTest via cd android && ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> 6257 tests, 0 failures
 - [ ] A high-prio task shows an icon plus the text "High prio" / "Hohe Priorität" and its age, not color only, in every
   task list, project detail and task detail
 - [ ] Inbox, Next Actions, Today, Waiting For, Scheduled and Tickler list open high-prio tasks first (oldest
