@@ -20,3 +20,4 @@ matching the web.
   `LauncherScreen`), with a test like the other values; `docs/LAUNCHER.md` drops its "planned" markers for it
 - [ ] Reuses the badge from `and-high-prio`; tests for section (list, empty, failure) and review block;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+- ASSUMPTION (2026-12-17 01:13+0100 by dell26/agent-1): Android High prio widget: added an HighPrioBadge(id, since, today) overload in gtd/next/HighPrioBadge.kt (outside touches, tiny) so the dashboard reuses the badge without building a GtdTask; widget placed after Today in default order (as web WIDGET_IDS); summary section 'available=false' shows as offline like a 5xx
