@@ -210,6 +210,7 @@ class ReviewActionStepsTest {
                     "Added “Buy seeds” as the next step of “Redo the garden”.",
                 ReviewDecision(ReviewDecision.Kind.STATUS_CHANGED, "Redo the garden", status = ProjectStatus.ON_HOLD) to
                     "Set “Redo the garden” to On hold.",
+                ReviewDecision(ReviewDecision.Kind.UNFLAGGED, "Fix the bike") to "“Fix the bike” is no longer high prio.",
             )
         assertEquals("every kind is covered", ReviewDecision.Kind.entries.toSet(), expected.map { it.first.kind }.toSet())
         var state by mutableStateOf(wizard(ReviewStep.WAITING_FOR, ReviewUiState(waiting = StepData(emptyList()))))

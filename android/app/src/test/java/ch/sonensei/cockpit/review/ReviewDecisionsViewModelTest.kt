@@ -72,7 +72,7 @@ class ReviewDecisionsViewModelTest {
         runTest(dispatcher) {
             coEvery { actions.waitingFor() } returns ReviewResult.Ok(listOf(parcel)) andThen ReviewResult.Offline
             coEvery { actions.projects() } returns ReviewResult.Ok(listOf(garden))
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike))
             coEvery { actions.someday() } returns ReviewResult.Failed(403)
             val vm = vm()
 
@@ -384,7 +384,7 @@ class ReviewDecisionsViewModelTest {
     @Test
     fun `next actions - done completes the task and removes it`() =
         runTest(dispatcher) {
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike))
             coEvery { actions.complete(bike) } returns ReviewResult.Ok(Unit)
             val vm = vm()
             vm.loadStep(ReviewStep.NEXT_ACTIONS)
@@ -402,7 +402,7 @@ class ReviewDecisionsViewModelTest {
     fun `next actions - a failed or offline done keeps the action, frees it and says why`() =
         runTest(dispatcher) {
             val staleBike = bike.copy(stale = true)
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(staleBike))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(staleBike))
             coEvery { actions.complete(staleBike) } returnsMany listOf(ReviewResult.Failed(500), ReviewResult.Offline)
             val vm = vm()
             vm.loadStep(ReviewStep.NEXT_ACTIONS)
@@ -420,14 +420,14 @@ class ReviewDecisionsViewModelTest {
             assertEquals(ReviewMessage.SAVE_OFFLINE, vm.state.message)
             assertEquals(listOf(staleBike), vm.state.nextActions.value)
             coVerify(exactly = 2) { actions.complete(staleBike) }
-            coVerify(exactly = 1) { actions.nextActions() }
+            coVerify(exactly = 1) { actions.nextActionsStep() }
         }
 
     @Test
     fun `next actions - done on an action changed elsewhere reloads the step`() =
         runTest(dispatcher) {
             val fresh = ReviewTask(id(7), "Water the fictitious plants", version = 1)
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike, fresh)) andThen ReviewResult.Ok(listOf(fresh))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike, fresh)) andThen nextLoad(listOf(fresh))
             coEvery { actions.complete(bike) } returns ReviewResult.Failed(412)
             val vm = vm()
             vm.loadStep(ReviewStep.NEXT_ACTIONS)
@@ -438,13 +438,13 @@ class ReviewDecisionsViewModelTest {
 
             assertEquals(ReviewMessage.ITEM_CHANGED, vm.state.message)
             assertEquals(listOf(fresh), vm.state.nextActions.value)
-            coVerify(exactly = 2) { actions.nextActions() }
+            coVerify(exactly = 2) { actions.nextActionsStep() }
         }
 
     @Test
     fun `next actions - done is busy while saved and ignores a second tap or another choice`() =
         runTest(dispatcher) {
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike))
             val pending = CompletableDeferred<ReviewResult<Unit>>()
             coEvery { actions.complete(bike) } coAnswers { pending.await() }
             val vm = vm()
@@ -473,7 +473,7 @@ class ReviewDecisionsViewModelTest {
         runTest(dispatcher) {
             val old = ReviewTask(id(5), "Call the fictitious insurer", version = 1)
             val stale = ReviewTask(id(6), "Sort photos", version = 1)
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike, old, stale))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike, old, stale))
             coEvery { actions.moveToSomeday(old) } returns ReviewResult.Ok(Unit)
             coEvery { actions.delete(stale) } returns ReviewResult.Ok(Unit)
             val vm = vm()
@@ -561,7 +561,7 @@ class ReviewDecisionsViewModelTest {
             val updated = garden.copy(stalled = false, version = 10)
             val pending = CompletableDeferred<NextStepOutcome>()
             coEvery { actions.addNextStep(garden, "Buy seeds") } coAnswers { pending.await() }
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike))
             vm.setNextStepDraft(garden, "Buy seeds")
 
             vm.addNextStep(garden)
@@ -582,7 +582,7 @@ class ReviewDecisionsViewModelTest {
             coEvery { actions.projects() } returns ReviewResult.Ok(listOf(garden, keptProject))
             coEvery { actions.setStatus(garden, ProjectStatus.DROPPED) } returns ReviewResult.Failed(409)
             val oldTask = ReviewTask(id(5), "Call the fictitious insurer", version = 1)
-            coEvery { actions.nextActions() } returns ReviewResult.Ok(listOf(bike, oldTask))
+            coEvery { actions.nextActionsStep() } returns nextLoad(listOf(bike, oldTask))
             coEvery { actions.moveToSomeday(oldTask) } returns ReviewResult.Failed(412)
             coEvery { actions.someday() } returns ReviewResult.Ok(listOf(lisbon, italian))
             coEvery { actions.delete(italian) } returns ReviewResult.Failed(404)
@@ -604,7 +604,7 @@ class ReviewDecisionsViewModelTest {
             advanceUntilIdle()
             assertEquals(ReviewMessage.ITEM_CHANGED, vm.state.message)
             assertEquals(listOf(oldTask), vm.state.nextActions.value)
-            coVerify(exactly = 2) { actions.nextActions() }
+            coVerify(exactly = 2) { actions.nextActionsStep() }
 
             vm.loadStep(ReviewStep.SOMEDAY)
             advanceUntilIdle()
@@ -634,3 +634,6 @@ class ReviewDecisionsViewModelTest {
             assertEquals(ReviewMessage.ACTION_FAILED, vm.state.message)
         }
 }
+
+/** Step 6's load with no high-prio tasks. */
+private fun nextLoad(actions: List<ReviewTask>) = ReviewResult.Ok(NextActionsLoad(emptyList(), actions))
