@@ -18,7 +18,8 @@ matching the web.
   tapping opens the task; empty state "No high-prio tasks"; respects the shared layout setting (hidden/order) like the
   other widgets
   - verified (2026-12-17 02:00+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.dashboard.*' (DashboardScreenTest high-prio list/order/badge, empty 'No high-prio tasks', failure; DashboardHighPrioCardTest tap opens task; DashboardSlotsTest/LayoutTest with HIGH_PRIO after TODAY, hidden/order) at 877cf2b7c -> 637 tests in review/dashboard/launcher/next, 0 failures
-- [ ] Review step 6 starts with a "High prio" block: keep / unflag / done per task, then the existing part unchanged
+- [x] Review step 6 starts with a "High prio" block: keep / unflag / done per task, then the existing part unchanged
+  - verified (2026-12-17 02:00+0100 by dell26/agent-1): ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.review.*' (ReviewHighPrioViewModelTest keep/unflag/done, ReviewHighPrioActionsTest unflag body {highPrio:false}+If-Match, ReviewHighPrioBlockTest block before existing step part) -> pass, 0 failures
 - [ ] Launcher open-screen request: `screen=highPrio` opens Next Actions (`launcher/ScreenOpenRequests.kt`
   `LauncherScreen`), with a test like the other values; `docs/LAUNCHER.md` drops its "planned" markers for it
 - [ ] Reuses the badge from `and-high-prio`; tests for section (list, empty, failure) and review block;
