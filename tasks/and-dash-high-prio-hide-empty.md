@@ -1,0 +1,28 @@
+---
+title: Android: hide the High prio dashboard section when empty
+status: todo
+owner:
+deps: []
+touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard]
+prio: 2
+---
+## Goal
+Android: the dashboard "High prio" section is meant for rare exceptions, so it disappears entirely when there are
+no open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7, updated), matching the web
+(`web-dash-high-prio-hide-empty`). Follow-up to `and-high-prio-dash-review`.
+
+## Acceptance criteria
+- [ ] Loaded with 0 open high-prio tasks: the section is not shown at all (no heading, no card, no empty slot or
+  extra spacing); the other sections keep their order. The `dashboard_high_prio_empty` string (en + de) is removed
+- [ ] Loaded with >= 1 task: unchanged (list, oldest flag first, badge, tap opens the task)
+- [ ] While loading the section is not shown; on failure (5xx, offline, summary `available=false`) it shows the usual
+  error / offline state, as today
+- [ ] The dashboard customize screen (hide / move) still lists "High prio", also when it is currently empty; its
+  stored layout position is kept
+- [ ] When the data refreshes (pull to refresh, returning to the dashboard after flagging/unflagging a task) the
+  section appears / disappears accordingly
+- [ ] Tests for empty (not shown), non-empty, loading and failure; `cd android && ./gradlew ktlintCheck
+  testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+
+## Notes
+Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
