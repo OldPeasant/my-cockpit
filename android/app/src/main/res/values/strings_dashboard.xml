@@ -4,6 +4,8 @@
     <string name="dashboard_today">Today</string>
     <string name="dashboard_inbox">Inbox</string>
     <string name="dashboard_upcoming">Upcoming events</string>
+    <string name="dashboard_high_prio">High prio</string>
+    <string name="dashboard_high_prio_empty">No high-prio tasks</string>
     <string name="dashboard_waiting_overdue">Waiting For overdue</string>
     <string name="dashboard_stalled_projects">Stalled projects</string>
     <string name="dashboard_weekly_review">Last weekly review</string>

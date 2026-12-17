@@ -76,7 +76,9 @@ import ch.sonensei.cockpit.calendar.edit.BirthdayContact
 import ch.sonensei.cockpit.calendar.edit.EventEditorCallbacks
 import ch.sonensei.cockpit.calendar.edit.EventEditorContent
 import ch.sonensei.cockpit.calendar.edit.EventEditorViewModel
+import ch.sonensei.cockpit.gtd.next.HighPrioBadge
 import ch.sonensei.cockpit.gtd.task.LocalTaskOpener
+import ch.sonensei.cockpit.gtd.task.listLabel
 import ch.sonensei.cockpit.mail.list.FollowMailChanges
 import ch.sonensei.cockpit.notes.NoteEditorRoute
 import ch.sonensei.cockpit.ui.LocalFabClearance
@@ -284,6 +286,7 @@ internal val WidgetId.destination: CockpitDestination
     get() =
         when (this) {
             WidgetId.TODAY -> CockpitDestination.Today
+            WidgetId.HIGH_PRIO -> CockpitDestination.Next
             WidgetId.INBOX -> CockpitDestination.Inbox
             WidgetId.UPCOMING -> CockpitDestination.Calendar
             WidgetId.WAITING_OVERDUE -> CockpitDestination.Waiting
@@ -309,6 +312,7 @@ private val WidgetId.title: Int
     get() =
         when (this) {
             WidgetId.TODAY -> R.string.dashboard_today
+            WidgetId.HIGH_PRIO -> R.string.dashboard_high_prio
             WidgetId.INBOX -> R.string.dashboard_inbox
             WidgetId.UPCOMING -> R.string.dashboard_upcoming
             WidgetId.WAITING_OVERDUE -> R.string.dashboard_waiting_overdue
@@ -583,6 +587,11 @@ private fun WidgetBody(
                 )
             }
         }
+        is WidgetData.HighPrio -> {
+            if (data.tasks.isEmpty()) Muted(stringResource(R.string.dashboard_high_prio_empty))
+            HighPrioTasks(data.tasks)
+            if (data.total > minOf(data.tasks.size, MAX_ROWS)) Muted(stringResource(R.string.dashboard_more))
+        }
         is WidgetData.Inbox -> {
             Line(
                 pluralStringResource(R.plurals.dashboard_inbox_tasks, data.tasks.count, data.tasks.text()),
@@ -684,6 +693,29 @@ private fun Tasks(tasks: List<DashboardTask>) {
         }
     }
     if (tasks.size > MAX_ROWS) Muted(stringResource(R.string.dashboard_more))
+}
+
+/** The high-prio tasks: title, then list and badge ("High prio · 12 days"); a tap opens the task. */
+@Composable
+private fun HighPrioTasks(tasks: List<HighPrioTask>) {
+    val today = LocalDate.now()
+    val opener = LocalTaskOpener.current
+    val openLabel = stringResource(R.string.task_detail_open)
+    tasks.take(MAX_ROWS).forEach { task ->
+        val open = opener?.let { Modifier.clickable(onClickLabel = openLabel) { it.open(task.id, null) } } ?: Modifier
+        Column(open.fillMaxWidth().testTag(DashboardTags.task(task.id))) {
+            Text(task.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(listLabel(task.list)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                HighPrioBadge(task.id, task.since, today)
+            }
+        }
+    }
 }
 
 @Composable

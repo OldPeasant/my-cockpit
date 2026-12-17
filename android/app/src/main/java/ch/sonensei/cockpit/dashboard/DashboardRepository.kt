@@ -6,14 +6,17 @@ import ch.sonensei.cockpit.calendar.agenda.toCalendar
 import ch.sonensei.cockpit.calendar.agenda.toOccurrence
 import ch.sonensei.cockpit.core.network.generated.apis.BookmarksApi
 import ch.sonensei.cockpit.core.network.generated.apis.CalendarsApi
+import ch.sonensei.cockpit.core.network.generated.apis.DashboardApi
 import ch.sonensei.cockpit.core.network.generated.apis.HabitsApi
 import ch.sonensei.cockpit.core.network.generated.apis.NotesApi
 import ch.sonensei.cockpit.core.network.generated.apis.ProjectsApi
 import ch.sonensei.cockpit.core.network.generated.apis.SettingsApi
 import ch.sonensei.cockpit.core.network.generated.apis.TasksApi
 import ch.sonensei.cockpit.core.network.generated.apis.WeeklyReviewApi
+import ch.sonensei.cockpit.core.network.generated.models.DashboardTaskResponse
 import ch.sonensei.cockpit.core.network.generated.models.OccurrenceResponse
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
+import ch.sonensei.cockpit.gtd.data.TaskList
 import ch.sonensei.cockpit.mail.list.MailApi
 import ch.sonensei.cockpit.review.ReviewStep
 import kotlinx.coroutines.CancellationException
@@ -41,6 +44,7 @@ enum class WidgetId(
     val key: String,
 ) {
     TODAY("today"),
+    HIGH_PRIO("highPrio"),
     INBOX("inbox"),
     UPCOMING("upcoming"),
     WAITING_OVERDUE("waitingOverdue"),
@@ -130,6 +134,14 @@ data class DashboardTask(
     val dueDate: LocalDate?,
 )
 
+/** A high-prio task: its [list] and when it was flagged ([since]), for the badge's age. */
+data class HighPrioTask(
+    val id: UUID,
+    val title: String,
+    val list: TaskList,
+    val since: Instant,
+)
+
 /**
  * An event occurrence; [start] is `null` for an all-day one, [date] its (first) day. [occurrence] is what a tap opens in
  * the event editor (`null` in tests that do not open it: the tap then opens the calendar).
@@ -150,6 +162,13 @@ sealed interface WidgetData {
         val events: List<DashboardEvent>,
         val habitsDue: Int,
         val habitsDone: Int,
+    ) : WidgetData
+
+    data class HighPrio(
+        /** The first open high-prio tasks of any list, oldest flag first (as the server sorts them). */
+        val tasks: List<HighPrioTask>,
+        /** All open high-prio tasks. */
+        val total: Int,
     ) : WidgetData
 
     data class Inbox(
@@ -216,6 +235,7 @@ class DashboardRepository(
     private val reviews: WeeklyReviewApi,
     private val bookmarks: BookmarksApi,
     private val notes: NotesApi,
+    private val dashboard: DashboardApi,
     /** Its zone is the user's: "today" and the event days are local days. */
     private val clock: Clock,
 ) {
@@ -230,7 +250,8 @@ class DashboardRepository(
         reviews: WeeklyReviewApi,
         bookmarks: BookmarksApi,
         notes: NotesApi,
-    ) : this(settings, tasks, projects, calendars, mail, habits, reviews, bookmarks, notes, Clock.systemDefaultZone())
+        dashboard: DashboardApi,
+    ) : this(settings, tasks, projects, calendars, mail, habits, reviews, bookmarks, notes, dashboard, Clock.systemDefaultZone())
 
     /** The ETag of the settings last read or written, for If-Match; guarded by [etagLock]. */
     private var settingsEtag: String? = null
@@ -285,6 +306,7 @@ class DashboardRepository(
         call {
             when (widget) {
                 WidgetId.TODAY -> today()
+                WidgetId.HIGH_PRIO -> highPrio()
                 WidgetId.INBOX -> inbox()
                 WidgetId.UPCOMING -> WidgetData.Upcoming(events(ZonedDateTime.now(clock), UPCOMING_DAYS))
                 WidgetId.WAITING_OVERDUE ->
@@ -326,6 +348,13 @@ class DashboardRepository(
                 habitsDone = habitsDue.count { it.stats.doneToday },
             )
         }
+
+    /** The server's dashboard summary keeps the order (oldest flag first) and leaves out completed tasks. */
+    private suspend fun highPrio(): WidgetData.HighPrio {
+        val part = body(dashboard.getDashboardSummary(limit = PAGE, sections = "highPrio")).highPrio
+        if (part == null || !part.available) throw DashboardHttpFailure(UNAVAILABLE)
+        return WidgetData.HighPrio(part.items.mapNotNull { it.toHighPrioTask() }, part.total)
+    }
 
     private suspend fun inbox(): WidgetData.Inbox =
         coroutineScope {
@@ -394,12 +423,19 @@ class DashboardRepository(
 
         private const val SERVER_ERROR = 500
 
+        /** A section the summary could not load counts as a server failure (the widget says offline/failed). */
+        private const val UNAVAILABLE = 503
+
         /** 409 changed concurrently, 412 stale ETag, 428 no ETag: the settings are read again first. */
         private val CONFLICTS = setOf(409, 412, 428)
     }
 }
 
 private fun TaskResponse.toDashboardTask() = DashboardTask(id, title, dueDate)
+
+/** `null` for an item without the flag time (a server before it): it cannot be shown with its age. */
+private fun DashboardTaskResponse.toHighPrioTask(): HighPrioTask? =
+    highPrioSince?.let { HighPrioTask(id, title, TaskList.valueOf(list.value), it.toInstant()) }
 
 /** A non-2xx answer; its message carries only the status. */
 private class DashboardHttpFailure(

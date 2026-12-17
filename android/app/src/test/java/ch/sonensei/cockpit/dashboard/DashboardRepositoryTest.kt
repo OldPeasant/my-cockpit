@@ -2,6 +2,7 @@ package ch.sonensei.cockpit.dashboard
 
 import ch.sonensei.cockpit.core.network.generated.apis.BookmarksApi
 import ch.sonensei.cockpit.core.network.generated.apis.CalendarsApi
+import ch.sonensei.cockpit.core.network.generated.apis.DashboardApi
 import ch.sonensei.cockpit.core.network.generated.apis.HabitsApi
 import ch.sonensei.cockpit.core.network.generated.apis.NotesApi
 import ch.sonensei.cockpit.core.network.generated.apis.ProjectsApi
@@ -137,6 +138,7 @@ class DashboardRepositoryTest {
                 retrofit.create(WeeklyReviewApi::class.java),
                 retrofit.create(BookmarksApi::class.java),
                 retrofit.create(NotesApi::class.java),
+                retrofit.create(DashboardApi::class.java),
                 clock,
             )
     }

@@ -55,6 +55,17 @@ fun HighPrioBadge(
     modifier: Modifier = Modifier,
 ) {
     val since = task.highPrioSince ?: return
+    HighPrioBadge(task.id, since, today, modifier)
+}
+
+/** The high-prio badge of the task [id], flagged [since]; for lists of other task shapes (the dashboard). */
+@Composable
+fun HighPrioBadge(
+    id: UUID,
+    since: Instant,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+) {
     val days = highPrioAgeDays(since, today)
     val label = stringResource(R.string.tasks_high_prio)
     val age =
@@ -65,7 +76,7 @@ fun HighPrioBadge(
     val text = stringResource(R.string.tasks_high_prio_badge, label, age)
     val color = MaterialTheme.colorScheme.error
     Row(
-        modifier.testTag(HighPrioTags.badge(task.id)).clearAndSetSemantics { contentDescription = text },
+        modifier.testTag(HighPrioTags.badge(id)).clearAndSetSemantics { contentDescription = text },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.PriorityHigh, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))

@@ -3,6 +3,7 @@ package ch.sonensei.cockpit.dashboard
 import ch.sonensei.cockpit.calendar.agenda.CalendarInfo
 import ch.sonensei.cockpit.core.network.generated.apis.BookmarksApi
 import ch.sonensei.cockpit.core.network.generated.apis.CalendarsApi
+import ch.sonensei.cockpit.core.network.generated.apis.DashboardApi
 import ch.sonensei.cockpit.core.network.generated.apis.HabitsApi
 import ch.sonensei.cockpit.core.network.generated.apis.NotesApi
 import ch.sonensei.cockpit.core.network.generated.apis.ProjectsApi
@@ -109,6 +110,7 @@ class DashboardSaveLayoutTest {
                 retrofit.create(WeeklyReviewApi::class.java),
                 retrofit.create(BookmarksApi::class.java),
                 retrofit.create(NotesApi::class.java),
+                retrofit.create(DashboardApi::class.java),
                 Clock.fixed(Instant.parse("2026-10-21T08:00:00Z"), ZoneId.of("Europe/Zurich")),
             )
     }
