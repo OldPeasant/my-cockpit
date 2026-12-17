@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -50,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.sonensei.cockpit.R
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
+import ch.sonensei.cockpit.gtd.next.HighPrioBadge
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -132,13 +135,25 @@ internal fun ProjectsStep(
     }
 }
 
-/** Step 6: every next action, stale ones (> 30 days untouched) first and marked; done, kept, moved to someday or deleted. */
+/**
+ * Step 6: first the "High prio" block (each open high-prio task with the age of its flag: kept, unflagged or done), then
+ * every next action, stale ones (> 30 days untouched) first and marked; done, kept, moved to someday or deleted.
+ */
 @Composable
 internal fun NextActionsStep(
     state: ReviewUiState,
     callbacks: ReviewCallbacks,
+    today: LocalDate = LocalDate.now(),
 ) {
-    ItemsStep(state.nextActions, state, callbacks, ReviewStep.NEXT_ACTIONS, R.string.review_next_empty, { it.id }) { task ->
+    ItemsStep(
+        state.nextActions,
+        state,
+        callbacks,
+        ReviewStep.NEXT_ACTIONS,
+        R.string.review_next_empty,
+        { it.id },
+        header = { highPrioBlock(state, callbacks, today) },
+    ) { task ->
         val since = task.updatedAt?.let { DATE.format(it.atZone(ZoneId.systemDefault())) }
         val meta = if (task.stale && since != null) stringResource(R.string.review_stale_since, since) else ""
         ItemRow(task.id, task.title, meta, busy = task.id in state.busy, metaIsWarning = task.stale) { enabled ->
@@ -147,6 +162,83 @@ internal fun NextActionsStep(
             Choice(R.string.review_to_someday, ReviewTags.TO_SOMEDAY, enabled) { callbacks.moveToSomeday(task) }
             Choice(R.string.review_delete, ReviewTags.DELETE, enabled) { callbacks.deleteNextAction(task) }
         }
+    }
+}
+
+/**
+ * The "High prio" block above step 6's next actions, with a heading for each part. Shown once the step's load arrived;
+ * while it loads or when it failed, the step's own progress or retry stands for both parts.
+ */
+private fun LazyListScope.highPrioBlock(
+    state: ReviewUiState,
+    callbacks: ReviewCallbacks,
+    today: LocalDate,
+) {
+    val tasks = state.highPrio.value ?: return
+    item(key = "high-prio-heading") { PartHeading(R.string.review_high_prio_heading, ReviewTags.HIGH_PRIO) }
+    if (tasks.isEmpty()) {
+        item(key = "high-prio-empty") {
+            Text(
+                stringResource(R.string.review_high_prio_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(ReviewTags.HIGH_PRIO_EMPTY),
+            )
+        }
+    }
+    items(tasks, key = { "high-prio:${it.id}" }) { task ->
+        HighPrioRow(task, busy = task.id in state.busy, today, callbacks)
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+    }
+    item(key = "next-heading") { PartHeading(R.string.review_next_heading, null) }
+}
+
+@Composable
+private fun PartHeading(
+    text: Int,
+    tag: String?,
+) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.titleMedium,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                .semantics { heading() }
+                .then(if (tag != null) Modifier.testTag(tag) else Modifier),
+    )
+}
+
+/** A high-prio task: its title, the badge with the flag's age, "Still high prio?" and keep / unflag / done. */
+@Composable
+private fun HighPrioRow(
+    task: ReviewTask,
+    busy: Boolean,
+    today: LocalDate,
+    callbacks: ReviewCallbacks,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag(ReviewTags.highPrioItem(task.id)),
+    ) {
+        Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            task.highPrioSince?.let { HighPrioBadge(task.id, it, today) }
+            Text(
+                stringResource(R.string.review_high_prio_question),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ChoiceRow {
+            Choice(R.string.review_keep, ReviewTags.KEEP, !busy) { callbacks.keepHighPrio(task) }
+            Choice(R.string.review_high_prio_unflag, ReviewTags.UNFLAG, !busy) { callbacks.unflagHighPrio(task) }
+            Choice(R.string.review_next_done, ReviewTags.DONE, !busy) { callbacks.completeHighPrio(task) }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
     }
 }
 
@@ -175,10 +267,12 @@ private fun <T> ItemsStep(
     step: ReviewStep,
     empty: Int,
     key: (T) -> UUID,
+    header: LazyListScope.() -> Unit = {},
     row: @Composable (T) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "decision") { DecisionLine(state.decision) }
+        header()
         val list = data.value
         when {
             list == null && data.failed -> item(key = "failed") { StepFailed(callbacks, step) }
@@ -236,6 +330,7 @@ private fun decisionText(decision: ReviewDecision): String =
         ReviewDecision.Kind.NEXT_STEP_ADDED -> stringResource(R.string.review_decided_next_step, decision.title, decision.project.orEmpty())
         ReviewDecision.Kind.STATUS_CHANGED ->
             stringResource(R.string.review_decided_status, decision.title, decision.status?.let { statusName(it) }.orEmpty())
+        ReviewDecision.Kind.UNFLAGGED -> stringResource(R.string.review_decided_unflagged, decision.title)
     }
 
 /** A task or someday item: its title, a line about it and its choices, disabled while a decision on it is saved. */

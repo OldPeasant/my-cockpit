@@ -63,7 +63,18 @@ data class ReviewDecision(
     /** The new status of a [Kind.STATUS_CHANGED]. */
     val status: ProjectStatus? = null,
 ) {
-    enum class Kind { STILL_WAITING, FOLLOWED_UP, COMPLETED, KEPT, MOVED_TO_SOMEDAY, DELETED, ACTIVATED, NEXT_STEP_ADDED, STATUS_CHANGED }
+    enum class Kind {
+        STILL_WAITING,
+        FOLLOWED_UP,
+        COMPLETED,
+        KEPT,
+        MOVED_TO_SOMEDAY,
+        DELETED,
+        ACTIVATED,
+        NEXT_STEP_ADDED,
+        STATUS_CHANGED,
+        UNFLAGGED,
+    }
 }
 
 /** Data a step loads when it is shown. */
@@ -101,6 +112,8 @@ data class ReviewUiState(
     val waiting: StepData<List<ReviewTask>> = StepData(),
     val projectList: StepData<List<ReviewProject>> = StepData(),
     val nextActions: StepData<List<ReviewTask>> = StepData(),
+    /** Step 6's "High prio" block: the high-prio tasks still to decide on (loaded with [nextActions]). */
+    val highPrio: StepData<List<ReviewTask>> = StepData(),
     val someday: StepData<List<SomedayItem>> = StepData(),
     /** Items whose decision is being saved. */
     val busy: Set<UUID> = emptySet(),
@@ -142,6 +155,9 @@ class ReviewViewModel
          * decision, or one running while they were decided) may still hold them, so they stay out of its result.
          */
         private val decided = mutableMapOf<ReviewStep, MutableSet<UUID>>()
+
+        /** The tasks that left step 6's "High prio" block since the step was shown (decided there, or done in the list). */
+        private val decidedHighPrio = mutableSetOf<UUID>()
 
         /** The step last shown; a decision finishing after the user moved on is not announced in another step. */
         private var shownStep: ReviewStep? = null
@@ -331,6 +347,7 @@ class ReviewViewModel
             // The last decision belongs to the step it was made in; a step shown again starts over.
             state.update { it.copy(decision = null) }
             decided.remove(step)
+            if (step == ReviewStep.NEXT_ACTIONS) decidedHighPrio.clear()
             reloadStep(step)
         }
 
@@ -344,8 +361,7 @@ class ReviewViewModel
                     loadItems(step, { actions.waitingFor() }, { it.id }) { ui, update -> ui.copy(waiting = update(ui.waiting)) }
                 ReviewStep.PROJECTS ->
                     loadItems(step, { actions.projects() }, { it.id }) { ui, update -> ui.copy(projectList = update(ui.projectList)) }
-                ReviewStep.NEXT_ACTIONS ->
-                    loadItems(step, { actions.nextActions() }, { it.id }) { ui, update -> ui.copy(nextActions = update(ui.nextActions)) }
+                ReviewStep.NEXT_ACTIONS -> loadNextActions()
                 ReviewStep.SOMEDAY ->
                     loadItems(step, { actions.someday() }, { it.id }) { ui, update -> ui.copy(someday = update(ui.someday)) }
                 ReviewStep.REFLECTION -> loadHabits()
@@ -431,7 +447,114 @@ class ReviewViewModel
 
         /** Next actions: it is done, the task is completed. */
         fun completeNextAction(task: ReviewTask) =
-            decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.COMPLETED, task.title)) { actions.complete(task) }
+            decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.COMPLETED, task.title)) {
+                actions.complete(task).also { if (it is ReviewResult.Ok) leaveHighPrio(task.id) }
+            }
+
+        /** High prio block: it stays high prio (nothing changes on the server); it leaves the block only. */
+        fun keepHighPrio(task: ReviewTask) {
+            if (task.id in state.value.busy) return
+            leaveHighPrio(task.id, ReviewDecision(ReviewDecision.Kind.KEPT, task.title))
+        }
+
+        /** High prio block: the flag is removed; the task stays in the next actions with its new version. */
+        fun unflagHighPrio(task: ReviewTask) =
+            decideHighPrio(task, ReviewDecision(ReviewDecision.Kind.UNFLAGGED, task.title)) {
+                when (val result = actions.unflag(task)) {
+                    is ReviewResult.Ok -> {
+                        val updated = result.value
+                        state.update {
+                            it.copy(
+                                nextActions =
+                                    it.nextActions.map { list ->
+                                        list.map { t ->
+                                            if (t.id ==
+                                                task.id
+                                            ) {
+                                                t.copy(version = updated.version, highPrioSince = null)
+                                            } else {
+                                                t
+                                            }
+                                        }
+                                    },
+                            )
+                        }
+                        result
+                    }
+                    else -> result
+                }
+            }
+
+        /** High prio block: it is done; the task leaves the next actions too. */
+        fun completeHighPrio(task: ReviewTask) =
+            decideHighPrio(task, ReviewDecision(ReviewDecision.Kind.COMPLETED, task.title)) {
+                actions.complete(task).also {
+                    if (it is ReviewResult.Ok) {
+                        decided.getOrPut(ReviewStep.NEXT_ACTIONS) { mutableSetOf() }.add(task.id)
+                        state.update { ui -> ui.copy(nextActions = ui.nextActions.map { list -> list.filterNot { t -> t.id == task.id } }) }
+                    }
+                }
+            }
+
+        /** Runs [action] on the high-prio [task]; once it succeeded the task leaves the block and [decision] is announced. */
+        private fun decideHighPrio(
+            task: ReviewTask,
+            decision: ReviewDecision,
+            action: suspend () -> ReviewResult<*>,
+        ) {
+            if (task.id in state.value.busy) return
+            setBusy(task.id, true)
+            viewModelScope.launch {
+                val result =
+                    try {
+                        action()
+                    } finally {
+                        setBusy(task.id, false)
+                    }
+                if (result is ReviewResult.Ok) leaveHighPrio(task.id, decision) else failed(ReviewStep.NEXT_ACTIONS, result)
+            }
+        }
+
+        /** The task leaves the "High prio" block (a reload of step 6 leaves it out too); [decision] is announced if given. */
+        private fun leaveHighPrio(
+            id: UUID,
+            decision: ReviewDecision? = null,
+        ) {
+            decidedHighPrio.add(id)
+            state.update {
+                val shown = it.copy(highPrio = it.highPrio.map { list -> list.filterNot { t -> t.id == id } })
+                if (decision != null && shownStep == ReviewStep.NEXT_ACTIONS) shown.copy(decision = decision) else shown
+            }
+        }
+
+        /** Step 6: the next actions and the "High prio" block from one load, leaving out what was decided meanwhile. */
+        private fun loadNextActions() {
+            val step = ReviewStep.NEXT_ACTIONS
+            stepJobs[step]?.cancel()
+            stepJobs[step] =
+                viewModelScope.launch {
+                    state.update { it.copy(nextActions = it.nextActions.copy(loading = true), highPrio = it.highPrio.copy(loading = true)) }
+                    val value = actions.nextActionsStep().toStep()
+                    state.update { ui ->
+                        // Read when the result arrives: it includes the items decided while the load ran.
+                        val left = decided[step].orEmpty()
+                        ui.copy(
+                            nextActions =
+                                StepData(
+                                    value?.nextActions?.filterNot { it.id in left } ?: ui.nextActions.value,
+                                    loading = false,
+                                    failed = value == null,
+                                ),
+                            highPrio =
+                                StepData(
+                                    value?.highPrio?.filterNot { it.id in decidedHighPrio } ?: ui.highPrio.value,
+                                    loading = false,
+                                    failed = value == null,
+                                ),
+                        )
+                    }
+                }
+        }
 
         /** Next actions: keep it as it is. */
         fun keepNextAction(task: ReviewTask) =
@@ -439,12 +562,14 @@ class ReviewViewModel
 
         fun moveToSomeday(task: ReviewTask) =
             decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.MOVED_TO_SOMEDAY, task.title)) {
-                actions.moveToSomeday(task)
+                actions.moveToSomeday(task).also { if (it is ReviewResult.Ok) leaveHighPrio(task.id) }
             }
 
         /** Next actions: moves it to the trash. */
         fun deleteNextAction(task: ReviewTask) =
-            decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.DELETED, task.title)) { actions.delete(task) }
+            decide(ReviewStep.NEXT_ACTIONS, task.id, ReviewDecision(ReviewDecision.Kind.DELETED, task.title)) {
+                actions.delete(task).also { if (it is ReviewResult.Ok) leaveHighPrio(task.id) }
+            }
 
         /** Someday: a task becomes a next action, a project becomes active. */
         fun activate(item: SomedayItem) =

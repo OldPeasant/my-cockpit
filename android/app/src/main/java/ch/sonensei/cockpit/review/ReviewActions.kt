@@ -7,6 +7,7 @@ import ch.sonensei.cockpit.core.network.generated.models.CreateTaskRequest
 import ch.sonensei.cockpit.core.network.generated.models.MoveTaskRequest
 import ch.sonensei.cockpit.core.network.generated.models.NextStepRequest
 import ch.sonensei.cockpit.core.network.generated.models.ProjectPatchRequest
+import ch.sonensei.cockpit.core.network.generated.models.TaskPatchRequest
 import ch.sonensei.cockpit.core.network.generated.models.TaskResponse
 import ch.sonensei.cockpit.gtd.data.ProjectStatus
 import retrofit2.Response
@@ -29,6 +30,14 @@ data class ReviewTask(
     val updatedAt: Instant? = null,
     /** Not changed for more than [ReviewActions.STALE_DAYS] days (next actions only). */
     val stale: Boolean = false,
+    /** When the high prio flag was set; `null` while it is not set. */
+    val highPrioSince: Instant? = null,
+)
+
+/** Step 6's one load: the open high-prio tasks (oldest flag first) for its "High prio" block, and every next action. */
+data class NextActionsLoad(
+    val highPrio: List<ReviewTask>,
+    val nextActions: List<ReviewTask>,
 )
 
 /** A task or project of the someday/maybe step. */
@@ -59,7 +68,30 @@ class ReviewActions
 
         /** Every open next action, those not changed for more than [STALE_DAYS] days first and flagged (the server's order). */
         suspend fun nextActions(): ReviewResult<List<ReviewTask>> =
-            load { body(reviews.getReviewNextActions(STALE_DAYS)).items.map { it.task.toTask().copy(stale = it.stale) } }
+            when (val loaded = nextActionsStep()) {
+                is ReviewResult.Ok -> ReviewResult.Ok(loaded.value.nextActions)
+                ReviewResult.Offline -> ReviewResult.Offline
+                is ReviewResult.Failed -> loaded
+            }
+
+        /** [nextActions] and, from the same answer, the open high-prio tasks of any list, oldest flag first (the server's order). */
+        suspend fun nextActionsStep(): ReviewResult<NextActionsLoad> =
+            load {
+                val answer = body(reviews.getReviewNextActions(STALE_DAYS))
+                NextActionsLoad(
+                    // A server without the block answers without the field: nothing to show there.
+                    highPrio =
+                        answer.highPrio
+                            .orEmpty()
+                            .map { it.toTask() }
+                            .filter { it.highPrioSince != null },
+                    nextActions = answer.items.map { it.task.toTask().copy(stale = it.stale) },
+                )
+            }
+
+        /** Removes the task's high prio flag; the answer is the task as it is now (its new version). */
+        suspend fun unflag(task: ReviewTask): ReviewResult<ReviewTask> =
+            load { body(tasks.updateTask(task.id, TaskPatchRequest(highPrio = false), etag(task.version))).toTask() }
 
         /** The someday/maybe tasks, then the someday projects. */
         suspend fun someday(): ReviewResult<List<SomedayItem>> =
@@ -165,7 +197,17 @@ data class NextStepOutcome(
     val taskCreated: Boolean,
 )
 
-private fun TaskResponse.toTask() = ReviewTask(id, title, version, projectId, waitingForText, waitingSince, updatedAt.toInstant())
+private fun TaskResponse.toTask() =
+    ReviewTask(
+        id,
+        title,
+        version,
+        projectId,
+        waitingForText,
+        waitingSince,
+        updatedAt.toInstant(),
+        highPrioSince = highPrioSince?.toInstant(),
+    )
 
 /** An answer without a body (204): only its status counts. */
 private fun ok(response: Response<Unit>) {

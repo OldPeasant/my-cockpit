@@ -110,6 +110,9 @@ data class ReviewCallbacks(
     val keepNextAction: (ReviewTask) -> Unit = {},
     val moveToSomeday: (ReviewTask) -> Unit = {},
     val deleteNextAction: (ReviewTask) -> Unit = {},
+    val keepHighPrio: (ReviewTask) -> Unit = {},
+    val unflagHighPrio: (ReviewTask) -> Unit = {},
+    val completeHighPrio: (ReviewTask) -> Unit = {},
     val activate: (SomedayItem) -> Unit = {},
     val keepSomeday: (SomedayItem) -> Unit = {},
     val deleteSomeday: (SomedayItem) -> Unit = {},
@@ -147,6 +150,9 @@ data class ReviewCallbacks(
             keepNextAction = vm::keepNextAction,
             moveToSomeday = vm::moveToSomeday,
             deleteNextAction = vm::deleteNextAction,
+            keepHighPrio = vm::keepHighPrio,
+            unflagHighPrio = vm::unflagHighPrio,
+            completeHighPrio = vm::completeHighPrio,
             activate = vm::activate,
             keepSomeday = vm::keepSomeday,
             deleteSomeday = vm::deleteSomeday,
@@ -206,6 +212,9 @@ internal object ReviewTags {
     const val STATUS = "review-status"
     const val NEXT_STEP_FIELD = "review-next-step-field"
     const val NEXT_STEP_ADD = "review-next-step-add"
+    const val HIGH_PRIO = "review-high-prio"
+    const val HIGH_PRIO_EMPTY = "review-high-prio-empty"
+    const val UNFLAG = "review-unflag"
 
     fun step(step: ReviewStep) = "review-step:${step.name}"
 
@@ -221,6 +230,9 @@ internal object ReviewTags {
 
     /** A row of steps 4 to 7. */
     fun item(id: UUID) = "review-item:$id"
+
+    /** A row of step 6's "High prio" block. */
+    fun highPrioItem(id: UUID) = "review-high-prio-item:$id"
 
     fun status(status: ProjectStatus) = "review-status:${status.name}"
 }
