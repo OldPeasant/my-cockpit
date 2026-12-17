@@ -27,7 +27,8 @@ High prio in the Android task views (SPEC.md §5.3 "High prio display", §5.2 "H
 - [x] Room cache stores `highPrioSince` (schema version bump with migration or the cache's existing
   destructive-fallback policy); cached lists sort the same way offline
   - verified (2026-12-17 01:08+0100 by dell26/agent-1): GtdCacheDatabase v4 + schema 4.json, destructive fallback; HighPrioCacheTest, HighPrioCacheMigrationTest, HighPrioOfflineViewsTest (offline cached lists sort same) via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
-- [ ] `CaptureSyntax` preview recognises `!!`
+- [x] `CaptureSyntax` preview recognises `!!`
+  - verified (2026-12-17 01:08+0100 by dell26/agent-1): CaptureSyntaxTest (standalone !! sets highPrio, Wow!!/a!!b/!!! stay text), CaptureHighPrioSheetTest preview chip via ./gradlew testDebugUnitTest --rerun at 1a66d31fa208362bf8702747c0f53e0295665775 -> pass
 - [ ] Unit/Robolectric tests for sorting, badge, toggle, hint, `!!`;
   `cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
 - split by dell26/agent-1: into and-high-prio-sort, and-high-prio-badge, and-high-prio-toggle, and-high-prio-capture. Data layer done and compiles (commit efcb3610a): highPrioSince in model/Room cache v4, highPrioFirst applied to Inbox/Next/Today/Waiting/Scheduled/Tickler. No tests yet. Badge UI, toggle+hint, capture !! split out; the original only integrates and verifies. Once they are done, this task is only integration: merge what is left on wip/and-high-prio (if anything), verify the acceptance criteria end to end, done.
