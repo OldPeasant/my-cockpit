@@ -5,7 +5,7 @@ owner: dell26/agent-1
 deps: [dash-review-high-prio-server,and-high-prio]
 touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/java/ch/sonensei/cockpit/review,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard,android/app/src/test/java/ch/sonensei/cockpit/review,android/app/src/main/java/ch/sonensei/cockpit/launcher,android/app/src/test/java/ch/sonensei/cockpit/launcher,docs/LAUNCHER.md]
 prio: 2
-lease_until: 2026-12-17T00:59:06Z
+lease_until: 2026-12-17T01:04:07Z
 releases: 2
 extended: 
 ---
