@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task": "and-dash-high-prio-hide-empty",
+  "reviewed_revision": "0c800d4a99f8a5b658818ad43bf06c2a14da0da2",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/and-dash-high-prio-hide-empty/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/and-dash-high-prio-hide-empty/review.md"},
+    "fixer": {"status": "not_required", "reason": "The only finding (CR-1, P3 test gap) was closed by the test-writer's new tests; no production code change was needed"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "Customize-panel test gap from the first review; covered by DashboardHighPrioHiddenTest, confirmed in the re-review of 0c800d4a9"}
+  ],
+  "validation": [
+    {"command": "cd android && ./gradlew ktlintCheck testDebugUnitTest --tests 'ch.sonensei.cockpit.dashboard.*'", "result": "pass"},
+    {"command": "cd android && ./gradlew lintDebug", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
