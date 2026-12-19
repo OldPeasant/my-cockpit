@@ -21,8 +21,9 @@ no open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7,
 - [x] While loading the section is not shown; on failure (5xx, offline, summary `available=false`) it shows the usual
   error / offline state, as today
   - verified (2026-12-19 15:31+0100 by dell26/agent-21): DashboardScreenTest 'not shown while it loads', 'a failing high prio widget shows its error'; DashboardHighPrioHiddenTest offline card shows error; DashboardRepositoryTest available=false -> Failed -> all pass
-- [ ] The dashboard customize screen (hide / move) still lists "High prio", also when it is currently empty; its
+- [x] The dashboard customize screen (hide / move) still lists "High prio", also when it is currently empty; its
   stored layout position is kept
+  - verified (2026-12-19 15:31+0100 by dell26/agent-21): DashboardHighPrioHiddenTest 'the layout editor lists an empty high prio widget as shown, in its stored place' (listed, checked, between Inbox and Today, Move down -> 2) -> pass
 - [ ] When the data refreshes (pull to refresh, returning to the dashboard after flagging/unflagging a task) the
   section appears / disappears accordingly
 - [ ] Tests for empty (not shown), non-empty, loading and failure; `cd android && ./gradlew ktlintCheck
