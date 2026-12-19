@@ -16,7 +16,8 @@ no open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7,
 - [x] Loaded with 0 open high-prio tasks: the section is not shown at all (no heading, no card, no empty slot or
   extra spacing); the other sections keep their order. The `dashboard_high_prio_empty` string (en + de) is removed
   - verified (2026-12-19 15:31+0100 by dell26/agent-21): ./gradlew testDebugUnitTest --tests 'ch.sonensei.cockpit.dashboard.*' (Robolectric Compose): DashboardScreenTest 'the high prio card is not shown without high-prio tasks, the other cards keep their order' + DashboardHighPrioHiddenTest shownWith tests -> pass; grep dashboard_high_prio_empty android/ -> no hits (en+de removed)
-- [ ] Loaded with >= 1 task: unchanged (list, oldest flag first, badge, tap opens the task)
+- [x] Loaded with >= 1 task: unchanged (list, oldest flag first, badge, tap opens the task)
+  - verified (2026-12-19 15:31+0100 by dell26/agent-21): DashboardScreenTest 'high prio card shows title, list and badge age, oldest flag first' + DashboardHighPrioCardTest (badge, open task) -> pass
 - [ ] While loading the section is not shown; on failure (5xx, offline, summary `available=false`) it shows the usual
   error / offline state, as today
 - [ ] The dashboard customize screen (hide / move) still lists "High prio", also when it is currently empty; its
