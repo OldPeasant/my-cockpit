@@ -1,10 +1,11 @@
 ---
 title: Android: hide the High prio dashboard section when empty
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-21
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard]
 prio: 2
+lease_until: 2026-12-19T14:28:57Z
 ---
 ## Goal
 Android: the dashboard "High prio" section is meant for rare exceptions, so it disappears entirely when there are
