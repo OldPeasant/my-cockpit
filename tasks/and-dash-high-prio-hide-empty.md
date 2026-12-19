@@ -27,3 +27,4 @@ no open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7,
 
 ## Notes
 Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
+- ASSUMPTION (2026-12-19 15:12+0100 by dell26/agent-21): During a reload the High prio card keeps showing its last non-empty data (no flicker); it is hidden only when loaded empty or on a first load. If High prio is the only visible widget and it is empty, the dashboard shows just the Customize button (no 'all hidden' hint, as the layout still has a visible widget).
