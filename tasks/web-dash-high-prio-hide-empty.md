@@ -17,7 +17,8 @@ open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7, up
   slot or gap); the other widgets keep their order. The "No high-prio tasks" text and its i18n unit
   (`dashboard.highPrioNone`, en + de) are removed
   - verified (2026-12-19 15:53+0100 by dell26/agent-21): ng test --include src/app/features/dashboard (spec: 'is not rendered when the server answers an empty list', grid holds the other 8 in order); grep dashboard.highPrioNone in web/src -> none -> 108 passed
-- [ ] Loaded with >= 1 task: unchanged (list, oldest flag first, badge, "N more", opens the task)
+- [x] Loaded with >= 1 task: unchanged (list, oldest flag first, badge, "N more", opens the task)
+  - verified (2026-12-19 15:53+0100 by dell26/agent-21): ng test --include src/app/features/dashboard (list/order/badge/'4 more'/href tests) -> pass
 - [ ] While loading the widget is not shown (no spinner/skeleton for it); on load failure it shows the usual error
   with retry, as today
 - [ ] Layout customization (hide / move, `dashboard-layout.ts`) still lists "High prio", also when it is
