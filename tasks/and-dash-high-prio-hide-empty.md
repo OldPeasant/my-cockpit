@@ -27,8 +27,9 @@ no open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7,
 - [x] When the data refreshes (pull to refresh, returning to the dashboard after flagging/unflagging a task) the
   section appears / disappears accordingly
   - verified (2026-12-19 15:31+0100 by dell26/agent-21): DashboardScreenTest 'appears and disappears as its data refreshes' (empty -> 1 task -> empty) + reload keeps prior task test -> pass; resume/pull refresh reuse ViewModel.refresh
-- [ ] Tests for empty (not shown), non-empty, loading and failure; `cd android && ./gradlew ktlintCheck
+- [x] Tests for empty (not shown), non-empty, loading and failure; `cd android && ./gradlew ktlintCheck
   testDebugUnitTest lintDebug` and `sh scripts/check.sh` pass
+  - verified (2026-12-19 15:31+0100 by dell26/agent-21): cd android && ./gradlew ktlintCheck testDebugUnitTest lintDebug -> pass (dashboard suite 192 tests, 0 failures); sh scripts/check.sh -> all checks passed
 
 ## Notes
 Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
