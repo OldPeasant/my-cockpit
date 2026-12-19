@@ -80,6 +80,18 @@ export default class DashboardPage {
   /** Whether the widgets can show: the stored layout is known (or could not be loaded). */
   protected readonly ready = computed(() => this.layout.loaded() || this.settingsFailed());
   protected readonly visible = computed(() => (this.ready() ? this.layout.visible() : []));
+  /**
+   * The widgets on screen: the visible ones, without High prio while it loads or has no tasks (it is
+   * for rare exceptions, SPEC.md §8.7). It still loads, so it appears once a task is flagged.
+   */
+  protected readonly rendered = computed(() =>
+    this.visible().filter((id) => id !== 'highPrio' || this.showsHighPrio()),
+  );
+
+  private showsHighPrio(): boolean {
+    const state = this.data.state('highPrio');
+    return state.status === 'error' || (state.status === 'ready' && state.value.items.length > 0);
+  }
 
   constructor() {
     this.layout.ensureLoaded().catch(() => this.settingsFailed.set(true));

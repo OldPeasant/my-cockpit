@@ -3423,13 +3423,6 @@
           <context context-type="linenumber">189,190</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="dashboard.highPrioNone" datatype="html">
-        <source>No high-prio tasks</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/dashboard/dashboard-page.html</context>
-          <context context-type="linenumber">193,195</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="dashboard.inboxTasks" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {task to process} other {tasks to process}}</source>
         <context-group purpose="location">
