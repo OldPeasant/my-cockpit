@@ -5,7 +5,6 @@
     <string name="dashboard_inbox">Eingang</string>
     <string name="dashboard_upcoming">Anstehende Termine</string>
     <string name="dashboard_high_prio">Hohe Priorität</string>
-    <string name="dashboard_high_prio_empty">Keine Aufgaben mit hoher Priorität</string>
     <string name="dashboard_waiting_overdue">Überfällig bei Warten auf</string>
     <string name="dashboard_stalled_projects">Stockende Projekte</string>
     <string name="dashboard_weekly_review">Letzter Wochenrückblick</string>

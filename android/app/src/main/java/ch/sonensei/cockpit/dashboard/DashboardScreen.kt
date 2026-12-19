@@ -322,6 +322,16 @@ private val WidgetId.title: Int
             WidgetId.PINNED_NOTES -> R.string.dashboard_pinned_notes
         }
 
+/**
+ * Whether the widget's card is shown on the dashboard, given its [state]. High prio is for rare exceptions
+ * (SPEC.md §8.7): its card appears only with open high-prio tasks or a load error, not while loading or when empty.
+ * The layout (and the customize panel) keeps the widget either way.
+ */
+internal fun WidgetId.shownWith(state: WidgetState): Boolean =
+    this != WidgetId.HIGH_PRIO ||
+        state.error != null ||
+        (state.data as? WidgetData.HighPrio)?.let { it.tasks.isNotEmpty() || it.total > 0 } == true
+
 /** Items a card lists at most; the rest are behind its screen. */
 private const val MAX_ROWS = 5
 
@@ -369,7 +379,7 @@ fun DashboardContent(
             if (state.widgets.isEmpty()) {
                 item(key = DashboardTags.ALL_HIDDEN) { AllHidden(state.customizing, actions) }
             }
-            items(state.widgets, key = { it.key }) { widget ->
+            items(state.widgets.filter { it.shownWith(state.state(it)) }, key = { it.key }) { widget ->
                 val widgetState = state.state(widget)
                 WidgetCard(widget, widgetState, onOpen, actions, onClick = { onOpen(widget.destinationFor(widgetState.data)) })
             }
@@ -588,7 +598,6 @@ private fun WidgetBody(
             }
         }
         is WidgetData.HighPrio -> {
-            if (data.tasks.isEmpty()) Muted(stringResource(R.string.dashboard_high_prio_empty))
             HighPrioTasks(data.tasks)
             if (data.total > minOf(data.tasks.size, MAX_ROWS)) Muted(stringResource(R.string.dashboard_more))
         }

@@ -183,14 +183,43 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun `the high prio card says when there is no high-prio task`() {
+    fun `the high prio card is not shown without high-prio tasks, the other cards keep their order`() {
         show(
             DashboardUiState(
-                widgets = listOf(WidgetId.HIGH_PRIO),
-                states = mapOf(WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(emptyList(), total = 0))),
+                widgets = listOf(WidgetId.TODAY, WidgetId.HIGH_PRIO, WidgetId.INBOX),
+                states = allReady + (WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(emptyList(), total = 0))),
             ),
         )
-        composeRule.onNode(hasText("No high-prio tasks"), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(DashboardTags.card(WidgetId.HIGH_PRIO), useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNode(hasText("High prio"), useUnmergedTree = true).assertDoesNotExist()
+        val today = composeRule.onNodeWithTag(DashboardTags.card(WidgetId.TODAY), useUnmergedTree = true).fetchSemanticsNode()
+        val inbox = composeRule.onNodeWithTag(DashboardTags.card(WidgetId.INBOX), useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(true, today.boundsInRoot.bottom < inbox.boundsInRoot.top)
+    }
+
+    @Test
+    fun `the high prio card is not shown while it loads`() {
+        show(DashboardUiState(widgets = listOf(WidgetId.HIGH_PRIO, WidgetId.INBOX)))
+        composeRule.onNodeWithTag(DashboardTags.card(WidgetId.HIGH_PRIO), useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag(DashboardTags.card(WidgetId.INBOX), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the high prio card appears and disappears as its data refreshes`() {
+        val task = HighPrioTask(id(7), "Renew passport", TaskList.NEXT, Instant.now())
+        val shown =
+            mutableStateOf(
+                DashboardUiState(
+                    widgets = listOf(WidgetId.HIGH_PRIO),
+                    states = mapOf(WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(emptyList(), total = 0))),
+                ),
+            )
+        composeRule.setContent { CockpitTheme { DashboardContent(shown.value, onRefresh = {}, onOpen = {}) } }
+        composeRule.onNodeWithTag(DashboardTags.card(WidgetId.HIGH_PRIO), useUnmergedTree = true).assertDoesNotExist()
+        shown.value = shown.value.copy(states = mapOf(WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(listOf(task), total = 1))))
+        composeRule.onNodeWithTag(DashboardTags.card(WidgetId.HIGH_PRIO), useUnmergedTree = true).assertIsDisplayed()
+        shown.value = shown.value.copy(states = mapOf(WidgetId.HIGH_PRIO to ready(WidgetData.HighPrio(emptyList(), total = 0))))
+        composeRule.onNodeWithTag(DashboardTags.card(WidgetId.HIGH_PRIO), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
