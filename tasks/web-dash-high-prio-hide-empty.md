@@ -1,10 +1,11 @@
 ---
 title: Web: hide the High prio dashboard widget when empty
-status: todo
-owner:
+status: in_progress
+owner: dell26/agent-21
 deps: []
 touches: [web/src/app/features/dashboard,web/src/locale]
 prio: 2
+lease_until: 2026-12-19T14:55:42Z
 ---
 ## Goal
 Web: the dashboard "High prio" widget is meant for rare exceptions, so it disappears entirely when there are no
