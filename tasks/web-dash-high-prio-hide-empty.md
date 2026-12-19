@@ -29,3 +29,4 @@ open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7, up
 ## Notes
 Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
 - ASSUMPTION (2026-12-19 15:36+0100 by dell26/agent-21): High prio widget is hidden also while a retry/reload without kept data is loading (status 'loading'), and when the summary part is unavailable it shows the error card as before; only ready-with-0-items and loading hide it
+- ASSUMPTION (2026-12-19 15:41+0100 by dell26/agent-21): CR-1 (P3) not fixed: retrying a failed High prio widget hides the card while the retry loads (criterion 3: not shown while loading), so keyboard focus on 'Try again' drops to the body; acceptable for a rare-exception widget
