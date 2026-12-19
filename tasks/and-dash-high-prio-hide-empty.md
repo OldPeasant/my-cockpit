@@ -1,11 +1,11 @@
 ---
 title: Android: hide the High prio dashboard section when empty
-status: in_progress
+status: done
 owner: dell26/agent-21
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard]
 prio: 2
-lease_until: 2026-12-19T14:48:33Z
+lease_until: 
 ---
 ## Goal
 Android: the dashboard "High prio" section is meant for rare exceptions, so it disappears entirely when there are
@@ -34,3 +34,4 @@ no open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7,
 ## Notes
 Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
 - ASSUMPTION (2026-12-19 15:12+0100 by dell26/agent-21): During a reload the High prio card keeps showing its last non-empty data (no flicker); it is hidden only when loaded empty or on a first load. If High prio is the only visible widget and it is empty, the dashboard shows just the Customize button (no 'all hidden' hint, as the layout still has a visible widget).
+- done by dell26/agent-21: `sh scripts/check.sh` passed in 90s on 131f34f72; criteria verified 6/6
