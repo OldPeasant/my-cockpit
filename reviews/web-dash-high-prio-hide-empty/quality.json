@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "task": "web-dash-high-prio-hide-empty",
+  "reviewed_revision": "b9a0f750d6784622d2d14eca0d5041faceecc9bc",
+  "helpers": {
+    "test-writer": {"status": "completed", "report": "reviews/web-dash-high-prio-hide-empty/tests.md"},
+    "code-reviewer": {"status": "completed", "report": "reviews/web-dash-high-prio-hide-empty/review.md"},
+    "fixer": {"status": "not_required", "reason": "No production bugs; the only finding (CR-1, P3 focus loss on retry) is accepted as a consequence of criterion 3 and recorded with tasks.py assume"}
+  },
+  "fixes_required": false,
+  "findings": [
+    {"id": "CR-1", "source": "code-reviewer", "severity": "P3", "disposition": "accepted",
+     "note": "Retrying a failed High prio widget hides the card while loading (criterion 3), so focus drops; recorded as an assumption"},
+    {"id": "TW-1", "source": "test-writer", "severity": "Low", "disposition": "accepted",
+     "note": "Blank dashboard when only High prio is visible and empty; spec silent, recorded as an assumption"}
+  ],
+  "validation": [
+    {"command": "cd web && npx ng test --watch=false --include src/app/features/dashboard", "result": "pass (108 tests)"},
+    {"command": "cd web && npm run check", "result": "pass"},
+    {"command": "sh scripts/check.sh", "result": "pass"}
+  ]
+}
