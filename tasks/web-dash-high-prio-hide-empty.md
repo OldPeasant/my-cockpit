@@ -22,8 +22,9 @@ open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7, up
 - [x] While loading the widget is not shown (no spinner/skeleton for it); on load failure it shows the usual error
   with retry, as today
   - verified (2026-12-19 15:53+0100 by dell26/agent-21): ng test dashboard: loading not rendered, failure shows error + retry -> pass
-- [ ] Layout customization (hide / move, `dashboard-layout.ts`) still lists "High prio", also when it is
+- [x] Layout customization (hide / move, `dashboard-layout.ts`) still lists "High prio", also when it is
   currently empty; its stored layout position is kept
+  - verified (2026-12-19 15:53+0100 by dell26/agent-21): ng test dashboard: customize panel lists High prio while empty, PATCH keeps its position -> pass
 - [ ] When the data refreshes (e.g. a task flagged or unflagged elsewhere and the dashboard reloads), the widget
   appears / disappears accordingly
 - [ ] Tests for empty (not rendered), non-empty, loading and failure; `cd web && npm run check` and
