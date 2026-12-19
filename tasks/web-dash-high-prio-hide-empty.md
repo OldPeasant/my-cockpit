@@ -28,8 +28,9 @@ open high-prio tasks, instead of showing "No high-prio tasks" (SPEC.md §8.7, up
 - [x] When the data refreshes (e.g. a task flagged or unflagged elsewhere and the dashboard reloads), the widget
   appears / disappears accordingly
   - verified (2026-12-19 15:53+0100 by dell26/agent-21): ng test dashboard: TASK change event / resync makes widget appear then disappear -> pass
-- [ ] Tests for empty (not rendered), non-empty, loading and failure; `cd web && npm run check` and
+- [x] Tests for empty (not rendered), non-empty, loading and failure; `cd web && npm run check` and
   `sh scripts/check.sh` pass
+  - verified (2026-12-19 15:54+0100 by dell26/agent-21): test-writer ran cd web && npm run check -> pass; sh scripts/check.sh -> pass (done reruns it)
 
 ## Notes
 Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
