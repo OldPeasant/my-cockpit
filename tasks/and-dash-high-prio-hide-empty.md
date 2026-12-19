@@ -5,7 +5,7 @@ owner: dell26/agent-21
 deps: []
 touches: [android/app/src/main/java/ch/sonensei/cockpit/dashboard,android/app/src/main/res,android/app/src/test/java/ch/sonensei/cockpit/dashboard]
 prio: 2
-lease_until: 2026-12-19T14:43:31Z
+lease_until: 2026-12-19T14:48:33Z
 ---
 ## Goal
 Android: the dashboard "High prio" section is meant for rare exceptions, so it disappears entirely when there are
