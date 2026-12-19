@@ -1,11 +1,11 @@
 ---
 title: Web: hide the High prio dashboard widget when empty
-status: in_progress
+status: done
 owner: dell26/agent-21
 deps: []
 touches: [web/src/app/features/dashboard,web/src/locale]
 prio: 2
-lease_until: 2026-12-19T15:13:49Z
+lease_until: 
 ---
 ## Goal
 Web: the dashboard "High prio" widget is meant for rare exceptions, so it disappears entirely when there are no
@@ -37,3 +37,4 @@ Only the dashboard. The weekly review step 6 "High prio" block is out of scope.
 - ASSUMPTION (2026-12-19 15:36+0100 by dell26/agent-21): High prio widget is hidden also while a retry/reload without kept data is loading (status 'loading'), and when the summary part is unavailable it shows the error card as before; only ready-with-0-items and loading hide it
 - ASSUMPTION (2026-12-19 15:41+0100 by dell26/agent-21): CR-1 (P3) not fixed: retrying a failed High prio widget hides the card while the retry loads (criterion 3: not shown while loading), so keyboard focus on 'Try again' drops to the body; acceptable for a rare-exception widget
 - ASSUMPTION (2026-12-19 15:53+0100 by dell26/agent-21): If every other widget is hidden and High prio is empty/loading, the dashboard grid is blank without the 'All widgets are hidden' hint (spec silent; the layout does not hide all)
+- done by dell26/agent-21: `sh scripts/check.sh` passed in 87s on 7424fc529; criteria verified 6/6
