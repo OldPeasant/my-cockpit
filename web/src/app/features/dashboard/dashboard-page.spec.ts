@@ -33,6 +33,31 @@ const task = (id: string, fields: Record<string, unknown> = {}) => ({
   ...fields,
 });
 
+const prio = (id: string, fields: Record<string, unknown> = {}) =>
+  task(id, { highPrio: true, highPrioSince: '2000-01-01T12:00:00Z', ...fields });
+
+/** A dashboard summary with open high-prio tasks, so the High prio widget shows. */
+const highPrioSummary = (...titles: string[]) => ({
+  highPrio: {
+    available: true,
+    total: titles.length,
+    items: titles.map((title, i) => prio(`p${i + 1}`, { title })),
+  },
+});
+
+const DEFAULT_ORDER = [
+  'today',
+  'highPrio',
+  'inbox',
+  'upcoming',
+  'waitingOverdue',
+  'stalledProjects',
+  'weeklyReview',
+  'readLater',
+  'pinnedNotes',
+];
+const WITHOUT_HIGH_PRIO = DEFAULT_ORDER.filter((id) => id !== 'highPrio');
+
 const note = (id: string, title: string) => ({
   id,
   title,
@@ -114,6 +139,11 @@ describe('DashboardPage', () => {
     return [...root.querySelectorAll<HTMLElement>('.widget')].map((w) => w.dataset['widget']!);
   }
 
+  /** The widget ids listed in the customize panel, in order. */
+  function slots(): string[] {
+    return [...root.querySelectorAll<HTMLElement>('.slot')].map((s) => s.dataset['id']!);
+  }
+
   function widget(id: string): HTMLElement {
     return root.querySelector<HTMLElement>(`[data-widget="${id}"]`)!;
   }
@@ -123,17 +153,8 @@ describe('DashboardPage', () => {
   it('shows every widget by default, each loading its own data without toasting errors', async () => {
     await open();
 
-    expect(widgets()).toEqual([
-      'today',
-      'highPrio',
-      'inbox',
-      'upcoming',
-      'waitingOverdue',
-      'stalledProjects',
-      'weeklyReview',
-      'readLater',
-      'pinnedNotes',
-    ]);
+    // High prio loads too, but only shows once it has tasks.
+    expect(widgets()).toEqual(WITHOUT_HIGH_PRIO);
     const requests = pending();
     expect(requests.every((req) => req.request.context.get(SILENT_ERRORS))).toBe(true);
     const urls = requests.map((req) => req.request.urlWithParams);
@@ -262,7 +283,7 @@ describe('DashboardPage', () => {
 
   it('moves a widget down from the customize panel; the first one cannot move up', async () => {
     await open();
-    flushWidgets();
+    flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') });
     await settle();
 
     root.querySelector<HTMLButtonElement>('.customize-toggle')!.click();
@@ -272,6 +293,7 @@ describe('DashboardPage', () => {
     first.querySelector<HTMLButtonElement>('.down')!.click();
     await settle();
 
+    expect(slots().slice(0, 2)).toEqual(['highPrio', 'today']);
     expect(widgets().slice(0, 2)).toEqual(['highPrio', 'today']);
     const req = http.expectOne({ method: 'PATCH', url: SETTINGS });
     expect((req.request.body[LAYOUT_SETTING] as string[]).slice(0, 2)).toEqual([
@@ -308,10 +330,11 @@ describe('DashboardPage', () => {
   it('shows the default layout when the settings fail, without letting it be changed', async () => {
     await open([], true);
 
-    expect(widgets()).toHaveLength(9);
+    expect(widgets()).toEqual(WITHOUT_HIGH_PRIO);
     expect(root.querySelector<HTMLButtonElement>('.customize-toggle')!.disabled).toBe(true);
-    flushWidgets();
+    flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') });
     await settle();
+    expect(widgets()).toEqual(DEFAULT_ORDER);
   });
 
   it('fills the Today widget with tasks, events and habits', async () => {
@@ -548,15 +571,54 @@ describe('DashboardPage', () => {
   });
 
   describe('High prio widget', () => {
-    const prio = (id: string, fields: Record<string, unknown> = {}) =>
-      task(id, { highPrio: true, highPrioSince: '2000-01-01T12:00:00Z', ...fields });
+    /** Waits out the debounce of the change events (300 ms in DashboardData). */
+    const debounce = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 350));
+    /** A stored layout showing only High prio and Pinned notes (missing ids would be added). */
+    const ONLY_PRIO_AND_NOTES = [
+      'highPrio',
+      'pinnedNotes',
+      ...WITHOUT_HIGH_PRIO.filter((id) => id !== 'pinnedNotes').map((id) => `${id}:hidden`),
+    ];
 
-    it('is shown right after Today by default', async () => {
+    it('is shown right after Today by default when it has tasks', async () => {
       await open();
-      expect(widgets().slice(0, 2)).toEqual(['today', 'highPrio']);
+      flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') });
+      await settle();
+
+      expect(widgets()).toEqual(DEFAULT_ORDER);
       expect(widget('highPrio').querySelector('h2, h3, a')?.textContent).toContain('High prio');
+    });
+
+    it('is not rendered at all when there are no high-prio tasks; the others keep their order', async () => {
+      await open();
       flushWidgets();
       await settle();
+
+      expect(widgets()).toEqual(WITHOUT_HIGH_PRIO);
+      expect(widget('highPrio')).toBeNull();
+      expect(root.querySelector('#widget-highPrio')).toBeNull();
+      // No empty slot is left in the grid: it holds exactly the other widgets.
+      expect(root.querySelector('.grid')!.children).toHaveLength(WITHOUT_HIGH_PRIO.length);
+      expect(root.textContent).not.toContain('No high-prio tasks');
+      expect(root.textContent).not.toContain('High prio');
+    });
+
+    it('is not rendered while it loads, with no spinner of its own', async () => {
+      await open(ONLY_PRIO_AND_NOTES);
+
+      const summary = http.expectOne((r) => r.url === SUMMARY);
+      expect(widget('highPrio')).toBeNull();
+      // The other widgets show their usual loading state meanwhile.
+      expect(widget('pinnedNotes').querySelector('[role="status"]')?.textContent).toContain(
+        'Loading',
+      );
+      expect(root.querySelectorAll('.widget [role="status"]')).toHaveLength(widgets().length);
+
+      summary.flush(highPrioSummary('Call the fictitious notary'));
+      flushWidgets();
+      await settle();
+      expect(widgets()[0]).toBe('highPrio');
+      expect(widget('highPrio').textContent).toContain('Call the fictitious notary');
     });
 
     it('lists open high-prio tasks with title link, list name and age badge, in server order', async () => {
@@ -607,13 +669,16 @@ describe('DashboardPage', () => {
       expect(more?.getAttribute('href')).toBe('/next');
     });
 
-    it('says so when there are no high-prio tasks', async () => {
-      await open(['highPrio']);
+    it('is not rendered when the server answers an empty list', async () => {
+      await open(ONLY_PRIO_AND_NOTES);
+      http
+        .expectOne((r) => r.url === SUMMARY)
+        .flush({ highPrio: { available: true, items: [], total: 0 } });
       flushWidgets();
       await settle();
 
-      expect(widget('highPrio').textContent).toContain('No high-prio tasks');
-      expect(widget('highPrio').querySelector('li')).toBeNull();
+      expect(widget('highPrio')).toBeNull();
+      expect(widgets()[0]).toBe('pinnedNotes');
     });
 
     it.each([
@@ -630,14 +695,160 @@ describe('DashboardPage', () => {
 
       const box = widget('highPrio');
       expect(box.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+      expect(box.querySelector('h2 a')?.textContent).toContain('High prio');
       box.querySelector<HTMLButtonElement>('.failed button')!.click();
-      http
-        .expectOne((r) => r.url === SUMMARY)
-        .flush({
-          highPrio: { available: true, total: 1, items: [prio('p1', { title: 'Retry ok' })] },
-        });
+      const retry = http.expectOne((r) => r.url === SUMMARY);
+      await settle();
+      // Loading again: not shown meanwhile.
+      expect(widget('highPrio')).toBeNull();
+      retry.flush({
+        highPrio: { available: true, total: 1, items: [prio('p1', { title: 'Retry ok' })] },
+      });
       await settle();
       expect(widget('highPrio').textContent).toContain('Retry ok');
+    });
+
+    it('disappears when a retry after a failure finds no high-prio tasks', async () => {
+      await open(ONLY_PRIO_AND_NOTES);
+      http
+        .expectOne((r) => r.url === SUMMARY)
+        .flush({ title: 'Boom', status: 500 }, { status: 500, statusText: 'Server Error' });
+      flushWidgets();
+      await settle();
+      expect(widgets()).toEqual(['highPrio', 'pinnedNotes']);
+
+      widget('highPrio').querySelector<HTMLButtonElement>('.failed button')!.click();
+      http
+        .expectOne((r) => r.url === SUMMARY)
+        .flush({ highPrio: { available: true, items: [], total: 0 } });
+      await settle();
+      expect(widgets()).toEqual(['pinnedNotes']);
+    });
+
+    it('stays listed and checked in the customize panel while it is empty', async () => {
+      await open();
+      flushWidgets();
+      await settle();
+
+      root.querySelector<HTMLButtonElement>('.customize-toggle')!.click();
+      harness.detectChanges();
+
+      expect(slots()).toEqual(DEFAULT_ORDER);
+      const row = root.querySelector<HTMLElement>('.slot[data-id="highPrio"]')!;
+      expect(row.textContent).toContain('High prio');
+      expect(row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+      expect(widget('highPrio')).toBeNull();
+    });
+
+    it('keeps its stored position when another widget moves while it is empty', async () => {
+      await open();
+      flushWidgets();
+      await settle();
+
+      root.querySelector<HTMLButtonElement>('.customize-toggle')!.click();
+      harness.detectChanges();
+      root
+        .querySelector<HTMLElement>('.slot[data-id="pinnedNotes"]')!
+        .querySelector<HTMLButtonElement>('.up')!
+        .click();
+      await settle();
+
+      const req = http.expectOne({ method: 'PATCH', url: SETTINGS });
+      const stored = req.request.body[LAYOUT_SETTING] as string[];
+      expect(stored.slice(0, 2)).toEqual(['today', 'highPrio']);
+      expect(stored.slice(-2)).toEqual(['pinnedNotes', 'readLater']);
+      expect(slots().slice(0, 2)).toEqual(['today', 'highPrio']);
+      req.flush(fakeSettings({ [LAYOUT_SETTING]: stored }));
+      await settle();
+      expect(widgets()).not.toContain('highPrio');
+    });
+
+    it('can be moved while empty; the new position is saved and used once it has tasks', async () => {
+      await open();
+      flushWidgets();
+      await settle();
+
+      root.querySelector<HTMLButtonElement>('.customize-toggle')!.click();
+      harness.detectChanges();
+      root
+        .querySelector<HTMLElement>('.slot[data-id="highPrio"]')!
+        .querySelector<HTMLButtonElement>('.down')!
+        .click();
+      await settle();
+
+      expect(slots().slice(0, 3)).toEqual(['today', 'inbox', 'highPrio']);
+      const req = http.expectOne({ method: 'PATCH', url: SETTINGS });
+      expect((req.request.body[LAYOUT_SETTING] as string[]).slice(0, 3)).toEqual([
+        'today',
+        'inbox',
+        'highPrio',
+      ]);
+      req.flush(fakeSettings({ [LAYOUT_SETTING]: req.request.body[LAYOUT_SETTING] }));
+      await settle();
+      expect(widgets()).toEqual(WITHOUT_HIGH_PRIO);
+
+      changes.next({ op: 'UPDATED', type: 'TASK', id: 'p1' } as ChangeEvent);
+      await debounce();
+      flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') });
+      await settle();
+      expect(widgets().slice(0, 3)).toEqual(['today', 'inbox', 'highPrio']);
+    });
+
+    it('appears when a task is flagged elsewhere and disappears when it is unflagged', async () => {
+      await open();
+      flushWidgets();
+      await settle();
+      expect(widgets()).toEqual(WITHOUT_HIGH_PRIO);
+
+      changes.next({ op: 'UPDATED', type: 'TASK', id: 'p1' } as ChangeEvent);
+      await debounce();
+      const flagged = pending();
+      expect(flagged.map((r) => r.request.url)).toContain(SUMMARY);
+      flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') }, flagged);
+      await settle();
+      expect(widgets()).toEqual(DEFAULT_ORDER);
+      expect(widget('highPrio').textContent).toContain('Call the fictitious notary');
+
+      changes.next({ op: 'UPDATED', type: 'TASK', id: 'p1' } as ChangeEvent);
+      await debounce();
+      harness.detectChanges();
+      // A quiet reload keeps the list on screen until the answer comes.
+      expect(widget('highPrio').textContent).toContain('Call the fictitious notary');
+      flushWidgets();
+      await settle();
+      expect(widgets()).toEqual(WITHOUT_HIGH_PRIO);
+    });
+
+    it('appears and disappears after an SSE resync reloads the dashboard', async () => {
+      await open(ONLY_PRIO_AND_NOTES);
+      flushWidgets();
+      await settle();
+      expect(widgets()).toEqual(['pinnedNotes']);
+
+      resyncs.next();
+      flushWidgets({ [SUMMARY]: highPrioSummary('Sketch the garden shed') });
+      await settle();
+      expect(widgets()).toEqual(['highPrio', 'pinnedNotes']);
+
+      resyncs.next();
+      flushWidgets();
+      await settle();
+      expect(widgets()).toEqual(['pinnedNotes']);
+    });
+
+    it('stays on screen when a reload after a change event fails', async () => {
+      await open(['highPrio']);
+      flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') });
+      await settle();
+
+      changes.next({ op: 'UPDATED', type: 'TASK', id: 'p1' } as ChangeEvent);
+      await debounce();
+      http
+        .expectOne((r) => r.url === SUMMARY)
+        .flush({ title: 'Boom', status: 500 }, { status: 500, statusText: 'Server Error' });
+      flushWidgets();
+      await settle();
+      expect(widget('highPrio').textContent).toContain('Call the fictitious notary');
     });
 
     it('adds the widget, shown, to a stored layout saved before it existed', async () => {
@@ -652,10 +863,12 @@ describe('DashboardPage', () => {
         'pinnedNotes',
       ]);
 
+      const requests = pending();
+      expect(requests.map((r) => r.request.url)).toContain(SUMMARY);
+      flushWidgets({ [SUMMARY]: highPrioSummary('Call the fictitious notary') }, requests);
+      await settle();
       expect(widgets()).toContain('highPrio');
       expect(widgets()).toHaveLength(9);
-      flushWidgets();
-      await settle();
     });
 
     it('can be hidden and is then not loaded', async () => {
